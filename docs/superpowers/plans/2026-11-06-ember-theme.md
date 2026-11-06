@@ -18,6 +18,7 @@ These are raised with the owner before building:
 1. **Hero artwork.** The mockup shows a wide scene behind the title. The app has no wide art for a series: it has portrait posters, the wide card made from them, and small episode thumbnails. Stretching a thumbnail to 1176 px would look soft. So the hero uses the poster, fitted to the hero's height at the right, on the same blurred wash the wide cards use, under the same scrims. If a series has no poster, the episode thumbnail is used, blurred, with no sharp layer on top.
 2. **Tile size applies on the next page open.** Tile sizes are static resources read when a page is built, so a page already open keeps its size until it is reopened. The Settings preview still updates at once.
 3. **Grain is stretched, not tiled.** UWP XAML has no tiled image brush without adding a new dependency. A 1024 px noise image stretched over the page gives the same effect at this low opacity.
+4. **Glow ignores the Windows transparency setting.** The mockup said it would be skipped with transparency off. The owner's PC has transparency off, so they would never see the design they approved.
 
 ## Tokens: `Screenbox/Styles/Ember.xaml` (new)
 
@@ -72,7 +73,7 @@ Do not change `SubtitleTextBlockStyle` globally: it is not only used for section
 
 Follow each board. Where a board and this plan disagree, the board wins unless listed under conflicts.
 
-1. **Window background (`MainPage`).** Remove `BackdropMaterial`. The content area is the page colour with a `RadialGradientBrush` glow at 12% across and just above the top, accent at 17% opacity dark or 10% light, plus the grain at 5.5% dark or 3.5% light. The glow and grain are off when the Background glow setting is off, when `UISettings.AdvancedEffectsEnabled` is false, and in High Contrast.
+1. **Window background (`MainPage`).** Remove `BackdropMaterial`. The content area is the page colour with a `RadialGradientBrush` glow at 12% across and just above the top, accent at 17% opacity dark or 10% light, plus the grain at 5.5% dark or 3.5% light. The glow and grain are off when the Background glow setting is off and in High Contrast. They ignore the Windows transparency setting: they are opaque colour rather than a see-through material, and the owner's PC has transparency off, so honouring it would hide the approved design.
 2. **Navigation pane.** Still `NavigationView`. Pane uses page-top with a 1 px stroke-subtle edge. Selected item shows a 4 px accent bar and weight 800. Set the weight from the selection change in `MainPage`.
 3. **Tiles (`CommonGridViewItem`, `ItemContainer.xaml`).**
    - Hover: 2 px accent outline, art scales to 1.03 over 140 ms, play button appears.
@@ -132,7 +133,7 @@ Settings keys: `Appearance/AccentMode` (Ember, Windows, Custom), `Appearance/Cus
 | Windows accent is unreadable | Adjusted by `AccentPalette`, and Settings says so |
 | Accent changes while the app is open | Brushes update on the UI thread without a crash |
 | High Contrast on or off while running | Colours follow, glow and grain stop |
-| Transparency effects off | Glow and grain off, no empty layers |
+| Transparency effects off | Glow and grain stay on, see the window background above. The mockup said they would turn off, and this is a deliberate departure |
 | Reduced motion | No scale, no fades, everything still reachable |
 | Missing or damaged artwork | Plain panel with icon, title and details stay |
 | Native AOT | Everything must work in the Release build. No `{Binding}` in new markup, no `{strings:Resources Key=...}` |

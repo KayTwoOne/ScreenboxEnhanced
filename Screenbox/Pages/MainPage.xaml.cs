@@ -46,7 +46,6 @@ public sealed partial class MainPage : Page, IContentFrame
     private readonly ILogger<MainPage> _logger;
 
     // Held in fields because their change events stop firing once these are collected.
-    private readonly UISettings _uiSettings = new();
     private readonly AccessibilitySettings _accessibilitySettings = new();
 
     public MainPage()
@@ -80,7 +79,6 @@ public sealed partial class MainPage : Page, IContentFrame
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ContentFrame.Navigating += ContentFrame_Navigating;
 
-        _uiSettings.AdvancedEffectsEnabledChanged += UISettings_AdvancedEffectsEnabledChanged;
         _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
         UpdateWindowBackground();
     }
@@ -116,22 +114,19 @@ public sealed partial class MainPage : Page, IContentFrame
 
     /// <summary>
     /// The single switch for the window's page gradient, glow and grain. Without them the content area is the plain
-    /// page colour. The Background glow setting joins this condition in a later phase.
+    /// page colour. The Windows transparency setting plays no part: these layers are opaque colour, not a see-through
+    /// material, and on a PC with transparency off the theme would otherwise look nothing like its design. The
+    /// Background glow setting joins this condition in a later phase.
     /// </summary>
     private void UpdateWindowBackground()
     {
-        bool showLayers = _uiSettings.AdvancedEffectsEnabled && !_accessibilitySettings.HighContrast;
+        bool showLayers = !_accessibilitySettings.HighContrast;
         WindowBackgroundLayers.Visibility = showLayers ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void UISettings_AdvancedEffectsEnabledChanged(UISettings sender, object args)
-    {
-        // Raised off the UI thread.
-        _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, UpdateWindowBackground);
     }
 
     private void AccessibilitySettings_HighContrastChanged(AccessibilitySettings sender, object args)
     {
+        // Raised off the UI thread.
         _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, UpdateWindowBackground);
     }
 
