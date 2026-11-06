@@ -19,7 +19,6 @@
     xmlns:templates="using:Screenbox.Templates"
     xmlns:triggers="using:Screenbox.Triggers"
     xmlns:ui="using:CommunityToolkit.WinUI"
-    muxc:BackdropMaterial.ApplyToRootOrPageBackground="True"
     FontFamily="{ThemeResource ContentControlThemeFontFamily}"
     Foreground="{ThemeResource TextFillColorPrimaryBrush}"
     Loaded="MainPage_Loaded"
@@ -55,7 +54,7 @@
         </ResourceDictionary>
     </Page.Resources>
 
-    <Grid>
+    <Grid Background="{ThemeResource EmberPageBrush}">
         <sbuc:TitleBar
             x:Name="AppTitleBar"
             Title="{x:Bind appModel:Package.Current.DisplayName}"
@@ -229,9 +228,26 @@
                 <Frame x:Name="PlayerFrame" />
             </sbuc:NavigationViewEx.Overlay>
 
-            <Grid x:Name="ContentGrid" Padding="0,48,0,0">
+            <Grid x:Name="ContentGrid">
+                <!--
+                    Page gradient, glow and grain, switched as one by UpdateWindowBackground. They run under the title bar and
+                    live in the NavigationView content, so they collapse with it when the player opens and the player stays on black.
+                -->
+                <Grid
+                    x:Name="WindowBackgroundLayers"
+                    AutomationProperties.AccessibilityView="Raw"
+                    IsHitTestVisible="False">
+                    <Border Background="{ThemeResource EmberPageGradientBrush}" />
+                    <Border Background="{ThemeResource EmberGlowBrush}" />
+                    <Image
+                        Opacity="{ThemeResource EmberGrainOpacity}"
+                        Source="ms-appx:///Assets/EmberGrain.png"
+                        Stretch="Fill" />
+                </Grid>
+
                 <Frame
                     x:Name="ContentFrame"
+                    Margin="0,48,0,0"
                     Navigated="ContentFrame_Navigated"
                     NavigationFailed="ContentFrame_NavigationFailed" />
 
@@ -434,7 +450,7 @@
                         <StateTrigger IsActive="{x:Bind ViewModel.ShouldUseMargin, Mode=OneWay}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="ContentFrame.Margin" Value="0,0,0,42" />
+                        <Setter Target="ContentFrame.Margin" Value="0,48,0,42" />
                         <Setter Target="NotificationView.Margin" Value="10,0,10,148" />
                     </VisualState.Setters>
                 </VisualState>

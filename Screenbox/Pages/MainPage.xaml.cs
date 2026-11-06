@@ -11,6 +11,7 @@ using Screenbox.Core.ViewModels;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
@@ -39,6 +40,10 @@ public sealed partial class MainPage : Page, IContentFrame
     private readonly Dictionary<string, Type> _pages;
     private readonly ILogger<MainPage> _logger;
 
+    // Held in fields because their change events stop firing once these are collected.
+    private readonly UISettings _uiSettings = new();
+    private readonly AccessibilitySettings _accessibilitySettings = new();
+
     public MainPage()
     {
         InitializeComponent();
@@ -58,6 +63,10 @@ public sealed partial class MainPage : Page, IContentFrame
         DataContext = Ioc.Default.GetRequiredService<MainPageViewModel>();
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ContentFrame.Navigating += ContentFrame_Navigating;
+
+        _uiSettings.AdvancedEffectsEnabledChanged += UISettings_AdvancedEffectsEnabledChanged;
+        _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
+        UpdateWindowBackground();
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -87,6 +96,27 @@ public sealed partial class MainPage : Page, IContentFrame
     {
         ViewModel.PlayerVisible = false;
         ContentFrame.Navigate(pageType, parameter, new SuppressNavigationTransitionInfo());
+    }
+
+    /// <summary>
+    /// The single switch for the window's page gradient, glow and grain. Without them the content area is the plain
+    /// page colour. The Background glow setting joins this condition in a later phase.
+    /// </summary>
+    private void UpdateWindowBackground()
+    {
+        bool showLayers = _uiSettings.AdvancedEffectsEnabled && !_accessibilitySettings.HighContrast;
+        WindowBackgroundLayers.Visibility = showLayers ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UISettings_AdvancedEffectsEnabledChanged(UISettings sender, object args)
+    {
+        // Raised off the UI thread.
+        _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, UpdateWindowBackground);
+    }
+
+    private void AccessibilitySettings_HighContrastChanged(AccessibilitySettings sender, object args)
+    {
+        _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, UpdateWindowBackground);
     }
 
     private void MainPage_Loaded(object sender, RoutedEventArgs e)
