@@ -51,9 +51,6 @@ sealed partial class App : Application
 
         InitializeComponent();
 
-        // Before anything applies a style, so every control picks up the Ember colours.
-        EmberThemeResources.Apply(Resources);
-
         if (DeviceInfoHelper.IsXbox)
         {
             // Disable pointer mode on Xbox
@@ -203,6 +200,15 @@ sealed partial class App : Application
     {
         //var view = ApplicationView.GetForCurrentView();
         //view.SetPreferredMinSize(new Size(480, 270));
+    }
+
+    protected override void OnWindowCreated(WindowCreatedEventArgs args)
+    {
+        base.OnWindowCreated(args);
+
+        // Before anything applies a style, so every control picks up the Ember colours. It cannot
+        // happen in the constructor, where reading Application.Resources throws E_UNEXPECTED.
+        EmberThemeResources.Apply(this);
     }
 
     protected override void OnFileActivated(FileActivatedEventArgs args)

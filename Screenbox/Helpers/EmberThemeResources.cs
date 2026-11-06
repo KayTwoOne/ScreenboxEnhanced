@@ -28,6 +28,9 @@ internal static class EmberThemeResources
     private const double BodyLineHeight = 20;
     private const double CaptionLineHeight = 16;
 
+    // Each new window raises OnWindowCreated, and the app's resources only need this once.
+    private static bool _isApplied;
+
     /// <summary>
     /// Maps each token to the WinUI brushes that take its colour. Every key exists in the theme
     /// dictionaries of WinUI 2.8.7. High Contrast is left alone because those brushes are system colours already.
@@ -68,10 +71,14 @@ internal static class EmberThemeResources
     /// Writes the token colours into WinUI's brushes for the dark and light themes.
     /// </summary>
     /// <param name="appResources">The application resources, which are WinUI's <c>XamlControlsResources</c>.</param>
-    public static void Apply(ResourceDictionary appResources)
+    public static void Apply(Application application)
     {
+        if (_isApplied) return;
+        _isApplied = true;
+
         try
         {
+            ResourceDictionary appResources = application.Resources;
             if (FindEmberDictionary(appResources) is { } ember)
             {
                 ApplyToTheme(appResources, ember, DarkThemeKey);
