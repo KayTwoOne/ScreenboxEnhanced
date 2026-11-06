@@ -11,6 +11,7 @@ using Screenbox.Core.ViewModels;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
+using Windows.UI.Text;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -37,7 +38,11 @@ public sealed partial class MainPage : Page, IContentFrame
 
     private MainPageViewModel ViewModel => (MainPageViewModel)DataContext;
 
+    private static readonly FontWeight NavItemWeight = new() { Weight = 400 };
+    private static readonly FontWeight SelectedNavItemWeight = new() { Weight = 800 };
+
     private readonly Dictionary<string, Type> _pages;
+    private readonly Dictionary<string, TextBlock> _navItemTexts;
     private readonly ILogger<MainPage> _logger;
 
     // Held in fields because their change events stop firing once these are collected.
@@ -57,6 +62,17 @@ public sealed partial class MainPage : Page, IContentFrame
             { "network", typeof(NetworkPage) },
             { "playlists", typeof(PlaylistsPage) },
             { "settings", typeof(SettingsPage) }
+        };
+
+        _navItemTexts = new Dictionary<string, TextBlock>
+        {
+            { "home", HomeNavItemText },
+            { "music", MusicNavItemText },
+            { "videos", VideosNavItemText },
+            { "network", NetworkNavItemText },
+            { "queue", PlayQueueNavItemText },
+            { "playlists", PlaylistsNavItemText },
+            { "settings", SettingsNavItemText }
         };
 
         _logger = DefaultLogging.CreateLogger<MainPage>();
@@ -168,6 +184,12 @@ public sealed partial class MainPage : Page, IContentFrame
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        string? selectedTag = args.IsSettingsSelected ? "settings" : args.SelectedItemContainer?.Tag as string;
+        foreach ((string tag, TextBlock text) in _navItemTexts)
+        {
+            text.FontWeight = tag == selectedTag ? SelectedNavItemWeight : NavItemWeight;
+        }
+
         if (args.IsSettingsSelected)
         {
             NavView_Navigate("settings");
@@ -261,8 +283,8 @@ public sealed partial class MainPage : Page, IContentFrame
 
         if (ContentFrame.SourcePageType == typeof(SettingsPage))
         {
-            // SettingsItem is not part of NavView.MenuItems, and doesn't have a Tag.
-            NavView.SelectedItem = (NavigationViewItem)NavView.SettingsItem;
+            // The Settings item is a footer item, which GetNavigationItemForPageType doesn't search.
+            NavView.SelectedItem = SettingsNavItem;
         }
         else if (ContentFrame.SourcePageType != null)
         {

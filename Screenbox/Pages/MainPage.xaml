@@ -86,6 +86,7 @@
             IsPaneOpen="{x:Bind ViewModel.IsPaneOpen, Mode=TwoWay}"
             IsSettingsVisible="False"
             IsTitleBarAutoPaddingEnabled="False"
+            OpenPaneLength="264"
             PaneClosing="NavView_OnPaneClosing"
             PaneOpening="NavView_OnPaneOpening"
             PaneSearchButtonAccessKey="{x:Bind strings:KeyboardResources.NavigationPaneAutoSuggestButtonKey}"
@@ -179,6 +180,7 @@
             <muxc:NavigationView.FooterMenuItems>
                 <!--  Reimplement settings nav item to allow transition  -->
                 <muxc:NavigationViewItem
+                    x:Name="SettingsNavItem"
                     extensions:AcceleratorService.ToolTip="{x:Bind SettingsNavItemText.Text}"
                     AccessKey="{x:Bind strings:KeyboardResources.NavigationItemSettingsKey}"
                     KeyTipPlacementMode="Right"
@@ -334,8 +336,8 @@
                         <Storyboard>
                             <!--  24 offset is derived by subtracting AppTitleBarExpandedMargin from AppTitleBarCompactMargin (72 - 48).  -->
                             <RepositionThemeAnimation FromHorizontalOffset="24" TargetName="AppTitleBar" />
-                            <!--  -272 offset is derived from subtracting OpenPaneLength from CompactPaneLength (48 - 320).  -->
-                            <RepositionThemeAnimation FromHorizontalOffset="-272" TargetName="PlayerFrame" />
+                            <!--  -216 offset is derived from subtracting OpenPaneLength from CompactPaneLength (48 - 264).  -->
+                            <RepositionThemeAnimation FromHorizontalOffset="-216" TargetName="PlayerFrame" />
                             <DoubleAnimation
                                 Storyboard.TargetName="HomeNavItemText"
                                 Storyboard.TargetProperty="Opacity"
@@ -388,8 +390,8 @@
                             </ObjectAnimationUsingKeyFrames>
                             <!--  -24 offset is derived by subtracting AppTitleBarCompactMargin from AppTitleBarExpandedMargin (48 - 72).  -->
                             <RepositionThemeAnimation FromHorizontalOffset="-24" TargetName="AppTitleBar" />
-                            <!--  272 offset is derived from subtracting CompactPaneLength from OpenPaneLength (320 - 48).  -->
-                            <RepositionThemeAnimation FromHorizontalOffset="272" TargetName="PlayerFrame" />
+                            <!--  216 offset is derived from subtracting CompactPaneLength from OpenPaneLength (264 - 48).  -->
+                            <RepositionThemeAnimation FromHorizontalOffset="216" TargetName="PlayerFrame" />
                         </Storyboard>
                     </VisualTransition>
 
