@@ -33,10 +33,9 @@
         <!--  Section header text style  -->
         <Style
             x:Key="SettingsSectionHeaderTextBlockStyle"
-            BasedOn="{StaticResource BaseTextBlockStyle}"
+            BasedOn="{StaticResource SectionHeaderTextBlockStyle}"
             TargetType="TextBlock">
             <Setter Property="Margin" Value="1,28,0,8" />
-            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
         </Style>
 
         <!--  SettingsCard for the related links footer, with a darker background, reduced left padding, increased minimum height and vertical padding  -->
@@ -891,6 +890,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="ContentRoot.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="PendingChangesInfoBar.MaxWidth" Value="360" />
                         <Setter Target="PendingChangesInfoBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />

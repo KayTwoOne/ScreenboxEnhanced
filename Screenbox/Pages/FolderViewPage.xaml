@@ -209,6 +209,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="TitleText.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="TitleText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="TitleText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="FolderView.Padding" Value="{StaticResource GridViewContentPageMinimalPadding}" />
                         <Setter Target="NoContentPanel.Padding" Value="{StaticResource ContentPageMinimalPadding}" />

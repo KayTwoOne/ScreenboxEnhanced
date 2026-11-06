@@ -115,6 +115,7 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock
+                x:Name="HeaderText"
                 Grid.Column="0"
                 Style="{StaticResource TitleMediumTextBlockStyle}"
                 Text="{x:Bind strings:Resources.Playlists}"
@@ -127,6 +128,8 @@
             <sbuc:SplitButtonEx
                 x:Name="HeaderCreateButton"
                 Grid.Column="1"
+                Margin="{StaticResource PageHeaderButtonMargin}"
+                VerticalAlignment="Bottom"
                 AutomationProperties.Name="{x:Bind strings:Resources.NewPlaylist}"
                 Command="{x:Bind CreatePlaylistCommand}"
                 Flyout="{StaticResource CreatePlaylistFlyout}"
@@ -276,6 +279,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="HeaderCreateButton.(ToolTipService.ToolTip)" Value="{x:Bind strings:Resources.NewPlaylist}" />
                         <Setter Target="HeaderCreateButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="SubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />

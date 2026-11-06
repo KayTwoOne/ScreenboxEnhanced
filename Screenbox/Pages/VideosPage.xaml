@@ -20,8 +20,22 @@
     </interactivity:Interaction.Behaviors>
 
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Above the NavigationView rather than in its PaneHeader: the top pane is a fixed 48 px high (NavigationViewTopPaneHeight), which would clip this title.  -->
+        <TextBlock
+            x:Name="HeaderNavView"
+            Grid.Row="0"
+            Margin="56,0,16,0"
+            Style="{StaticResource TitleMediumTextBlockStyle}"
+            Text="{x:Bind strings:Resources.Videos}" />
+
         <muxc:NavigationView
             x:Name="LibraryNavView"
+            Grid.Row="1"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
             PaneDisplayMode="Top"
@@ -37,11 +51,8 @@
                 <x:Double x:Key="TopNavigationViewPaneCustomContentMinWidth">0</x:Double>
             </muxc:NavigationView.Resources>
             <muxc:NavigationView.PaneHeader>
-                <TextBlock
-                    x:Name="HeaderNavView"
-                    Margin="56,0,16,0"
-                    Style="{StaticResource TitleMediumTextBlockStyle}"
-                    Text="{x:Bind strings:Resources.Videos}" />
+                <!--  Lines the first tab's text up with the page title, allowing for the 12 px inside each tab.  -->
+                <Border x:Name="TabsLeadingSpacer" Width="44" />
             </muxc:NavigationView.PaneHeader>
             <muxc:NavigationView.MenuItems>
                 <muxc:NavigationViewItem
@@ -186,6 +197,9 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderNavView.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderNavView.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderNavView.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
+                        <Setter Target="TabsLeadingSpacer.Width" Value="4" />
                         <Setter Target="HeaderAddFolderButton.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="HeaderAddFolderButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />

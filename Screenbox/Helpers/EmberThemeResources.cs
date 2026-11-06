@@ -1,6 +1,8 @@
 using System;
-using System.Collections.Generic;
+using System.Diagnostics;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
 
 namespace Screenbox.Helpers;
@@ -20,7 +22,11 @@ internal static class EmberThemeResources
 {
     private const string DarkThemeKey = "Default";
     private const string LightThemeKey = "Light";
-    private const string EmberDictionaryPath = "/Styles/Ember.xaml";
+    private const string HighContrastThemeKey = "HighContrast";
+    private const string TextFontKey = "ContentControlThemeFontFamily";
+    private const string EmberMarkerKey = "EmberPageBrush";
+    private const double BodyLineHeight = 20;
+    private const double CaptionLineHeight = 16;
 
     /// <summary>
     /// Maps each token to the WinUI brushes that take its colour. Every key exists in the theme
@@ -64,14 +70,65 @@ internal static class EmberThemeResources
     /// <param name="appResources">The application resources, which are WinUI's <c>XamlControlsResources</c>.</param>
     public static void Apply(ResourceDictionary appResources)
     {
-        ResourceDictionary? ember = FindEmberDictionary(appResources);
-        if (ember is null)
+        try
         {
-            return;
+            if (FindEmberDictionary(appResources) is { } ember)
+            {
+                ApplyToTheme(appResources, ember, DarkThemeKey);
+                ApplyToTheme(appResources, ember, LightThemeKey);
+                ApplyToTextStyles(appResources, ember);
+            }
+        }
+        catch (Exception e)
+        {
+            // This runs before the services and the first window exist, so there is no logger yet.
+            // The native colours are a better outcome than failing to launch.
+            Debug.WriteLine($"Could not apply the Ember tokens: {e}");
+        }
+    }
+
+    /// <summary>
+    /// Points WinUI's text styles at the Ember body font and its line heights.
+    /// </summary>
+    /// <remarks>
+    /// Overriding <c>ContentControlThemeFontFamily</c> only reaches controls. WinUI's <c>BaseTextBlockStyle</c>, which
+    /// <c>BodyTextBlockStyle</c>, <c>CaptionTextBlockStyle</c> and the rest derive from, names
+    /// <c>XamlAutoFontFamily</c> outright, and its key cannot be replaced from a merged dictionary because
+    /// <c>XamlControlsResources</c> finds its own keys first. So its setter is rewritten before the style is sealed.
+    /// A sealed setter cannot change, so this one follows High Contrast at launch rather than while running.
+    /// </remarks>
+    [DynamicWindowsRuntimeCast(typeof(FontFamily))]
+    [DynamicWindowsRuntimeCast(typeof(Style))]
+    [DynamicWindowsRuntimeCast(typeof(Setter))]
+    private static void ApplyToTextStyles(ResourceDictionary appResources, ResourceDictionary ember)
+    {
+        string themeKey = new AccessibilitySettings().HighContrast ? HighContrastThemeKey : DarkThemeKey;
+        if (GetThemeDictionary(ember, themeKey) is { } theme &&
+            theme.TryGetValue(TextFontKey, out object? fontValue) && fontValue is FontFamily textFont &&
+            appResources.TryGetValue("BaseTextBlockStyle", out object? baseValue) && baseValue is Style { IsSealed: false } baseStyle)
+        {
+            foreach (SetterBase setterBase in baseStyle.Setters)
+            {
+                if (setterBase is Setter setter && setter.Property == TextBlock.FontFamilyProperty)
+                {
+                    setter.Value = textFont;
+                    break;
+                }
+            }
         }
 
-        ApplyToTheme(appResources, ember, DarkThemeKey);
-        ApplyToTheme(appResources, ember, LightThemeKey);
+        AddLineHeight(appResources, "BodyTextBlockStyle", BodyLineHeight);
+        AddLineHeight(appResources, "BodyStrongTextBlockStyle", BodyLineHeight);
+        AddLineHeight(appResources, "CaptionTextBlockStyle", CaptionLineHeight);
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(Style))]
+    private static void AddLineHeight(ResourceDictionary appResources, string styleKey, double lineHeight)
+    {
+        if (appResources.TryGetValue(styleKey, out object? value) && value is Style { IsSealed: false } style)
+        {
+            style.Setters.Add(new Setter(TextBlock.LineHeightProperty, lineHeight));
+        }
     }
 
     [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]
@@ -109,11 +166,14 @@ internal static class EmberThemeResources
         return owner.ThemeDictionaries.TryGetValue(themeKey, out object? value) ? value as ResourceDictionary : null;
     }
 
+    /// <summary>Finds the merged dictionary holding the tokens. App.xaml merges it last, so the search starts there.</summary>
     private static ResourceDictionary? FindEmberDictionary(ResourceDictionary appResources)
     {
-        foreach (ResourceDictionary dictionary in appResources.MergedDictionaries)
+        var mergedDictionaries = appResources.MergedDictionaries;
+        for (int i = mergedDictionaries.Count - 1; i >= 0; i--)
         {
-            if (dictionary.Source?.AbsolutePath.EndsWith(EmberDictionaryPath, StringComparison.OrdinalIgnoreCase) is true)
+            ResourceDictionary dictionary = mergedDictionaries[i];
+            if (GetThemeDictionary(dictionary, DarkThemeKey)?.ContainsKey(EmberMarkerKey) is true)
             {
                 return dictionary;
             }

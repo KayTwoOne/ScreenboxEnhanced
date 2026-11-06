@@ -20,6 +20,8 @@
     xmlns:triggers="using:Screenbox.Triggers"
     xmlns:ui="using:CommunityToolkit.WinUI"
     muxc:BackdropMaterial.ApplyToRootOrPageBackground="True"
+    FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
     Loaded="MainPage_Loaded"
     mc:Ignorable="d">
 

@@ -218,15 +218,24 @@
             Grid.Row="0"
             MinHeight="{StaticResource PageHeaderMinHeight}"
             Margin="{StaticResource BottomMediumMargin}"
-            Padding="{StaticResource ContentPagePadding}">
+            Padding="{StaticResource ContentPagePadding}"
+            ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!--  In its own column so a long translation at this size cannot run under the button.  -->
             <TextBlock
                 x:Name="HeaderText"
+                Grid.Column="0"
                 Style="{StaticResource TitleMediumTextBlockStyle}"
                 Text="{x:Bind strings:Resources.Home}" />
             <sbuc:SplitButtonEx
                 x:Name="HeaderOpenButton"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
+                Grid.Column="1"
+                Margin="{StaticResource PageHeaderButtonMargin}"
+                VerticalAlignment="Bottom"
                 AutomationProperties.HelpText="{x:Bind strings:Resources.OpenFilesToolTip}"
                 AutomationProperties.Name="{x:Bind HeaderOpenButtonText.Text}"
                 Command="{x:Bind Common.OpenFilesCommand}"
@@ -406,6 +415,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="HeaderOpenButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="ContinueWatchingSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="ContinueWatchingGridView.Padding" Value="{StaticResource GridViewContentPageMinimalPadding}" />
