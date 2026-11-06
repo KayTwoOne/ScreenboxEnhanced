@@ -1,0 +1,215 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:media="using:Microsoft.UI.Xaml.Media">
+
+    <!--
+        Ember: every colour of the theme lives in this file, so a future theme is another copy of it.
+
+        How native controls pick these up, checked against the WinUI 2.8.7 package and its source:
+        - WinUI's colour brushes (TextFillColorPrimaryBrush and friends) are defined in the theme dictionaries of
+          XamlControlsResources, and controls reach them through aliases such as ButtonForeground. Declaring a brush
+          of the same name here only guarantees the outcome for lookups made directly by that name. So
+          Helpers/EmberThemeResources.cs writes the token colours into WinUI's own brush objects at startup, which
+          every alias already points at. The mapping lives in that file.
+        - Control level keys whose WinUI value is not a solid colour brush, such as the acrylic behind flyouts, cannot
+          be recoloured that way. They are replaced below instead. This works because this file is the last entry in
+          XamlControlsResources.MergedDictionaries, and merged dictionaries are searched, last first, before the
+          theme dictionaries of the dictionary that owns them.
+
+        Token colours must stay literal. Helpers/EmberThemeResources.cs reads the dictionaries of themes that are not
+        active, where a StaticResource would resolve against the active theme instead.
+
+        Screenbox.Core.Tests measures the contrast of these tokens, so an edit that breaks contrast fails the tests.
+    -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <!--  Tokens  -->
+            <SolidColorBrush x:Key="EmberPageBrush" Color="#15100D" />
+            <SolidColorBrush x:Key="EmberPageTopBrush" Color="#1C1511" />
+            <SolidColorBrush x:Key="EmberSurfaceBrush" Color="#1F1814" />
+            <SolidColorBrush x:Key="EmberSurfaceHoverBrush" Color="#2B221D" />
+            <SolidColorBrush x:Key="EmberSurfacePressedBrush" Color="#382C25" />
+            <SolidColorBrush x:Key="EmberOverlayBrush" Color="#2B221D" />
+            <SolidColorBrush x:Key="EmberStrokeSubtleBrush" Color="#3D3129" />
+            <SolidColorBrush x:Key="EmberStrokeControlBrush" Color="#9A8778" />
+            <SolidColorBrush x:Key="EmberTextBrush" Color="#F8F0E7" />
+            <SolidColorBrush x:Key="EmberTextMutedBrush" Color="#C2B4A8" />
+            <SolidColorBrush x:Key="EmberAccentBrush" Color="#FF6D45" />
+            <SolidColorBrush x:Key="EmberAccentHoverBrush" Color="#FF8560" />
+            <SolidColorBrush x:Key="EmberAccentPressedBrush" Color="#E8542C" />
+            <SolidColorBrush x:Key="EmberOnAccentBrush" Color="#1A0B05" />
+            <SolidColorBrush x:Key="EmberDangerBrush" Color="#FF9C8A" />
+            <SolidColorBrush x:Key="EmberFocusOuterBrush" Color="#F8F0E7" />
+            <SolidColorBrush x:Key="EmberFocusInnerBrush" Color="#15100D" />
+
+            <!--  Fixed in both themes, because these sit on artwork rather than the page. Scrims are ink at 92% and 72%.  -->
+            <SolidColorBrush x:Key="EmberInkBrush" Color="#15100D" />
+            <SolidColorBrush x:Key="EmberOnArtBrush" Color="#F8F0E7" />
+            <SolidColorBrush x:Key="EmberProgressOnArtBrush" Color="#FF6D45" />
+            <Color x:Key="EmberScrimHeroColor">#EB15100D</Color>
+            <Color x:Key="EmberScrimPlayerColor">#B815100D</Color>
+
+            <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 17%, the grain is at 5.5%.  -->
+            <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#1C1511" />
+                <GradientStop Offset="0.46" Color="#15100D" />
+            </LinearGradientBrush>
+            <media:RadialGradientBrush
+                x:Key="EmberGlowBrush"
+                Center="0.12,-0.08"
+                GradientOrigin="0.12,-0.08"
+                RadiusX="0.85"
+                RadiusY="0.55">
+                <GradientStop Offset="0" Color="#2BFF6D45" />
+                <GradientStop Offset="0.62" Color="#00FF6D45" />
+            </media:RadialGradientBrush>
+            <x:Double x:Key="EmberGrainOpacity">0.055</x:Double>
+
+            <!--  Fonts  -->
+            <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Onest.ttc#Onest, Segoe UI Variable Text</FontFamily>
+
+            <!--  Colour keys the app reads directly. Everything else goes through the brushes.  -->
+            <Color x:Key="TextFillColorPrimary">#F8F0E7</Color>
+            <Color x:Key="SystemFillColorCritical">#FF9C8A</Color>
+
+            <!--  The accent colours behind older brushes in the operating system's own dictionaries  -->
+            <Color x:Key="SystemAccentColor">#FF6D45</Color>
+            <Color x:Key="SystemAccentColorLight1">#FF6D45</Color>
+            <Color x:Key="SystemAccentColorLight2">#FF6D45</Color>
+            <Color x:Key="SystemAccentColorLight3">#FF6D45</Color>
+            <Color x:Key="SystemAccentColorDark1">#E8542C</Color>
+            <Color x:Key="SystemAccentColorDark2">#E8542C</Color>
+            <Color x:Key="SystemAccentColorDark3">#E8542C</Color>
+
+            <!--  Surfaces that float over the page  -->
+            <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="AutoSuggestBoxSuggestionsListBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="CommandBarOverflowPresenterBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="ContentDialogBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="ToolTipBackground" ResourceKey="EmberOverlayBrush" />
+
+            <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens  -->
+            <StaticResource x:Key="TitleBarCaptionButtonForeground" ResourceKey="EmberTextBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPointerOver" ResourceKey="EmberTextBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundDisabled" ResourceKey="EmberTextMutedBrush" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Light">
+            <!--  Tokens  -->
+            <SolidColorBrush x:Key="EmberPageBrush" Color="#F6EFE6" />
+            <SolidColorBrush x:Key="EmberPageTopBrush" Color="#FBF5EC" />
+            <SolidColorBrush x:Key="EmberSurfaceBrush" Color="#FFFAF4" />
+            <SolidColorBrush x:Key="EmberSurfaceHoverBrush" Color="#EFE6DA" />
+            <SolidColorBrush x:Key="EmberSurfacePressedBrush" Color="#E5DACB" />
+            <SolidColorBrush x:Key="EmberOverlayBrush" Color="#FFFAF4" />
+            <SolidColorBrush x:Key="EmberStrokeSubtleBrush" Color="#DCCFBF" />
+            <SolidColorBrush x:Key="EmberStrokeControlBrush" Color="#7E6C5D" />
+            <SolidColorBrush x:Key="EmberTextBrush" Color="#1B1411" />
+            <SolidColorBrush x:Key="EmberTextMutedBrush" Color="#5C4E44" />
+            <SolidColorBrush x:Key="EmberAccentBrush" Color="#BF3517" />
+            <SolidColorBrush x:Key="EmberAccentHoverBrush" Color="#A92C11" />
+            <SolidColorBrush x:Key="EmberAccentPressedBrush" Color="#8F240C" />
+            <SolidColorBrush x:Key="EmberOnAccentBrush" Color="#FFF8F1" />
+            <SolidColorBrush x:Key="EmberDangerBrush" Color="#A31B0A" />
+            <SolidColorBrush x:Key="EmberFocusOuterBrush" Color="#1B1411" />
+            <SolidColorBrush x:Key="EmberFocusInnerBrush" Color="#FFFAF4" />
+
+            <!--  Fixed in both themes, because these sit on artwork rather than the page. Scrims are ink at 92% and 72%.  -->
+            <SolidColorBrush x:Key="EmberInkBrush" Color="#15100D" />
+            <SolidColorBrush x:Key="EmberOnArtBrush" Color="#F8F0E7" />
+            <SolidColorBrush x:Key="EmberProgressOnArtBrush" Color="#FF6D45" />
+            <Color x:Key="EmberScrimHeroColor">#EB15100D</Color>
+            <Color x:Key="EmberScrimPlayerColor">#B815100D</Color>
+
+            <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 10%, the grain is at 3.5%.  -->
+            <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#FBF5EC" />
+                <GradientStop Offset="0.46" Color="#F6EFE6" />
+            </LinearGradientBrush>
+            <media:RadialGradientBrush
+                x:Key="EmberGlowBrush"
+                Center="0.12,-0.08"
+                GradientOrigin="0.12,-0.08"
+                RadiusX="0.85"
+                RadiusY="0.55">
+                <GradientStop Offset="0" Color="#1ABF3517" />
+                <GradientStop Offset="0.62" Color="#00BF3517" />
+            </media:RadialGradientBrush>
+            <x:Double x:Key="EmberGrainOpacity">0.035</x:Double>
+
+            <!--  Fonts  -->
+            <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Onest.ttc#Onest, Segoe UI Variable Text</FontFamily>
+
+            <!--  Colour keys the app reads directly. Everything else goes through the brushes.  -->
+            <Color x:Key="TextFillColorPrimary">#1B1411</Color>
+            <Color x:Key="SystemFillColorCritical">#A31B0A</Color>
+
+            <!--  The accent colours behind older brushes in the operating system's own dictionaries  -->
+            <Color x:Key="SystemAccentColor">#BF3517</Color>
+            <Color x:Key="SystemAccentColorLight1">#BF3517</Color>
+            <Color x:Key="SystemAccentColorLight2">#BF3517</Color>
+            <Color x:Key="SystemAccentColorLight3">#BF3517</Color>
+            <Color x:Key="SystemAccentColorDark1">#BF3517</Color>
+            <Color x:Key="SystemAccentColorDark2">#BF3517</Color>
+            <Color x:Key="SystemAccentColorDark3">#BF3517</Color>
+
+            <!--  Surfaces that float over the page  -->
+            <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="AutoSuggestBoxSuggestionsListBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="CommandBarOverflowPresenterBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="ContentDialogBackground" ResourceKey="EmberOverlayBrush" />
+            <StaticResource x:Key="ToolTipBackground" ResourceKey="EmberOverlayBrush" />
+
+            <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens  -->
+            <StaticResource x:Key="TitleBarCaptionButtonForeground" ResourceKey="EmberTextBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPointerOver" ResourceKey="EmberTextBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundDisabled" ResourceKey="EmberTextMutedBrush" />
+        </ResourceDictionary>
+
+        <!--  Every token gives way to a Windows system colour. WinUI's own brushes already do, so nothing else is replaced here.  -->
+        <ResourceDictionary x:Key="HighContrast">
+            <!--  Tokens  -->
+            <StaticResource x:Key="EmberPageBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberPageTopBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberSurfaceBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberSurfaceHoverBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="EmberSurfacePressedBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="EmberOverlayBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberStrokeSubtleBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="EmberStrokeControlBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="EmberTextBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="EmberTextMutedBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="EmberAccentBrush" ResourceKey="SystemColorHotlightColorBrush" />
+            <StaticResource x:Key="EmberAccentHoverBrush" ResourceKey="SystemColorHotlightColorBrush" />
+            <StaticResource x:Key="EmberAccentPressedBrush" ResourceKey="SystemColorHotlightColorBrush" />
+            <StaticResource x:Key="EmberOnAccentBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberDangerBrush" ResourceKey="SystemColorHotlightColorBrush" />
+            <StaticResource x:Key="EmberFocusOuterBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="EmberFocusInnerBrush" ResourceKey="SystemColorWindowColorBrush" />
+
+            <StaticResource x:Key="EmberInkBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberOnArtBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="EmberProgressOnArtBrush" ResourceKey="SystemColorHotlightColorBrush" />
+            <StaticResource x:Key="EmberScrimHeroColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="EmberScrimPlayerColor" ResourceKey="SystemColorWindowColor" />
+
+            <!--  The window background layers are collapsed in High Contrast. These only keep the keys resolvable.  -->
+            <StaticResource x:Key="EmberPageGradientBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberGlowBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <x:Double x:Key="EmberGrainOpacity">0</x:Double>
+
+            <!--  Fonts  -->
+            <FontFamily x:Key="EmberDisplayFontFamily">Segoe UI Variable Display</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text</FontFamily>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

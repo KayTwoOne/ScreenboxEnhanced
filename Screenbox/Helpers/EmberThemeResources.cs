@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Media;
+
+namespace Screenbox.Helpers;
+
+/// <summary>
+/// Applies the Ember tokens from <c>Styles/Ember.xaml</c> to the colour brushes WinUI defines.
+/// </summary>
+/// <remarks>
+/// WinUI's control keys, such as <c>ButtonForeground</c>, are aliases of its colour brushes, such as
+/// <c>TextFillColorPrimaryBrush</c>. Writing the colour into the brush object those aliases already point at reaches
+/// every control, whichever order the aliases were resolved in, and leaves the objects in place so a later accent
+/// change can update open pages. It has to run before any control applies a style, so <see cref="App"/> calls it
+/// straight after loading its resources. A local value also clears the theme reference on brushes such as
+/// <c>AccentFillColorDefaultBrush</c>, so a theme change does not put the Windows accent back.
+/// </remarks>
+internal static class EmberThemeResources
+{
+    private const string DarkThemeKey = "Default";
+    private const string LightThemeKey = "Light";
+    private const string EmberDictionaryPath = "/Styles/Ember.xaml";
+
+    /// <summary>
+    /// Maps each token to the WinUI brushes that take its colour. Every key exists in the theme
+    /// dictionaries of WinUI 2.8.7. High Contrast is left alone because those brushes are system colours already.
+    /// </summary>
+    private static readonly (string Token, string[] NativeBrushes)[] NativeBrushMap =
+    [
+        ("EmberPageBrush", ["SolidBackgroundFillColorBaseBrush", "ApplicationPageBackgroundThemeBrush"]),
+        ("EmberSurfaceBrush", ["CardBackgroundFillColorDefaultBrush"]),
+        ("EmberSurfaceHoverBrush", ["SubtleFillColorSecondaryBrush"]),
+        ("EmberSurfacePressedBrush", ["SubtleFillColorTertiaryBrush"]),
+        ("EmberStrokeSubtleBrush", ["CardStrokeColorDefaultBrush", "DividerStrokeColorDefaultBrush"]),
+        ("EmberStrokeControlBrush", ["ControlStrongStrokeColorDefaultBrush"]),
+        ("EmberTextBrush", ["TextFillColorPrimaryBrush"]),
+        ("EmberTextMutedBrush", ["TextFillColorSecondaryBrush", "TextFillColorTertiaryBrush"]),
+        ("EmberAccentBrush",
+        [
+            "AccentFillColorDefaultBrush",
+            "AccentFillColorSelectedTextBackgroundBrush",
+            "AccentTextFillColorPrimaryBrush",
+            "AccentTextFillColorSecondaryBrush",
+            "AccentTextFillColorTertiaryBrush",
+            "SystemFillColorAttentionBrush",
+        ]),
+        ("EmberAccentHoverBrush", ["AccentFillColorSecondaryBrush"]),
+        ("EmberAccentPressedBrush", ["AccentFillColorTertiaryBrush"]),
+        ("EmberOnAccentBrush",
+        [
+            "TextOnAccentFillColorPrimaryBrush",
+            "TextOnAccentFillColorSecondaryBrush",
+            "TextOnAccentFillColorSelectedTextBrush",
+        ]),
+        ("EmberDangerBrush", ["SystemFillColorCriticalBrush"]),
+        ("EmberFocusOuterBrush", ["FocusStrokeColorOuterBrush"]),
+        ("EmberFocusInnerBrush", ["FocusStrokeColorInnerBrush"]),
+    ];
+
+    /// <summary>
+    /// Writes the token colours into WinUI's brushes for the dark and light themes.
+    /// </summary>
+    /// <param name="appResources">The application resources, which are WinUI's <c>XamlControlsResources</c>.</param>
+    public static void Apply(ResourceDictionary appResources)
+    {
+        ResourceDictionary? ember = FindEmberDictionary(appResources);
+        if (ember is null)
+        {
+            return;
+        }
+
+        ApplyToTheme(appResources, ember, DarkThemeKey);
+        ApplyToTheme(appResources, ember, LightThemeKey);
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]
+    private static void ApplyToTheme(ResourceDictionary appResources, ResourceDictionary ember, string themeKey)
+    {
+        if (GetThemeDictionary(appResources, themeKey) is not { } nativeTheme ||
+            GetThemeDictionary(ember, themeKey) is not { } emberTheme)
+        {
+            return;
+        }
+
+        foreach ((string token, string[] nativeBrushes) in NativeBrushMap)
+        {
+            if (!emberTheme.TryGetValue(token, out object? tokenValue) || tokenValue is not SolidColorBrush tokenBrush)
+            {
+                continue;
+            }
+
+            foreach (string nativeBrushKey in nativeBrushes)
+            {
+                if (nativeTheme.TryGetValue(nativeBrushKey, out object? nativeValue) && nativeValue is SolidColorBrush nativeBrush)
+                {
+                    nativeBrush.Color = tokenBrush.Color;
+
+                    // WinUI expresses accent hover and pressed through opacity. The tokens are opaque colours.
+                    nativeBrush.Opacity = 1;
+                }
+            }
+        }
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(ResourceDictionary))]
+    private static ResourceDictionary? GetThemeDictionary(ResourceDictionary owner, string themeKey)
+    {
+        return owner.ThemeDictionaries.TryGetValue(themeKey, out object? value) ? value as ResourceDictionary : null;
+    }
+
+    private static ResourceDictionary? FindEmberDictionary(ResourceDictionary appResources)
+    {
+        foreach (ResourceDictionary dictionary in appResources.MergedDictionaries)
+        {
+            if (dictionary.Source?.AbsolutePath.EndsWith(EmberDictionaryPath, StringComparison.OrdinalIgnoreCase) is true)
+            {
+                return dictionary;
+            }
+        }
+
+        return null;
+    }
+}

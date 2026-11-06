@@ -111,6 +111,8 @@
                 <ResourceDictionary Source="ms-appx:///Styles/Button.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/Icon.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/ItemContainer.xaml" />
+                <!--  Keep this last: merged dictionaries are searched last first, and Ember replaces control keys from the entries above.  -->
+                <ResourceDictionary Source="ms-appx:///Styles/Ember.xaml" />
 
             </muxc:XamlControlsResources.MergedDictionaries>
         </muxc:XamlControlsResources>

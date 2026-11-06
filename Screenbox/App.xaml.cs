@@ -51,6 +51,9 @@ sealed partial class App : Application
 
         InitializeComponent();
 
+        // Before anything applies a style, so every control picks up the Ember colours.
+        EmberThemeResources.Apply(Resources);
+
         if (DeviceInfoHelper.IsXbox)
         {
             // Disable pointer mode on Xbox
