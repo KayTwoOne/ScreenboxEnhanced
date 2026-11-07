@@ -1,10 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Screenbox.Core;
 using Screenbox.Core.ViewModels;
+using Screenbox.Helpers;
+using Windows.UI.Text;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Media.Animation;
 using Windows.UI.Xaml.Navigation;
 using NavigationView = Microsoft.UI.Xaml.Controls.NavigationView;
@@ -29,7 +34,11 @@ public sealed partial class VideosPage : Page, IContentFrame
 
     internal CommonViewModel Common { get; }
 
+    private static readonly FontWeight TabWeight = new() { Weight = 400 };
+    private static readonly FontWeight SelectedTabWeight = new() { Weight = 800 };
+
     private readonly Dictionary<string, Type> _pages;
+    private FolderViewPageViewModel? _observedFolders;
 
     public VideosPage()
     {
@@ -51,6 +60,7 @@ public sealed partial class VideosPage : Page, IContentFrame
         {
             ContentFrame.SetNavigationState(navigationState);
             UpdateSelectedNavItem(ContentSourcePageType);
+            ObserveFolderCount();
         }
         else
         {
@@ -68,6 +78,8 @@ public sealed partial class VideosPage : Page, IContentFrame
         {
             page.ViewModel.OnNavigatedFrom();
         }
+
+        StopObservingFolderCount();
     }
 
     public void GoBack()
@@ -84,8 +96,18 @@ public sealed partial class VideosPage : Page, IContentFrame
     {
         if (args.SelectedItemContainer is { Tag: { } tag } && tag.ToString() is { } navItemTag)
         {
+            UpdateTabs(navItemTag);
             NavView_Navigate(navItemTag);
         }
+    }
+
+    private void UpdateTabs(string selectedTag)
+    {
+        bool foldersSelected = selectedTag == (string)FoldersMenuItem.Tag;
+        FoldersTabText.FontWeight = foldersSelected ? SelectedTabWeight : TabWeight;
+        FoldersTabUnderline.Visibility = foldersSelected ? Visibility.Visible : Visibility.Collapsed;
+        AllVideosTabText.FontWeight = foldersSelected ? TabWeight : SelectedTabWeight;
+        AllVideosTabUnderline.Visibility = foldersSelected ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void NavView_Navigate(string navItemTag)
@@ -110,6 +132,60 @@ public sealed partial class VideosPage : Page, IContentFrame
         }
 
         ViewModel.OnContentFrameNavigated(sender, e);
+        ObserveFolderCount();
+    }
+
+    /// <summary>
+    /// Follows the folder page in the frame, which is what knows how many folders the library has. The other tab has
+    /// no folders to count, so the figure goes away with it.
+    /// </summary>
+    private void ObserveFolderCount()
+    {
+        FolderViewPageViewModel? folders = (ContentFrame.Content as FolderViewPage)?.ViewModel;
+        if (!ReferenceEquals(folders, _observedFolders))
+        {
+            StopObservingFolderCount();
+            _observedFolders = folders;
+            if (folders is not null)
+            {
+                folders.PropertyChanged += ObservedFolders_OnPropertyChanged;
+            }
+        }
+
+        UpdateFolderCount();
+    }
+
+    private void StopObservingFolderCount()
+    {
+        if (_observedFolders is not null)
+        {
+            _observedFolders.PropertyChanged -= ObservedFolders_OnPropertyChanged;
+            _observedFolders = null;
+        }
+    }
+
+    private void ObservedFolders_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FolderViewPageViewModel.FolderCount))
+        {
+            UpdateFolderCount();
+        }
+    }
+
+    private void UpdateFolderCount()
+    {
+        if (_observedFolders?.FolderCount is { } count and > 0)
+        {
+            string label = Strings.Resources.FoldersCount(count);
+            FolderCountText.Text = label;
+            FolderCountShortText.Text = ItemLabelHelper.FormatCount(count);
+            AutomationProperties.SetName(FolderCountShortText, label);
+            FolderCountHost.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            FolderCountHost.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void UpdateSelectedNavItem(Type sourcePageType)
@@ -121,5 +197,9 @@ public sealed partial class VideosPage : Page, IContentFrame
             .FirstOrDefault(n => n.Tag.Equals(item.Key));
 
         LibraryNavView.SelectedItem = selectedItem;
+        if (item.Key is not null)
+        {
+            UpdateTabs(item.Key);
+        }
     }
 }

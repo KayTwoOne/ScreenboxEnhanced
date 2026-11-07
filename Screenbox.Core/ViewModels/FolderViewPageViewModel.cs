@@ -38,6 +38,12 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     [ObservableProperty] public partial bool IsEmpty { get; set; }
     [ObservableProperty] public partial bool IsLoading { get; set; }
 
+    /// <summary>
+    /// Gets how many folders this page lists, or null until they have all been read. A partial count would be a wrong
+    /// number, so there is none to show while loading, or at all if reading them fails.
+    /// </summary>
+    [ObservableProperty] public partial int? FolderCount { get; set; }
+
     private readonly IFilesService _filesService;
     private readonly INavigationService _navigationService;
     private readonly StorageItemViewModelFactory _storageVmFactory;
@@ -112,6 +118,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     [DynamicWindowsRuntimeCast(typeof(StorageFileQueryResult))]
     private async Task FetchContentAsync(object? parameter)
     {
+        FolderCount = null;
         switch (parameter)
         {
             case IReadOnlyList<StorageFolder> { Count: > 0 } breadcrumbs:
@@ -311,6 +318,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         _loadingTimer.Stop();
         IsLoading = false;
         IsEmpty = Items.Count == 0;
+
+        // Leaving the page stops the loop above early, which leaves the list short.
+        FolderCount = _isActive ? folders.Count : null;
     }
 
     private async Task FetchFolderContentAsync(StorageLibrary library)
@@ -341,6 +351,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             }
 
             IsEmpty = Items.Count == 0;
+            FolderCount = Items.Count;
         }
     }
 

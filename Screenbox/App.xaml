@@ -48,6 +48,7 @@
 
                     <!--  Font sizes  -->
                     <x:Double x:Key="TopNavigationViewItemFontSize">18</x:Double>
+                    <x:Double x:Key="VideosTabFontSize">16</x:Double>
                     <x:Double x:Key="HeroTitleTextBlockFontSize">104</x:Double>
                     <x:Double x:Key="HeroTitleTextBlockLineHeight">92</x:Double>
                     <x:Double x:Key="HeroTitleWrappedTextBlockFontSize">72</x:Double>

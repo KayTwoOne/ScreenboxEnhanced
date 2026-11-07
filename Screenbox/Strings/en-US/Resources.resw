@@ -291,6 +291,14 @@
   <data name="ItemsCount_None" xml:space="preserve">
     <value>Empty</value>
   </data>
+  <data name="FoldersCount_One" xml:space="preserve">
+    <value>{0} folder</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FoldersCount_Other" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
   <data name="EpisodesCount_One" xml:space="preserve">
     <value>{0} episode</value>
     <comment>#Format[Plural Int]</comment>

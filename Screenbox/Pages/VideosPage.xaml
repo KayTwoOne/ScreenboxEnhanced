@@ -26,12 +26,68 @@
         </Grid.RowDefinitions>
 
         <!--  Above the NavigationView rather than in its PaneHeader: the top pane is a fixed 48 px high (NavigationViewTopPaneHeight), which would clip this title.  -->
-        <TextBlock
-            x:Name="HeaderNavView"
+        <Grid
+            x:Name="PageHeader"
             Grid.Row="0"
-            Margin="56,0,16,0"
-            Style="{StaticResource TitleMediumTextBlockStyle}"
-            Text="{x:Bind strings:Resources.Videos}" />
+            Padding="{StaticResource ContentPagePadding}"
+            ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock
+                x:Name="HeaderNavView"
+                Grid.Column="0"
+                Style="{StaticResource TitleMediumTextBlockStyle}"
+                Text="{x:Bind strings:Resources.Videos}" />
+
+            <!--  Shown only once the folders have been counted, so it never says a wrong number while they load.  -->
+            <Grid
+                x:Name="FolderCountHost"
+                Grid.Column="1"
+                Margin="0,0,0,6"
+                VerticalAlignment="Bottom"
+                Visibility="Collapsed">
+                <TextBlock
+                    x:Name="FolderCountText"
+                    Foreground="{ThemeResource EmberTextMutedBrush}"
+                    Style="{StaticResource FigureTextBlockStyle}" />
+                <TextBlock
+                    x:Name="FolderCountShortText"
+                    Foreground="{ThemeResource EmberTextMutedBrush}"
+                    Style="{StaticResource FigureSmallTextBlockStyle}"
+                    Visibility="Collapsed" />
+            </Grid>
+
+            <Button
+                x:Name="HeaderAddFolderButton"
+                Grid.Column="3"
+                Height="36"
+                Margin="0,0,0,10"
+                Padding="14,0"
+                VerticalAlignment="Bottom"
+                AccessKey="{x:Bind strings:KeyboardResources.CommandAddFolderKey}"
+                AutomationProperties.Name="{x:Bind strings:Resources.AddFolder}"
+                Command="{x:Bind ViewModel.AddFolderCommand}"
+                Style="{StaticResource OutlineButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind strings:Resources.AddVideoFolderToolTip}"
+                Visibility="{x:Bind helpers:DeviceInfoHelper.IsDesktop}">
+                <StackPanel Orientation="Horizontal">
+                    <FontIcon
+                        x:Name="HeaderAddFolderButtonIcon"
+                        Margin="{StaticResource IconButtonStandardIconMargin}"
+                        FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
+                        Glyph="{StaticResource NewFolderGlyph}" />
+                    <TextBlock
+                        x:Name="HeaderAddFolderButtonText"
+                        Margin="8,0,0,0"
+                        Text="{x:Bind strings:Resources.AddFolder}" />
+                </StackPanel>
+            </Button>
+        </Grid>
 
         <muxc:NavigationView
             x:Name="LibraryNavView"
@@ -49,50 +105,64 @@
                 <Thickness x:Key="TopNavigationViewTopNavGridMargin">0,0</Thickness>
                 <!--  Decrease the minimum space between TopNavGrid items and footer pane  -->
                 <x:Double x:Key="TopNavigationViewPaneCustomContentMinWidth">0</x:Double>
+                <!--  28 px between tabs  -->
+                <Thickness x:Key="TopNavigationViewItemContentOnlyContentPresenterMargin">14,0</Thickness>
+                <!--  WinUI's own indicator is a fixed 16 px wide. Each tab draws its own, the width of its text.  -->
+                <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
             </muxc:NavigationView.Resources>
             <muxc:NavigationView.PaneHeader>
-                <!--  Lines the first tab's text up with the page title, allowing for the 12 px inside each tab.  -->
-                <Border x:Name="TabsLeadingSpacer" Width="44" />
+                <!--  Lines the first tab's text up with the page title, allowing for the 14 px inside each tab.  -->
+                <Border x:Name="TabsLeadingSpacer" Width="42" />
             </muxc:NavigationView.PaneHeader>
             <muxc:NavigationView.MenuItems>
+                <!--  The selected tab changes weight as well as gaining its underline, so it never relies on colour alone.  -->
                 <muxc:NavigationViewItem
                     x:Name="FoldersMenuItem"
                     AccessKey="{x:Bind strings:KeyboardResources.TopNavigationItemFoldersKey}"
                     AutomationProperties.HeadingLevel="Level2"
-                    Content="{x:Bind strings:Resources.VideoFolders}"
-                    FontSize="{StaticResource TopNavigationViewItemFontSize}"
-                    Tag="folders" />
+                    AutomationProperties.Name="{x:Bind strings:Resources.VideoFolders}"
+                    Tag="folders">
+                    <Grid>
+                        <TextBlock
+                            x:Name="FoldersTabText"
+                            Margin="0,6,0,10"
+                            FontSize="{StaticResource VideosTabFontSize}"
+                            LineHeight="22"
+                            Text="{x:Bind strings:Resources.VideoFolders}" />
+                        <Rectangle
+                            x:Name="FoldersTabUnderline"
+                            Height="3"
+                            VerticalAlignment="Bottom"
+                            Fill="{ThemeResource EmberAccentBrush}"
+                            RadiusX="2"
+                            RadiusY="2"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </muxc:NavigationViewItem>
                 <muxc:NavigationViewItem
                     x:Name="AllVideosMenuItem"
                     AccessKey="{x:Bind strings:KeyboardResources.TopNavigationItemVideosKey}"
                     AutomationProperties.HeadingLevel="Level2"
-                    Content="{x:Bind strings:Resources.AllVideos}"
-                    FontSize="{StaticResource TopNavigationViewItemFontSize}"
-                    Tag="all" />
-            </muxc:NavigationView.MenuItems>
-            <muxc:NavigationView.PaneFooter>
-                <Button
-                    x:Name="HeaderAddFolderButton"
-                    Margin="{StaticResource ContentPagePadding}"
-                    VerticalAlignment="Top"
-                    AccessKey="{x:Bind strings:KeyboardResources.CommandAddFolderKey}"
-                    AutomationProperties.Name="{x:Bind strings:Resources.AddFolder}"
-                    Command="{x:Bind ViewModel.AddFolderCommand}"
-                    ToolTipService.ToolTip="{x:Bind strings:Resources.AddVideoFolderToolTip}"
-                    Visibility="{x:Bind helpers:DeviceInfoHelper.IsDesktop}">
-                    <StackPanel Orientation="Horizontal">
-                        <FontIcon
-                            x:Name="HeaderAddFolderButtonIcon"
-                            Margin="{StaticResource IconButtonStandardIconMargin}"
-                            FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
-                            Glyph="{StaticResource NewFolderGlyph}" />
+                    AutomationProperties.Name="{x:Bind strings:Resources.AllVideos}"
+                    Tag="all">
+                    <Grid>
                         <TextBlock
-                            x:Name="HeaderAddFolderButtonText"
-                            Margin="8,0,0,0"
-                            Text="{x:Bind strings:Resources.AddFolder}" />
-                    </StackPanel>
-                </Button>
-            </muxc:NavigationView.PaneFooter>
+                            x:Name="AllVideosTabText"
+                            Margin="0,6,0,10"
+                            FontSize="{StaticResource VideosTabFontSize}"
+                            LineHeight="22"
+                            Text="{x:Bind strings:Resources.AllVideos}" />
+                        <Rectangle
+                            x:Name="AllVideosTabUnderline"
+                            Height="3"
+                            VerticalAlignment="Bottom"
+                            Fill="{ThemeResource EmberAccentBrush}"
+                            RadiusX="2"
+                            RadiusY="2"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </muxc:NavigationViewItem>
+            </muxc:NavigationView.MenuItems>
             <interactivity:Interaction.Behaviors>
                 <behaviors:GamepadXYNavigationBehavior />
             </interactivity:Interaction.Behaviors>
@@ -170,6 +240,7 @@
                         <Setter Target="FoldersMenuItem.Visibility" Value="Collapsed" />
                         <Setter Target="AllVideosMenuItem.Visibility" Value="Collapsed" />
                         <Setter Target="HeaderAddFolderButton.Visibility" Value="Collapsed" />
+                        <Setter Target="FolderCountHost.Visibility" Value="Collapsed" />
                         <Setter Target="BreadcrumbBar.Visibility" Value="Collapsed" />
                         <Setter Target="ContentFrame.Visibility" Value="Collapsed" />
                         <Setter Target="NoVideosViewer.Visibility" Value="Visible" />
@@ -196,11 +267,16 @@
                         <ui:IsEqualStateTrigger Value="{x:Bind Common.NavigationViewDisplayMode, Mode=OneWay}" To="{StaticResource MinimalNavigationViewDisplayMode}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="HeaderNavView.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="PageHeader.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="PageHeader.ColumnSpacing" Value="10" />
                         <Setter Target="HeaderNavView.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
                         <Setter Target="HeaderNavView.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
-                        <Setter Target="TabsLeadingSpacer.Width" Value="4" />
-                        <Setter Target="HeaderAddFolderButton.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="FolderCountHost.Margin" Value="0,0,0,4" />
+                        <Setter Target="FolderCountText.Visibility" Value="Collapsed" />
+                        <Setter Target="FolderCountShortText.Visibility" Value="Visible" />
+                        <Setter Target="TabsLeadingSpacer.Width" Value="2" />
+                        <Setter Target="HeaderAddFolderButton.Margin" Value="0,0,0,4" />
+                        <Setter Target="HeaderAddFolderButton.Padding" Value="11,0" />
                         <Setter Target="HeaderAddFolderButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="NoVideosViewer.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
