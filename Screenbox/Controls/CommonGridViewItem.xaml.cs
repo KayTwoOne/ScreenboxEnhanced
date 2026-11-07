@@ -1,6 +1,13 @@
+using System;
+using System.Diagnostics;
+using System.Numerics;
 using System.Windows.Input;
+using Windows.Foundation;
+using Windows.UI.Composition;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Hosting;
 using Windows.UI.Xaml.Media;
 
 // The User Control item template is documented at https://go.microsoft.com/fwlink/?LinkId=234236
@@ -9,6 +16,16 @@ namespace Screenbox.Controls;
 
 public sealed partial class CommonGridViewItem : UserControl
 {
+    private const float HoverArtScale = 1.03f;
+    private const float PressedArtScale = 1.01f;
+
+    /// <summary>Tiles narrower than this have no room for the word on the Watched chip, so it shrinks to the tick.</summary>
+    private const double WatchedChipWordMinWidth = 200;
+
+    /// <summary>How far the two rings sit outside the art, used to keep their corners concentric with it.</summary>
+    private const double InnerRingOffset = 2;
+    private const double OuterRingOffset = 4;
+
     public static readonly DependencyProperty ThumbnailHeightProperty = DependencyProperty.Register(
         nameof(ThumbnailHeight), typeof(double), typeof(CommonGridViewItem), new PropertyMetadata(double.NaN));
 
@@ -129,9 +146,86 @@ public sealed partial class CommonGridViewItem : UserControl
         set => SetValue(ThumbnailHeightProperty, value);
     }
 
+    private CompositionRoundedRectangleGeometry? _artClipGeometry;
+
     public CommonGridViewItem()
     {
         this.InitializeComponent();
-        CornerRadius = new CornerRadius(4);
+        CornerRadius = new CornerRadius(6);
+        SizeChanged += OnSizeChanged;
+    }
+
+    /// <summary>
+    /// Scales the art to match the state <see cref="Behaviors.MediaListViewItemBehavior"/> has just moved this tile to.
+    /// </summary>
+    /// <remarks>
+    /// This reads the Windows animation setting each time rather than once at startup, because the user can change it
+    /// while the app is open. With animations off the art stays at its normal size: the outline and the play button
+    /// still say which tile is under the pointer.
+    /// </remarks>
+    /// <param name="stateName">The name of the visual state the tile is now in.</param>
+    internal void UpdateArtScale(string stateName)
+    {
+        float scale = stateName switch
+        {
+            "PointerOver" => HoverArtScale,
+            "Pressed" => PressedArtScale,
+            _ => 1f
+        };
+
+        if (scale != 1f && !new UISettings().AnimationsEnabled)
+        {
+            scale = 1f;
+        }
+
+        ArtImage.CenterPoint = new Vector3((float)ArtImage.ActualWidth / 2, (float)ArtImage.ActualHeight / 2, 0);
+        ArtImage.Scale = new Vector3(scale, scale, 1);
+    }
+
+    private CornerRadius GetOutlineCornerRadius(CornerRadius artRadius) => Grow(artRadius, OuterRingOffset);
+
+    private CornerRadius GetInnerRingCornerRadius(CornerRadius artRadius) => Grow(artRadius, InnerRingOffset);
+
+    private static CornerRadius Grow(CornerRadius radius, double by) =>
+        new(radius.TopLeft + by, radius.TopRight + by, radius.BottomRight + by, radius.BottomLeft + by);
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool showWord = e.NewSize.Width >= WatchedChipWordMinWidth;
+        WatchedChipText.Visibility = showWord ? Visibility.Visible : Visibility.Collapsed;
+        WatchedChip.Padding = showWord ? new Thickness(8, 0, 8, 0) : new Thickness(5, 0, 5, 0);
+    }
+
+    private void ArtClip_OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateArtClip(e.NewSize);
+    }
+
+    /// <summary>
+    /// Rounds the art's corners and holds its 3% growth inside them. This is a composition clip because a panel's
+    /// corner radius is only known to round its own background, and the art has to grow without its edges or the
+    /// outline around it moving. Failing here costs only the rounded corners, so it must not take the page down.
+    /// </summary>
+    private void UpdateArtClip(Size size)
+    {
+        try
+        {
+            if (_artClipGeometry is null)
+            {
+                Visual visual = ElementCompositionPreview.GetElementVisual(ArtClip);
+                Compositor compositor = visual.Compositor;
+                _artClipGeometry = compositor.CreateRoundedRectangleGeometry();
+                visual.Clip = compositor.CreateGeometricClip(_artClipGeometry);
+            }
+
+            // A circular tile asks for a radius far larger than itself. Composition does not clamp it the way XAML does.
+            float radius = (float)Math.Min(CornerRadius.TopLeft, Math.Min(size.Width, size.Height) / 2);
+            _artClipGeometry.Size = new Vector2((float)size.Width, (float)size.Height);
+            _artClipGeometry.CornerRadius = new Vector2(radius, radius);
+        }
+        catch (Exception e)
+        {
+            Debug.WriteLine($"Could not clip tile art: {e}");
+        }
     }
 }

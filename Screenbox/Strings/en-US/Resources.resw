@@ -208,6 +208,9 @@
   <data name="MarkAsWatched" xml:space="preserve">
     <value>Mark as watched</value>
   </data>
+  <data name="Watched" xml:space="preserve">
+    <value>Watched</value>
+  </data>
   <data name="MarkAsUnwatched" xml:space="preserve">
     <value>Mark as unwatched</value>
   </data>
