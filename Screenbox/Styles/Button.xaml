@@ -184,6 +184,19 @@
         </Setter>
     </Style>
 
+    <!--  Secondary to a filled accent button: a 1 px control stroke and no fill until it is hovered.  -->
+    <Style
+        x:Key="OutlineButtonStyle"
+        BasedOn="{StaticResource DefaultButtonStyle}"
+        TargetType="Button">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource EmberTextBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource EmberStrokeControlBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
     <Style
         x:Key="PlayerButtonStyle"
         BasedOn="{StaticResource SubtleButtonStyle}"

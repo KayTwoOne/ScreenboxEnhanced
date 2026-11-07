@@ -213,6 +213,36 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
     }
 
     /// <inheritdoc/>
+    public async Task<string?> GetKeyArtFileNameAsync(StorageFolder folder, FolderMetadataDto? metadata)
+    {
+        try
+        {
+            StorageFolder artworkFolder = await GetArtworkFolderAsync();
+            bool recordedFileExists = metadata?.PosterFile is { Length: > 0 } recordedName
+                && await artworkFolder.TryGetItemAsync(recordedName) is not null;
+
+            if (ArtworkResolver.ResolveFromMetadata(metadata) is { } pinned)
+            {
+                return recordedFileExists ? pinned.FileName : null;
+            }
+
+            StorageFile? conventionFile = await FindConventionFileAsync(folder);
+            if (conventionFile is null) return null;
+
+            // The same copy GetPosterFileNameAsync makes, so this never adds a second artwork file for a folder.
+            string conventionExtension = System.IO.Path.GetExtension(conventionFile.Name);
+            return ShouldSkipConventionCopy(metadata, conventionExtension, recordedFileExists)
+                ? metadata?.PosterFile
+                : await CopyIntoArtworkFolderAsync(folder, conventionFile, PosterSource.Convention);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to resolve key art for '{Path}'.", folder.Path);
+            return null;
+        }
+    }
+
+    /// <inheritdoc/>
     public async Task<string?> SetManualPosterAsync(StorageFolder folder, StorageFile image)
     {
         try

@@ -460,6 +460,22 @@
   <data name="NoNetworkDrivePanelSubtext" xml:space="preserve">
     <value>Can't find your media? Make sure your network device is paired in the Windows Settings.</value>
   </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="AllEpisodes" xml:space="preserve">
+    <value>All episodes</value>
+  </data>
+  <data name="HeroEyebrowInProgress" xml:space="preserve">
+    <value>Pick up where you left off</value>
+  </data>
+  <data name="HeroEyebrowRecent" xml:space="preserve">
+    <value>Recently opened</value>
+  </data>
+  <data name="TimeLeft" xml:space="preserve">
+    <value>{0} left</value>
+    <comment>#Format[String time]</comment>
+  </data>
   <data name="ContinueWatching" xml:space="preserve">
     <value>Continue watching</value>
   </data>

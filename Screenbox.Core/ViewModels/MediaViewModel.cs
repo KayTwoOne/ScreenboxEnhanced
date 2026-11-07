@@ -53,6 +53,11 @@ public sealed partial class MediaViewModel : ObservableRecipient
     /// </summary>
     public bool ShouldShowProgress => !IsWatched && WatchProgress > 0;
 
+    /// <summary>
+    /// How much of the item is left to watch. Zero unless it is part watched, and until its duration is known.
+    /// </summary>
+    public TimeSpan TimeLeft => ShouldShowProgress ? WatchThreshold.Remaining(Duration, WatchProgress) : TimeSpan.Zero;
+
     public BitmapImage? Thumbnail
     {
         get
@@ -83,6 +88,7 @@ public sealed partial class MediaViewModel : ObservableRecipient
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TrackNumberText))]
+    [NotifyPropertyChangedFor(nameof(TimeLeft))]
     public partial MediaInfo MediaInfo { get; set; }
 
     [ObservableProperty]
@@ -94,10 +100,12 @@ public sealed partial class MediaViewModel : ObservableRecipient
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShouldShowProgress))]
+    [NotifyPropertyChangedFor(nameof(TimeLeft))]
     public partial bool IsWatched { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShouldShowProgress))]
+    [NotifyPropertyChangedFor(nameof(TimeLeft))]
     public partial double WatchProgress { get; set; }
 
     private WeakReference<BitmapImage>? _thumbnailRef;

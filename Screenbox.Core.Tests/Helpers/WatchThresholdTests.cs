@@ -54,4 +54,24 @@ public sealed class WatchThresholdTests
     {
         await Assert.That(WatchThreshold.Progress(TimeSpan.FromMinutes(5), TimeSpan.Zero)).IsEqualTo(0d);
     }
+
+    [Test]
+    public async Task Remaining_IsTheUnwatchedPartOfTheRuntime()
+    {
+        await Assert.That(WatchThreshold.Remaining(TimeSpan.FromMinutes(20), 0.25)).IsEqualTo(TimeSpan.FromMinutes(15));
+    }
+
+    [Test]
+    public async Task Remaining_IsZeroWhenDurationUnknown()
+    {
+        await Assert.That(WatchThreshold.Remaining(TimeSpan.Zero, 0.25)).IsEqualTo(TimeSpan.Zero);
+        await Assert.That(WatchThreshold.Remaining(TimeSpan.FromMinutes(-5), 0.25)).IsEqualTo(TimeSpan.Zero);
+    }
+
+    [Test]
+    public async Task Remaining_HoldsProgressInsideItsRange()
+    {
+        await Assert.That(WatchThreshold.Remaining(TimeSpan.FromMinutes(20), 1.5)).IsEqualTo(TimeSpan.Zero);
+        await Assert.That(WatchThreshold.Remaining(TimeSpan.FromMinutes(20), -1)).IsEqualTo(TimeSpan.FromMinutes(20));
+    }
 }

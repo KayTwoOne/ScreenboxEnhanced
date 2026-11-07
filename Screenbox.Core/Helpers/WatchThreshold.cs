@@ -32,4 +32,14 @@ public static class WatchThreshold
         double raw = (double)position.Ticks / duration.Ticks;
         return raw < 0d ? 0d : raw > 1d ? 1d : raw;
     }
+
+    /// <summary>
+    /// Returns how much of <paramref name="duration"/> is left at the given progress, or zero when the duration is
+    /// unknown.
+    /// </summary>
+    public static TimeSpan Remaining(TimeSpan duration, double progress)
+    {
+        if (duration <= TimeSpan.Zero) return TimeSpan.Zero;
+        return duration * (1d - Math.Clamp(progress, 0d, 1d));
+    }
 }

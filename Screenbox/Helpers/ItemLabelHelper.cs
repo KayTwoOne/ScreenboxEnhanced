@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Screenbox.Core;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
@@ -208,6 +209,50 @@ public static class ItemLabelHelper
         return s.UnwatchedCount > 0
             ? $"{episodes} · {runtime} · {Strings.Resources.UnwatchedCount(s.UnwatchedCount)}"
             : $"{episodes} · {runtime}";
+    }
+
+    /// <summary>
+    /// Formats how long an item has left, such as "12:04 left".
+    /// </summary>
+    /// <param name="timeLeft">The time left.</param>
+    /// <returns>The label, or an empty string when the time left is not known.</returns>
+    public static string GetTimeLeftLabel(TimeSpan timeLeft)
+    {
+        return timeLeft > TimeSpan.Zero ? Strings.Resources.TimeLeft(Humanizer.ToDuration(timeLeft)) : string.Empty;
+    }
+
+    /// <summary>
+    /// Gets a tile's caption while its item is part watched, falling back to its normal caption until the time left
+    /// is known.
+    /// </summary>
+    /// <param name="timeLeft">The time left.</param>
+    /// <param name="caption">The item's normal caption.</param>
+    /// <returns>A caption for the tile.</returns>
+    public static string GetTimeLeftCaption(TimeSpan timeLeft, string caption)
+    {
+        return timeLeft > TimeSpan.Zero ? GetTimeLeftLabel(timeLeft) : caption;
+    }
+
+    /// <summary>
+    /// Formats an accessible name that says the same as a tile showing <see cref="GetTimeLeftCaption"/>.
+    /// </summary>
+    /// <param name="title">The primary title of the item.</param>
+    /// <param name="timeLeft">The time left.</param>
+    /// <param name="caption">The item's normal caption.</param>
+    /// <returns>The title and the caption, separated by <see cref="ItemSeparator"/>.</returns>
+    public static string FormatAccessibleTimeLeftName(string title, TimeSpan timeLeft, string caption)
+    {
+        return FormatAccessibleName(title, GetTimeLeftCaption(timeLeft, caption));
+    }
+
+    /// <summary>
+    /// Formats a count for display as a figure beside a heading.
+    /// </summary>
+    /// <param name="count">The count.</param>
+    /// <returns>The count in the user's number format.</returns>
+    public static string FormatCount(int count)
+    {
+        return count.ToString(CultureInfo.CurrentCulture);
     }
 
     /// <summary>

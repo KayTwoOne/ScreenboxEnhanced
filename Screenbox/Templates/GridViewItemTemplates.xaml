@@ -63,6 +63,26 @@
         </controls:CommonGridViewItem>
     </DataTemplate>
 
+    <!--  A video on the Continue watching shelf. Details load after the tile appears, so unlike the template below this keeps listening, and it says how long is left.  -->
+    <DataTemplate x:Key="ContinueWatchingGridViewItemTemplate" x:DataType="viewModels:MediaViewModel">
+        <controls:CommonGridViewItem
+            Title="{x:Bind Name, Mode=OneWay}"
+            Width="{StaticResource WideGridViewItemWidth}"
+            AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleTimeLeftName(Name, TimeLeft, Caption), Mode=OneWay}"
+            Caption="{x:Bind helpers:ItemLabelHelper.GetTimeLeftCaption(TimeLeft, Caption), Mode=OneWay}"
+            IsPlaying="{x:Bind IsPlaying, Mode=OneWay}"
+            IsWatched="{x:Bind IsWatched, Mode=OneWay}"
+            PlayCommandParameter="{x:Bind}"
+            ShouldShowProgress="{x:Bind ShouldShowProgress, Mode=OneWay}"
+            ThumbnailHeight="{StaticResource WideGridViewItemThumbnailHeight}"
+            ThumbnailSource="{x:Bind Thumbnail, Mode=OneWay}"
+            WatchProgress="{x:Bind WatchProgress, Mode=OneWay}">
+            <controls:CommonGridViewItem.PlaceholderIconSource>
+                <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="{x:Bind converters:GlyphConverter.ToMediaGlyph((viewModels:MediaViewModel))}" />
+            </controls:CommonGridViewItem.PlaceholderIconSource>
+        </controls:CommonGridViewItem>
+    </DataTemplate>
+
     <DataTemplate x:Key="WideMediaGridViewItemTemplate" x:DataType="viewModels:MediaViewModel">
         <controls:CommonGridViewItem
             Title="{x:Bind Name}"

@@ -50,6 +50,20 @@
             <Color x:Key="EmberScrimHeroColor">#EB15100D</Color>
             <Color x:Key="EmberScrimPlayerColor">#B815100D</Color>
 
+            <!--  The Home hero's scrims. Text stays left of 62% across, where the side scrim is at least 92% opaque. The solid one replaces it where there is no room beside a poster.  -->
+            <LinearGradientBrush x:Key="EmberHeroScrimSideBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#F715100D" />
+                <GradientStop Offset="0.62" Color="#EB15100D" />
+                <GradientStop Offset="0.82" Color="#6B15100D" />
+                <GradientStop Offset="1" Color="#1415100D" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="EmberHeroScrimBottomBrush" StartPoint="0,1" EndPoint="0,0">
+                <GradientStop Offset="0" Color="#FF15100D" />
+                <GradientStop Offset="0.34" Color="#0015100D" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
+            <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
+
             <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 17%, the grain is at 5.5%.  -->
             <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="#1C1511" />
@@ -126,6 +140,20 @@
             <Color x:Key="EmberScrimHeroColor">#EB15100D</Color>
             <Color x:Key="EmberScrimPlayerColor">#B815100D</Color>
 
+            <!--  The Home hero's scrims. Text stays left of 62% across, where the side scrim is at least 92% opaque. The solid one replaces it where there is no room beside a poster.  -->
+            <LinearGradientBrush x:Key="EmberHeroScrimSideBrush" StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Offset="0" Color="#F715100D" />
+                <GradientStop Offset="0.62" Color="#EB15100D" />
+                <GradientStop Offset="0.82" Color="#6B15100D" />
+                <GradientStop Offset="1" Color="#1415100D" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="EmberHeroScrimBottomBrush" StartPoint="0,1" EndPoint="0,0">
+                <GradientStop Offset="0" Color="#FF15100D" />
+                <GradientStop Offset="0.34" Color="#0015100D" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
+            <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
+
             <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 10%, the grain is at 3.5%.  -->
             <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="#FBF5EC" />
@@ -201,6 +229,12 @@
             <StaticResource x:Key="EmberProgressOnArtBrush" ResourceKey="SystemColorHotlightColorBrush" />
             <StaticResource x:Key="EmberScrimHeroColor" ResourceKey="SystemColorWindowColor" />
             <StaticResource x:Key="EmberScrimPlayerColor" ResourceKey="SystemColorWindowColor" />
+
+            <!--  Solid in High Contrast, which also hides the art behind the hero's text.  -->
+            <StaticResource x:Key="EmberHeroScrimSideBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberHeroScrimBottomBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberHeroScrimSolidBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberProgressTrackStrokeBrush" ResourceKey="SystemColorWindowTextColorBrush" />
 
             <!--  The window background layers are collapsed in High Contrast. These only keep the keys resolvable.  -->
             <StaticResource x:Key="EmberPageGradientBrush" ResourceKey="SystemColorWindowColorBrush" />
