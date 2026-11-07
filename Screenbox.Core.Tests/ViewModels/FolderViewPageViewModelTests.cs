@@ -45,7 +45,9 @@ public sealed class FolderViewPageViewModelTests
             storageVmFactory: null!,
             artworkService: null!,
             databaseService: databaseService,
-            folderStatsService: null!);
+            folderStatsService: null!,
+            watchStateService: null!,
+            logger: NullLogger<FolderViewPageViewModel>.Instance);
     }
 
     private static FolderViewPageViewModel CreateViewModel(IDatabaseService databaseService, IArtworkService artworkService)
@@ -57,7 +59,9 @@ public sealed class FolderViewPageViewModelTests
             storageVmFactory: null!,
             artworkService: artworkService,
             databaseService: databaseService,
-            folderStatsService: null!);
+            folderStatsService: null!,
+            watchStateService: null!,
+            logger: NullLogger<FolderViewPageViewModel>.Instance);
     }
 
     /// <summary>

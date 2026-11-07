@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Screenbox.Core.Factories;
 using Screenbox.Core.Services;
 
@@ -8,7 +9,7 @@ public sealed partial class FolderListViewPageViewModel : FolderViewPageViewMode
 {
     private readonly INavigationService _navigationService;
 
-    // artworkService and databaseService are unused here on purpose: this type exists only so the
+    // artworkService, databaseService and watchStateService are unused here on purpose: this type exists only so the
     // navigation service can match on it, and every parameter below the navigation service is
     // forwarded straight to the base constructor, which owns the folder identity behaviour.
     public FolderListViewPageViewModel(IFilesService filesService,
@@ -16,8 +17,10 @@ public sealed partial class FolderListViewPageViewModel : FolderViewPageViewMode
         StorageItemViewModelFactory storageVmFactory,
         IArtworkService artworkService,
         IDatabaseService databaseService,
-        IFolderStatsService folderStatsService) :
-        base(filesService, navigationService, storageVmFactory, artworkService, databaseService, folderStatsService)
+        IFolderStatsService folderStatsService,
+        IWatchStateService watchStateService,
+        ILogger<FolderViewPageViewModel> logger) :
+        base(filesService, navigationService, storageVmFactory, artworkService, databaseService, folderStatsService, watchStateService, logger)
     {
         _navigationService = navigationService;
     }

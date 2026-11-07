@@ -44,6 +44,12 @@ public sealed partial class CommonGridViewItem : UserControl
     public static readonly DependencyProperty CaptionProperty = DependencyProperty.Register(
         nameof(Caption), typeof(string), typeof(CommonGridViewItem), new PropertyMetadata(string.Empty));
 
+    public static readonly DependencyProperty CaptionDetailProperty = DependencyProperty.Register(
+        nameof(CaptionDetail), typeof(string), typeof(CommonGridViewItem), new PropertyMetadata(string.Empty));
+
+    public static readonly DependencyProperty EpisodeNumberProperty = DependencyProperty.Register(
+        nameof(EpisodeNumber), typeof(string), typeof(CommonGridViewItem), new PropertyMetadata(string.Empty));
+
     public static readonly DependencyProperty PlaceholderIconSourceProperty = DependencyProperty.Register(
         nameof(PlaceholderIconSource), typeof(IconSource), typeof(CommonGridViewItem), new PropertyMetadata(default(IconSource)));
 
@@ -121,6 +127,24 @@ public sealed partial class CommonGridViewItem : UserControl
         set => SetValue(CaptionProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets a second fact for the caption line, such as the time left, shown after <see cref="Caption"/>.
+    /// </summary>
+    public string CaptionDetail
+    {
+        get => (string)GetValue(CaptionDetailProperty);
+        set => SetValue(CaptionDetailProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the episode number shown large in the caption. An empty string leaves it out.
+    /// </summary>
+    public string EpisodeNumber
+    {
+        get => (string)GetValue(EpisodeNumberProperty);
+        set => SetValue(EpisodeNumberProperty, value);
+    }
+
     public TextAlignment HorizontalTextAlignment
     {
         [DynamicWindowsRuntimeCast(typeof(TextAlignment))]
@@ -180,6 +204,15 @@ public sealed partial class CommonGridViewItem : UserControl
 
         ArtImage.CenterPoint = new Vector3((float)ArtImage.ActualWidth / 2, (float)ArtImage.ActualHeight / 2, 0);
         ArtImage.Scale = new Vector3(scale, scale, 1);
+    }
+
+    /// <summary>An episode's title stays on one line beside its number, with the full title in the tile's name.</summary>
+    private int GetTitleMaxLines(string episodeNumber) => string.IsNullOrEmpty(episodeNumber) ? 2 : 1;
+
+    private string JoinCaption(string caption, string detail)
+    {
+        if (string.IsNullOrEmpty(detail)) return caption;
+        return string.IsNullOrEmpty(caption) ? detail : $"{caption}, {detail}";
     }
 
     private CornerRadius GetOutlineCornerRadius(CornerRadius artRadius) => Grow(artRadius, OuterRingOffset);

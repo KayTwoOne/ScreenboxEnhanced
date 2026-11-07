@@ -484,6 +484,14 @@
     <value>{0} left</value>
     <comment>#Format[String time]</comment>
   </data>
+  <data name="ResumeEpisode" xml:space="preserve">
+    <value>Resume episode {0}</value>
+    <comment>#Format[String number]</comment>
+  </data>
+  <data name="EpisodeNumber" xml:space="preserve">
+    <value>Episode {0}</value>
+    <comment>#Format[String number]</comment>
+  </data>
   <data name="ContinueWatching" xml:space="preserve">
     <value>Continue watching</value>
   </data>

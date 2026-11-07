@@ -134,66 +134,137 @@
             VerticalAlignment="Top"
             IsIndeterminate="True"
             Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
-        <GridView
-            x:Name="FolderView"
-            Grid.Row="2"
-            Margin="{StaticResource TopLargeMargin}"
-            Padding="{StaticResource GridViewContentPagePadding}"
-            ui:ListViewExtensions.Command="{x:Bind ViewModel.ClickCommand}"
-            ui:ScrollViewerExtensions.VerticalScrollBarMargin="{x:Bind Common.ScrollBarMargin, Mode=OneWay}"
-            IsItemClickEnabled="True"
-            ItemContainerStyle="{StaticResource GridViewItemMediaCardStyle}"
-            ItemsSource="{x:Bind ViewModel.Items}"
-            Loaded="FolderView_OnLoaded"
-            SelectionMode="None">
-            <GridView.Resources>
-                <commands:BindableCommand x:Key="MediaListViewItemPlayCommand" Command="{x:Bind ViewModel.PlayCommand}" />
-            </GridView.Resources>
-            <GridView.ItemTemplate>
-                <DataTemplate x:DataType="viewModels:StorageItemViewModel">
-                    <controls:CommonGridViewItem
-                        Title="{x:Bind DisplayName, Mode=OneWay}"
-                        Width="{StaticResource WideGridViewItemWidth}"
-                        AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleStorageItemName(IsFile, Name, CaptionText, ItemCount), Mode=OneWay}"
-                        CanPlay="{x:Bind IsFile}"
-                        Caption="{x:Bind helpers:ItemLabelHelper.GetStorageItemCaption(IsFile, CaptionText, ItemCount, Stats), Mode=OneWay}"
-                        IsPlaying="{x:Bind Media.IsPlaying, Mode=OneWay}"
-                        IsWatched="{x:Bind Media.IsWatched, Mode=OneWay}"
-                        PlayCommand="{StaticResource MediaListViewItemPlayCommand}"
-                        PlayCommandParameter="{x:Bind}"
-                        ShouldShowProgress="{x:Bind Media.ShouldShowProgress, Mode=OneWay}"
-                        ThumbnailHeight="{StaticResource WideGridViewItemThumbnailHeight}"
-                        ThumbnailSource="{x:Bind Thumbnail, Mode=OneWay, FallbackValue={x:Null}}"
-                        WatchProgress="{x:Bind Media.WatchProgress, Mode=OneWay}">
-                        <controls:CommonGridViewItem.PlaceholderIconSource>
-                            <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="{x:Bind converters:GlyphConverter.ToStorageItemGlyph(StorageItem)}" />
-                        </controls:CommonGridViewItem.PlaceholderIconSource>
-                    </controls:CommonGridViewItem>
-                </DataTemplate>
-            </GridView.ItemTemplate>
-            <GridView.Footer>
-                <Border Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
-            </GridView.Footer>
-            <interactivity:Interaction.Behaviors>
-                <behaviors:AutoFocusBehavior />
-                <behaviors:ListViewContextBehavior
-                    ContextItem="{x:Bind ViewModel.ContextItem, Mode=TwoWay}"
-                    ContextRequested="FolderView_OnItemContextRequested"
-                    Flyout="{StaticResource ItemFlyout}" />
-                <behaviors:BringIntoViewWithOffsetBehavior FromBottom="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
-                <behaviors:ThumbnailGridViewBehavior />
-            </interactivity:Interaction.Behaviors>
-        </GridView>
 
-        <!--  Empty content  -->
-        <sbuc:ContentUnavailableView
-            x:Name="NoContentPanel"
-            Grid.Row="2"
-            Margin="{StaticResource TopLargeMargin}"
-            Padding="{StaticResource ContentPagePadding}"
-            VerticalAlignment="Top"
-            IsOpen="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"
-            Message="{x:Bind strings:Resources.EmptyFolder}" />
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!--
+                The host is hidden below 900 px by PosterColumnStates. The column inside closes up when there is no poster, leaving
+                no empty panel behind. It reaches 52 px into the next column so the grid can keep its usual padding either way, and
+                sits above that padding so the buttons take the pointer. It scrolls so they stay reachable in a short window.
+            -->
+            <Grid
+                x:Name="PosterColumnHost"
+                Grid.Column="0"
+                Canvas.ZIndex="1"
+                Visibility="Collapsed">
+                <ScrollViewer
+                    Width="328"
+                    Margin="0,0,-52,0"
+                    Padding="56,16,32,0"
+                    HorizontalScrollBarVisibility="Disabled"
+                    HorizontalScrollMode="Disabled"
+                    VerticalScrollBarVisibility="Hidden"
+                    Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay}">
+                    <StackPanel>
+                        <Border
+                            Width="240"
+                            Height="339"
+                            AutomationProperties.AccessibilityView="Raw"
+                            BorderBrush="{ThemeResource EmberStrokeSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            FlowDirection="LeftToRight"
+                            Shadow="{StaticResource ElevationThemeShadow}"
+                            Translation="0,0,32">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{x:Bind ViewModel.Poster, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                        <Button
+                            Height="44"
+                            Margin="0,24,0,0"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="{x:Bind GetResumeLabel(ViewModel.ResumeItem.EpisodeNumberText), Mode=OneWay}"
+                            Command="{x:Bind ViewModel.PlayCommand}"
+                            CommandParameter="{x:Bind ViewModel.ResumeItem, Mode=OneWay}"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="{x:Bind GetResumeVisibility(ViewModel.ResumeItem.Media.ShouldShowProgress), Mode=OneWay, FallbackValue=Collapsed}">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon
+                                    FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
+                                    FontSize="18"
+                                    Glyph="{x:Bind converters:GlyphConverter.ToPlayPauseGlyph(ViewModel.ResumeItem.Media.IsPlaying), Mode=OneWay}" />
+                                <TextBlock FontWeight="ExtraBold" Text="{x:Bind GetResumeLabel(ViewModel.ResumeItem.EpisodeNumberText), Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Margin="0,12,0,0"
+                            HorizontalAlignment="Stretch"
+                            Click="EditCurrentFolder_OnClick"
+                            Content="{x:Bind strings:Resources.EditFolder}"
+                            Style="{StaticResource OutlineButtonStyle}" />
+                        <Border Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <GridView
+                x:Name="FolderView"
+                Grid.Column="1"
+                Margin="{StaticResource TopLargeMargin}"
+                Padding="{StaticResource GridViewContentPagePadding}"
+                ui:ListViewExtensions.Command="{x:Bind ViewModel.ClickCommand}"
+                ui:ScrollViewerExtensions.VerticalScrollBarMargin="{x:Bind Common.ScrollBarMargin, Mode=OneWay}"
+                IsItemClickEnabled="True"
+                ItemContainerStyle="{StaticResource GridViewItemMediaCardStyle}"
+                ItemsSource="{x:Bind ViewModel.Items}"
+                Loaded="FolderView_OnLoaded"
+                SelectionMode="None">
+                <GridView.Resources>
+                    <commands:BindableCommand x:Key="MediaListViewItemPlayCommand" Command="{x:Bind ViewModel.PlayCommand}" />
+                </GridView.Resources>
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="viewModels:StorageItemViewModel">
+                        <controls:CommonGridViewItem
+                            Title="{x:Bind helpers:ItemLabelHelper.GetStorageItemTitle(DisplayName, EpisodeTitle), Mode=OneWay}"
+                            Width="{StaticResource WideGridViewItemWidth}"
+                            AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleEpisodeName(IsFile, EpisodeNumberText, EpisodeTitle, Name, CaptionText, ItemCount), Mode=OneWay}"
+                            CanPlay="{x:Bind IsFile}"
+                            Caption="{x:Bind helpers:ItemLabelHelper.GetStorageItemCaption(IsFile, CaptionText, ItemCount, Stats), Mode=OneWay}"
+                            CaptionDetail="{x:Bind helpers:ItemLabelHelper.GetTimeLeftLabel(Media.TimeLeft), Mode=OneWay, FallbackValue=''}"
+                            EpisodeNumber="{x:Bind EpisodeNumberText}"
+                            IsPlaying="{x:Bind Media.IsPlaying, Mode=OneWay}"
+                            IsWatched="{x:Bind Media.IsWatched, Mode=OneWay}"
+                            PlayCommand="{StaticResource MediaListViewItemPlayCommand}"
+                            PlayCommandParameter="{x:Bind}"
+                            ShouldShowProgress="{x:Bind Media.ShouldShowProgress, Mode=OneWay}"
+                            ThumbnailHeight="{StaticResource WideGridViewItemThumbnailHeight}"
+                            ThumbnailSource="{x:Bind Thumbnail, Mode=OneWay, FallbackValue={x:Null}}"
+                            WatchProgress="{x:Bind Media.WatchProgress, Mode=OneWay}">
+                            <controls:CommonGridViewItem.PlaceholderIconSource>
+                                <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="{x:Bind converters:GlyphConverter.ToStorageItemGlyph(StorageItem)}" />
+                            </controls:CommonGridViewItem.PlaceholderIconSource>
+                        </controls:CommonGridViewItem>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+                <GridView.Footer>
+                    <Border Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
+                </GridView.Footer>
+                <interactivity:Interaction.Behaviors>
+                    <behaviors:AutoFocusBehavior />
+                    <behaviors:ListViewContextBehavior
+                        ContextItem="{x:Bind ViewModel.ContextItem, Mode=TwoWay}"
+                        ContextRequested="FolderView_OnItemContextRequested"
+                        Flyout="{StaticResource ItemFlyout}" />
+                    <behaviors:BringIntoViewWithOffsetBehavior FromBottom="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
+                    <behaviors:ThumbnailGridViewBehavior />
+                </interactivity:Interaction.Behaviors>
+            </GridView>
+
+            <!--  Empty content  -->
+            <sbuc:ContentUnavailableView
+                x:Name="NoContentPanel"
+                Grid.Column="1"
+                Margin="{StaticResource TopLargeMargin}"
+                Padding="{StaticResource ContentPagePadding}"
+                VerticalAlignment="Top"
+                IsOpen="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"
+                Message="{x:Bind strings:Resources.EmptyFolder}" />
+        </Grid>
 
         <interactivity:Interaction.Behaviors>
             <behaviors:GamepadXYNavigationBehavior />
@@ -214,6 +285,18 @@
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="FolderView.Padding" Value="{StaticResource GridViewContentPageMinimalPadding}" />
                         <Setter Target="NoContentPanel.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+
+            <VisualStateGroup x:Name="PosterColumnStates">
+                <VisualState x:Name="PosterColumnHidden" />
+                <VisualState x:Name="PosterColumnShown">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="900" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PosterColumnHost.Visibility" Value="Visible" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

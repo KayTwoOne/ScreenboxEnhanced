@@ -197,35 +197,55 @@
                 FontSize="{StaticResource CaptionTextBlockFontSize}" />
         </StackPanel>
 
-        <StackPanel
+        <Grid
             Grid.Row="1"
             Margin="0,6,0,0"
             Padding="4,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!--  In the caption rather than over the picture, so it never depends on what the frame shows. The tile's name already says it.  -->
             <TextBlock
-                x:Name="TitleText"
-                FontWeight="ExtraBold"
-                HorizontalTextAlignment="{x:Bind HorizontalTextAlignment}"
-                LineHeight="20"
-                MaxLines="2"
-                Style="{StaticResource BodyStrongTextBlockStyle}"
-                Text="{x:Bind Title, Mode=OneWay}">
-                <interactivity:Interaction.Behaviors>
-                    <behaviors:OverflowTextToolTipBehavior />
-                </interactivity:Interaction.Behaviors>
-            </TextBlock>
-            <TextBlock
-                x:Name="CaptionText"
-                Margin="0,2,0,0"
-                Foreground="{ThemeResource EmberTextMutedBrush}"
-                HorizontalTextAlignment="{x:Bind HorizontalTextAlignment}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Text="{x:Bind Caption, Mode=OneWay}"
-                TextWrapping="NoWrap">
-                <interactivity:Interaction.Behaviors>
-                    <behaviors:OverflowTextToolTipBehavior />
-                </interactivity:Interaction.Behaviors>
-            </TextBlock>
-        </StackPanel>
+                x:Name="EpisodeNumberText"
+                Grid.Column="0"
+                MinWidth="44"
+                Margin="0,0,8,0"
+                AutomationProperties.AccessibilityView="Raw"
+                Foreground="{ThemeResource EmberTextBrush}"
+                Style="{StaticResource FigureTextBlockStyle}"
+                Text="{x:Bind EpisodeNumber, Mode=OneWay}"
+                Typography.NumeralAlignment="Tabular"
+                Visibility="{x:Bind EpisodeNumber, Converter={StaticResource StringVisibilityConverter}, Mode=OneWay}" />
+
+            <StackPanel Grid.Column="1">
+                <TextBlock
+                    x:Name="TitleText"
+                    FontWeight="ExtraBold"
+                    HorizontalTextAlignment="{x:Bind HorizontalTextAlignment}"
+                    LineHeight="20"
+                    MaxLines="{x:Bind GetTitleMaxLines(EpisodeNumber), Mode=OneWay}"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="{x:Bind Title, Mode=OneWay}">
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:OverflowTextToolTipBehavior />
+                    </interactivity:Interaction.Behaviors>
+                </TextBlock>
+                <TextBlock
+                    x:Name="CaptionText"
+                    Margin="0,2,0,0"
+                    Foreground="{ThemeResource EmberTextMutedBrush}"
+                    HorizontalTextAlignment="{x:Bind HorizontalTextAlignment}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind JoinCaption(Caption, CaptionDetail), Mode=OneWay}"
+                    TextWrapping="NoWrap">
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:OverflowTextToolTipBehavior />
+                    </interactivity:Interaction.Behaviors>
+                </TextBlock>
+            </StackPanel>
+        </Grid>
 
         <!--  MediaListViewItemBehavior moves between these. The art's scale is set beside them in code, because it depends on the Windows animation setting.  -->
         <VisualStateManager.VisualStateGroups>

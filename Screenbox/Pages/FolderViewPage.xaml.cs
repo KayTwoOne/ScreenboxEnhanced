@@ -124,6 +124,16 @@ public sealed partial class FolderViewPage : Page
         return flyout;
     }
 
+    private string GetResumeLabel(string episodeNumber)
+    {
+        return string.IsNullOrEmpty(episodeNumber) ? Strings.Resources.Resume : Strings.Resources.ResumeEpisode(episodeNumber);
+    }
+
+    private Visibility GetResumeVisibility(bool isInProgress)
+    {
+        return isInProgress ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void BreadcrumbBar_OnItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
     {
         ViewModel.OnBreadcrumbBarItemClicked(args.Index);
@@ -168,6 +178,28 @@ public sealed partial class FolderViewPage : Page
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to edit the folder.");
+        }
+    }
+
+    // The same reasons as EditFolder_OnClick above: this must leave the folder as it was if anything throws.
+    private async void EditCurrentFolder_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (ViewModel.CurrentFolder is not { } folder) return;
+
+            string title = await ViewModel.GetFolderTitleAsync(folder);
+            bool hasCustomImage = await ViewModel.HasManualPosterAsync(folder);
+            var dialog = new EditFolderDialog(title, hasCustomImage);
+            EditFolderResult? result = await dialog.GetResultAsync();
+            if (result is null) return;
+
+            await ViewModel.ApplyFolderEditAsync(folder, result.Title, result.Poster, result.RemovePoster);
+            await ViewModel.LoadPosterAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to edit the current folder.");
         }
     }
 }

@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging.Messages;
 using CommunityToolkit.WinUI;
+using Microsoft.Extensions.Logging;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Factories;
 using Screenbox.Core.Helpers;
@@ -16,12 +18,18 @@ using Screenbox.Core.Services;
 using Windows.Storage;
 using Windows.Storage.Search;
 using Windows.System;
+using Windows.UI.Xaml.Media.Imaging;
 
 namespace Screenbox.Core.ViewModels;
 
 public partial class FolderViewPageViewModel : ObservableRecipient,
-    IRecipient<RefreshFolderMessage>
+    IRecipient<RefreshFolderMessage>,
+    IRecipient<QueueCurrentItemChangedMessage>,
+    IRecipient<PropertyChangedMessage<PlayerVisibilityState>>
 {
+    /// <summary>Twice the column's 339 px height, so the poster stays sharp at 200% display scaling.</summary>
+    private const int PosterDecodePixelHeight = 678;
+
     public string TitleText => BreadcrumbLocations.LastOrDefault()?.Name ?? string.Empty;
 
     public ObservableCollection<StorageItemViewModel> Items { get; } = [];
@@ -44,21 +52,42 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     /// </summary>
     [ObservableProperty] public partial int? FolderCount { get; set; }
 
+    /// <summary>Gets the folder this page is showing, or null when it is showing something other than a folder.</summary>
+    public StorageFolder? CurrentFolder => BreadcrumbLocations.LastOrDefault();
+
+    /// <summary>
+    /// Gets the poster for the column beside the episodes: this folder's, else its parent's, or null when neither has
+    /// one and the column closes up.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPoster))]
+    public partial BitmapImage? Poster { get; set; }
+
+    /// <summary>Gets a value indicating whether there is a poster to show.</summary>
+    public bool HasPoster => Poster is not null;
+
+    /// <summary>Gets the item in this folder that was most recently left part way through, if there is one.</summary>
+    [ObservableProperty] public partial StorageItemViewModel? ResumeItem { get; set; }
+
     private readonly IFilesService _filesService;
     private readonly INavigationService _navigationService;
     private readonly StorageItemViewModelFactory _storageVmFactory;
     private readonly IArtworkService _artworkService;
     private readonly IDatabaseService _databaseService;
     private readonly IFolderStatsService _folderStatsService;
+    private readonly IWatchStateService _watchStateService;
+    private readonly ILogger<FolderViewPageViewModel> _logger;
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly DispatcherQueueTimer _loadingTimer;
     private readonly List<MediaViewModel> _playableItems = [];
     private bool _isActive;
     private object? _source;
+    private int _posterGeneration;
 
     public FolderViewPageViewModel(IFilesService filesService, INavigationService navigationService,
         StorageItemViewModelFactory storageVmFactory, IArtworkService artworkService, IDatabaseService databaseService,
-        IFolderStatsService folderStatsService)
+        IFolderStatsService folderStatsService, IWatchStateService watchStateService,
+        ILogger<FolderViewPageViewModel> logger)
     {
         _filesService = filesService;
         _storageVmFactory = storageVmFactory;
@@ -66,10 +95,28 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         _artworkService = artworkService;
         _databaseService = databaseService;
         _folderStatsService = folderStatsService;
+        _watchStateService = watchStateService;
+        _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _loadingTimer = _dispatcherQueue.CreateTimer();
 
         Messenger.Register<RefreshFolderMessage>(this);
+        Messenger.Register<QueueCurrentItemChangedMessage>(this);
+        Messenger.Register<PropertyChangedMessage<PlayerVisibilityState>>(this);
+    }
+
+    public void Receive(QueueCurrentItemChangedMessage message)
+    {
+        // Playback may have moved on to, or finished, something in this folder.
+        if (!_isActive) return;
+        _dispatcherQueue.TryEnqueue(UpdateResumeItem);
+    }
+
+    public void Receive(PropertyChangedMessage<PlayerVisibilityState> message)
+    {
+        // Coming back from the player is when an episode has most likely just been left part way through.
+        if (!_isActive) return;
+        _dispatcherQueue.TryEnqueue(UpdateResumeItem);
     }
 
     public void Receive(RefreshFolderMessage message)
@@ -147,6 +194,80 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
                 }
                 break;
         }
+
+        // The column belongs to a real folder, and the library's root list has none of its own to show.
+        await LoadPosterAsync();
+        await LoadResumeItemAsync();
+    }
+
+    /// <summary>
+    /// Finds the poster for the column. Neither of these can stop the page opening: a failure only closes the column.
+    /// </summary>
+    public async Task LoadPosterAsync()
+    {
+        int generation = ++_posterGeneration;
+        string? posterFile = null;
+        try
+        {
+            for (int i = BreadcrumbLocations.Length - 1; i >= 0 && i >= BreadcrumbLocations.Length - 2 && posterFile is null; i--)
+            {
+                StorageFolder folder = BreadcrumbLocations[i];
+
+                // The library root is a virtual folder with no path of its own.
+                if (string.IsNullOrEmpty(folder.Path)) continue;
+                FolderMetadataDto? metadata = await _databaseService.LoadFolderMetadataAsync(folder.Path);
+                posterFile = await _artworkService.GetKeyArtFileNameAsync(folder, metadata);
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to find a poster for the folder page.");
+        }
+
+        if (generation != _posterGeneration) return;
+
+        if (posterFile is null)
+        {
+            Poster = null;
+            return;
+        }
+
+        BitmapImage poster = new(new Uri($"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}"))
+        {
+            DecodePixelHeight = PosterDecodePixelHeight
+        };
+        poster.ImageFailed += (_, _) =>
+        {
+            if (ReferenceEquals(Poster, poster)) Poster = null;
+        };
+        Poster = poster;
+    }
+
+    private async Task LoadResumeItemAsync()
+    {
+        try
+        {
+            // Self-guarding, and the watch state may not have been read yet on a folder opened at launch.
+            await _watchStateService.LoadAsync();
+            UpdateResumeItem();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to look for an episode to resume.");
+        }
+    }
+
+    private void UpdateResumeItem()
+    {
+        StorageItemViewModel? item = ResumeItemChooser.Choose(
+            _watchStateService.GetContinueWatching(int.MaxValue),
+            Items.Where(i => i.Media is not null),
+            i => i.Media!.Location,
+            _watchStateService.GetProgress);
+
+        // An episode further down the page has not been drawn yet, so nothing has given it its watch state.
+        item?.Media?.RefreshWatchState(_watchStateService);
+        ResumeItem = item;
     }
 
     public void OnNavigatedFrom()
@@ -178,6 +299,15 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         {
             await _artworkService.RemoveManualPosterAsync(folder.Path);
         }
+    }
+
+    /// <summary>
+    /// Gets what the edit dialog should offer as a folder's title: its custom title, or else its name.
+    /// </summary>
+    public async Task<string> GetFolderTitleAsync(StorageFolder folder)
+    {
+        FolderMetadataDto? metadata = await _databaseService.LoadFolderMetadataAsync(folder.Path);
+        return metadata?.CustomTitle is { Length: > 0 } title ? title : folder.Name;
     }
 
     /// <summary>

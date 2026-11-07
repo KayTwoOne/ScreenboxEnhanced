@@ -90,6 +90,44 @@ public static class ItemLabelHelper
     }
 
     /// <summary>
+    /// Formats an accessible name for a storage item that is an episode, with the full title a tile may have cut short.
+    /// Anything else gets the same name as <see cref="FormatAccessibleStorageItemName"/>.
+    /// </summary>
+    /// <param name="isFile"><see langword="true"/> if the item is a file; otherwise <see langword="false"/>.</param>
+    /// <param name="episodeNumber">The parsed episode number, or an empty string.</param>
+    /// <param name="episodeTitle">The parsed episode title, or an empty string.</param>
+    /// <param name="name">The name of the storage item.</param>
+    /// <param name="fileInfo">The file information string.</param>
+    /// <param name="itemsCount">The number of items contained in the folder.</param>
+    /// <returns>A formatted accessible name.</returns>
+    public static string FormatAccessibleEpisodeName(
+        bool isFile, string episodeNumber, string episodeTitle, string name, string fileInfo, uint itemsCount)
+    {
+        if (string.IsNullOrEmpty(episodeNumber))
+        {
+            return FormatAccessibleStorageItemName(isFile, name, fileInfo, itemsCount);
+        }
+
+        return string.Concat(
+            Strings.Resources.EpisodeNumber(episodeNumber),
+            CommaSeparator,
+            string.IsNullOrEmpty(episodeTitle) ? name : episodeTitle,
+            ItemSeparator,
+            fileInfo);
+    }
+
+    /// <summary>
+    /// Gets the title to show on a storage item's tile: the episode's title when the file name carries one.
+    /// </summary>
+    /// <param name="displayName">The item's display name.</param>
+    /// <param name="episodeTitle">The parsed episode title, or an empty string.</param>
+    /// <returns>The title to show.</returns>
+    public static string GetStorageItemTitle(string displayName, string episodeTitle)
+    {
+        return string.IsNullOrEmpty(episodeTitle) ? displayName : episodeTitle;
+    }
+
+    /// <summary>
     /// Formats an accessible name for a search suggestion based on its type.
     /// </summary>
     /// <param name="type">A value indicating the type of the search suggestion.</param>
