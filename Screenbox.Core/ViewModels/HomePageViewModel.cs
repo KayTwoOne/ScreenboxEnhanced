@@ -17,6 +17,7 @@ using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
+using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.AccessCache;
 using Windows.Storage.Streams;
@@ -38,11 +39,8 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     /// <summary>Twice the hero's height, so the poster stays sharp at 200% display scaling.</summary>
     private const int HeroPosterDecodeHeight = 904;
 
-    /// <summary>
-    /// The same width <see cref="ArtworkCard.WashSampleWidth"/> samples at. Decoding artwork this small and drawing it
-    /// large is what makes the wash soft, with no effects pipeline to go wrong.
-    /// </summary>
-    private const int HeroWashDecodeWidth = ArtworkCard.WashSampleWidth;
+    /// <summary>Plenty to average the wash's colours from, and quick to decode.</summary>
+    private const int HeroWashSourceSize = 256;
 
     /// <summary>A library is never this deep. This only stops a walk up the folders from running on forever.</summary>
     private const int MaxFolderDepth = 32;
@@ -292,14 +290,14 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
 
         if (posterFile is not null)
         {
-            hero.SetPoster(
-                new Uri($"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}"),
-                HeroPosterDecodeHeight,
-                HeroWashDecodeWidth);
+            Uri posterUri = new($"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}");
+            hero.SetPoster(posterUri, HeroPosterDecodeHeight);
+            hero.Wash = await TryCreateWashAsync(
+                async () => await (await StorageFile.GetFileFromApplicationUriAsync(posterUri)).OpenReadAsync(), media);
         }
         else
         {
-            hero.Wash = await TryLoadThumbnailWashAsync(media);
+            hero.Wash = await TryCreateWashAsync(media.GetThumbnailSourceAsync, media);
         }
 
         return hero;
@@ -405,15 +403,44 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         return await _artworkService.GetKeyArtFileNameAsync(folder, metadata);
     }
 
-    private async Task<BitmapImage?> TryLoadThumbnailWashAsync(MediaViewModel media)
+    /// <summary>
+    /// Builds the hero's wash the way the folder cards build theirs: the image averaged down, blurred, darkened and
+    /// scaled up in stages. Stretching a tiny decode across the hero instead showed its pixels as blocks.
+    /// </summary>
+    private async Task<BitmapImage?> TryCreateWashAsync(Func<Task<IRandomAccessStream?>> openSource, MediaViewModel media)
     {
         try
         {
-            using IRandomAccessStream? source = await media.GetThumbnailSourceAsync();
+            using IRandomAccessStream? source = await openSource();
             if (source is null) return null;
-            BitmapImage image = new() { DecodePixelWidth = HeroWashDecodeWidth };
-            await image.SetSourceAsync(source);
-            return image;
+
+            BitmapDecoder decoder = await BitmapDecoder.CreateAsync(source);
+            (int width, int height) = ArtworkCard.FitInside(
+                (int)decoder.PixelWidth, (int)decoder.PixelHeight, HeroWashSourceSize, HeroWashSourceSize);
+            BitmapTransform transform = new()
+            {
+                ScaledWidth = (uint)width,
+                ScaledHeight = (uint)height,
+                InterpolationMode = BitmapInterpolationMode.Fant
+            };
+
+            // Orientation is ignored: the wash keeps only the colours, which a turned image shares.
+            PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+                transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.ColorManageToSRgb);
+            byte[] image = pixels.DetachPixelData();
+            byte[] wash = await Task.Run(() => ArtworkCard.BuildWash(
+                ArtworkCard.SampleWash(image, width, height), ArtworkCard.WashSampleWidth, ArtworkCard.WashSampleHeight));
+
+            using InMemoryRandomAccessStream output = new();
+            BitmapEncoder encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, output);
+            encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
+                ArtworkCard.Width, ArtworkCard.Height, 96, 96, wash);
+            await encoder.FlushAsync();
+            output.Seek(0);
+
+            BitmapImage result = new();
+            await result.SetSourceAsync(output);
+            return result;
         }
         catch (Exception e)
         {
@@ -639,22 +666,33 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
 
     /// <summary>The hero's Resume: like <see cref="Play"/>, but it starts at the saved position.</summary>
     [RelayCommand]
-    private void Resume(MediaViewModel media)
-    {
-        if (!media.IsMediaActive) media.IsResumeRequested = true;
-        Play(media);
-    }
+    private void Resume(MediaViewModel media) => StartPlayback(media, resume: true);
 
     [RelayCommand]
-    private void Play(MediaViewModel media)
+    private void Play(MediaViewModel media) => StartPlayback(media, resume: false);
+
+    /// <summary>
+    /// Plays an item queued with the rest of its folder, as the season page does, so Next moves on to the following
+    /// episode. An item the library does not hold plays on its own.
+    /// </summary>
+    private void StartPlayback(MediaViewModel media, bool resume)
     {
         if (media.IsMediaActive)
         {
             Messenger.Send(new TogglePlayPauseMessage(false));
+            return;
+        }
+
+        List<MediaViewModel> queue = FolderQueue.Build(_libraryContext.Videos.Videos, v => v.Location, media.Location);
+        MediaViewModel start = queue.Find(v => string.Equals(v.Location, media.Location, StringComparison.OrdinalIgnoreCase)) ?? media;
+        start.IsResumeRequested = resume;
+        if (queue.Count > 1)
+        {
+            Messenger.SendQueueAndPlay(start, queue);
         }
         else
         {
-            Messenger.Send(new PlayMediaMessage(media, false));
+            Messenger.Send(new PlayMediaMessage(start, false));
         }
     }
 
