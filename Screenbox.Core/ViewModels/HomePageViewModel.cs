@@ -641,7 +641,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     [RelayCommand]
     private void Resume(MediaViewModel media)
     {
-        if (!media.IsMediaActive) Messenger.Send(new ResumeRequestMessage(media));
+        if (!media.IsMediaActive) media.IsResumeRequested = true;
         Play(media);
     }
 

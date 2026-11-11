@@ -140,7 +140,7 @@ public sealed class SeekBarViewModelTests
                 playerContext,
                 NullLogger<SeekBarViewModel>.Instance);
 
-            seekBar.Receive(new ResumeRequestMessage(resumed));
+            resumed.IsResumeRequested = true;
             // Playing clears the queue before the item becomes current.
             seekBar.Receive(new QueueCurrentItemChangedMessage(null));
             seekBar.Receive(new QueueCurrentItemChangedMessage(resumed));
@@ -148,6 +148,10 @@ public sealed class SeekBarViewModelTests
 
             seekBar.Receive(new QueueCurrentItemChangedMessage(next));
             await Assert.That(offers).IsEqualTo(1).Because("The next item is offered its position as usual.");
+
+            // Coming back to the resumed item later, from a tile, offers its position again.
+            seekBar.Receive(new QueueCurrentItemChangedMessage(resumed));
+            await Assert.That(offers).IsEqualTo(2).Because("The request is used up once its item stops being current.");
         }
         finally
         {

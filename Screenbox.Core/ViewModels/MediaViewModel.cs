@@ -82,6 +82,12 @@ public sealed partial class MediaViewModel : ObservableRecipient
     [ObservableProperty] public partial string Name { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsMediaActive { get; set; }
     [ObservableProperty] public partial bool IsAvailable { get; set; } = true;
+
+    /// <summary>
+    /// Set by a Resume button so the next play starts at the saved position whatever the restore setting says. It
+    /// lives on the item because on the first play after launch no seek bar exists yet to be told.
+    /// </summary>
+    public bool IsResumeRequested { get; set; }
     [ObservableProperty] public partial AlbumViewModel? Album { get; set; }
     [ObservableProperty] public partial string Caption { get; set; } = string.Empty;  // For list item subtitle
     [ObservableProperty] public partial string AltCaption { get; set; } = string.Empty;   // For player page subtitle

@@ -332,7 +332,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     [RelayCommand]
     private void Resume(StorageItemViewModel? item)
     {
-        if (item?.Media is { IsMediaActive: false } media) Messenger.Send(new ResumeRequestMessage(media));
+        if (item?.Media is { IsMediaActive: false } media) media.IsResumeRequested = true;
         Play(item);
     }
 

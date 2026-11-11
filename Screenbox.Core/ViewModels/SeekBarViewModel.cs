@@ -28,7 +28,6 @@ public sealed partial class SeekBarViewModel :
     IRecipient<ChangeTimeRequestMessage>,
     IRecipient<PlayerControlsVisibilityChangedMessage>,
     IRecipient<QueueCurrentItemChangedMessage>,
-    IRecipient<ResumeRequestMessage>,
     IRecipient<PropertyChangedMessage<PlayerVisibilityState>>,
     IRecipient<PropertyChangedMessage<IMediaPlayer?>>
 {
@@ -75,8 +74,6 @@ public sealed partial class SeekBarViewModel :
     private bool? _seekDirection;
     private bool _timeChangeOverride;
     private MediaViewModel? _currentItem;
-    private MediaViewModel? _resumeRequest;
-    private bool _isResumeRequested;
 
     public SeekBarViewModel(ISettingsService settingsService, IPlaybackProgressTracker playbackProgressTracker,
         IWatchStateService watchStateService, WatchStateContext watchStateContext, PlayerContext playerContext,
@@ -114,24 +111,16 @@ public sealed partial class SeekBarViewModel :
         Messenger.Register<ChangeTimeRequestMessage>(this);
         Messenger.Register<PlayerControlsVisibilityChangedMessage>(this);
         Messenger.Register<QueueCurrentItemChangedMessage>(this);
-        Messenger.Register<ResumeRequestMessage>(this);
         Messenger.Register<PropertyChangedMessage<PlayerVisibilityState>>(this);
         Messenger.Register<PropertyChangedMessage<IMediaPlayer?>>(this);
-    }
-
-    public void Receive(ResumeRequestMessage message)
-    {
-        _resumeRequest = message.Value;
     }
 
     public void Receive(QueueCurrentItemChangedMessage message)
     {
         _lastTrackedPosition = TimeSpan.Zero;
+        // A Resume request lasts while its item is current. Every seek bar runs this, which is harmless.
+        if (_currentItem is not null && !ReferenceEquals(_currentItem, message.Value)) _currentItem.IsResumeRequested = false;
         _currentItem = message.Value;
-        // A request only counts for the item it was made for, and only once. Playing clears the queue first, so the
-        // empty item that comes before it must not use the request up.
-        _isResumeRequested = message.Value is not null && message.Value.Location == _resumeRequest?.Location;
-        if (message.Value is not null) _resumeRequest = null;
         if (message.Value != null && _playbackProgressTracker.IsLoaded)
         {
             RestoreLastPosition(message.Value);
@@ -288,7 +277,7 @@ public sealed partial class SeekBarViewModel :
 
         TimeSpan lastPosition = _playbackProgressTracker.GetPosition(media.Location);
         if (lastPosition <= TimeSpan.Zero) return;
-        if (_settingsService.RestorePlaybackPosition || _isResumeRequested)
+        if (_settingsService.RestorePlaybackPosition || media.IsResumeRequested)
         {
             if (media.IsPlaying)
             {
