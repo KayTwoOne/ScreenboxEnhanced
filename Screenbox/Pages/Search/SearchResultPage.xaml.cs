@@ -36,7 +36,7 @@ public sealed partial class SearchResultPage : Page
 
     private void GridView_OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        double itemWidth = (double)App.Current.Resources["CommonGridViewItemWidth"];
+        double itemWidth = Screenbox.Helpers.AppearanceResources.TileSize("CommonGridViewItemWidth");
         int desiredCount = (int)(e.NewSize.Width / (itemWidth + 10));
         ViewModel.UpdateGridItems(desiredCount);
     }

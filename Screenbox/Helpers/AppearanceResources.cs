@@ -58,7 +58,7 @@ public static class AppearanceResources
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
         ApplyAccent();
-        ApplyTileSize();
+        ReadMediumTileSizes();
         UISettings.ColorValuesChanged += UISettings_ColorValuesChanged;
         WeakReferenceMessenger.Default.Register<object, SettingsChangedMessage>(Recipient, static (_, message) => OnSettingsChanged(message));
     }
@@ -72,9 +72,14 @@ public static class AppearanceResources
 
     /// <summary>
     /// Gets one of the library tile sizes at the current setting. Tile templates call this each time they build a
-    /// tile: a StaticResource there is fixed when App.xaml loads, before the setting has been applied.
+    /// tile, so a page opened after a change uses the new size. A StaticResource there would be fixed when App.xaml
+    /// loads, and App.xaml's values cannot be replaced at run time.
     /// </summary>
-    public static double TileSize(string key) => (double)Application.Current.Resources[key];
+    public static double TileSize(string key)
+    {
+        double size = GetTileSize(key, (int)(_settings?.TileSize ?? TileSizeOption.Medium));
+        return double.IsNaN(size) ? (double)Application.Current.Resources[key] : size;
+    }
 
     private static void OnSettingsChanged(SettingsChangedMessage message)
     {
@@ -84,37 +89,23 @@ public static class AppearanceResources
             // asks for a restart to finish the change.
             ApplyAccent();
         }
-        else if (message.SettingsName is nameof(ISettingsService.TileSize))
-        {
-            ApplyTileSize();
-        }
     }
 
-    /// <summary>
-    /// Writes the scaled tile sizes over App.xaml's. Pages read them as static resources while they are built, so a
-    /// page that is already open keeps its tiles until it is opened again.
-    /// </summary>
-    private static void ApplyTileSize()
+    /// <summary>Reads App.xaml's tile sizes, which are the Medium size the setting scales from.</summary>
+    private static void ReadMediumTileSizes()
     {
-        if (_settings is null) return;
-
         try
         {
             ResourceDictionary resources = Application.Current.Resources;
             foreach (string key in TileSizeKeys)
             {
-                if (!MediumTileSizes.TryGetValue(key, out double medium))
-                {
-                    medium = MediumTileSizes[key] = (double)resources[key];
-                }
-
-                resources[key] = TileSizeScale.Scale(medium, _settings.TileSize);
+                MediumTileSizes[key] = (double)resources[key];
             }
         }
         catch (Exception e)
         {
             // Medium tiles are a better outcome than a crash.
-            DefaultLogging.CreateLogger(nameof(AppearanceResources)).LogError(e, "Could not apply the tile size.");
+            DefaultLogging.CreateLogger(nameof(AppearanceResources)).LogError(e, "Could not read the tile sizes.");
         }
     }
 
