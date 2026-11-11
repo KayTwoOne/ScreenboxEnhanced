@@ -25,7 +25,8 @@ namespace Screenbox.Core.ViewModels;
 public sealed partial class MainPageViewModel : ObservableRecipient,
     IRecipient<PropertyChangedMessage<PlayerVisibilityState>>,
     IRecipient<NavigationViewDisplayModeRequestMessage>,
-    IRecipient<CriticalErrorMessage>
+    IRecipient<CriticalErrorMessage>,
+    IRecipient<SettingsChangedMessage>
 {
     private const int TriggerSeekMultiplier = 4;
     private const int VolumeAdjustmentStep = 2;
@@ -40,6 +41,9 @@ public sealed partial class MainPageViewModel : ObservableRecipient,
     [ObservableProperty] public partial string SearchQuery { get; set; }
     [ObservableProperty] public partial string CriticalErrorMessage { get; set; }
     [ObservableProperty] public partial bool HasCriticalError { get; set; }
+
+    /// <summary>Gets whether the Background glow setting is on, following it while the app is open.</summary>
+    [ObservableProperty] public partial bool IsBackgroundGlowEnabled { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedRecipients]
@@ -80,10 +84,20 @@ public sealed partial class MainPageViewModel : ObservableRecipient,
         SearchQuery = string.Empty;
         CriticalErrorMessage = string.Empty;
         SearchSuggestions = new ObservableCollection<SearchSuggestion>();
+        IsBackgroundGlowEnabled = settingsService.BackgroundGlow;
 
         Messenger.Register<PropertyChangedMessage<PlayerVisibilityState>>(this);
         Messenger.Register<NavigationViewDisplayModeRequestMessage>(this);
         Messenger.Register<CriticalErrorMessage>(this);
+        Messenger.Register<SettingsChangedMessage>(this);
+    }
+
+    public void Receive(SettingsChangedMessage message)
+    {
+        if (message.SettingsName == nameof(ISettingsService.BackgroundGlow))
+        {
+            IsBackgroundGlowEnabled = _settingsService.BackgroundGlow;
+        }
     }
 
     public void Receive(CriticalErrorMessage message)

@@ -114,14 +114,18 @@ public sealed partial class MainPage : Page, IContentFrame
 
     /// <summary>
     /// The single switch for the window's page gradient and glow. Without them the content area is the plain
-    /// page colour. The Windows transparency setting plays no part: these layers are opaque colour, not a see-through
-    /// material, and on a PC with transparency off the theme would otherwise look nothing like its design. The
-    /// Background glow setting joins this condition in a later phase.
+    /// page colour. High Contrast removes every layer. Turning off the Background glow setting keeps only the
+    /// page-top title bar band. The Windows transparency setting plays no part: these layers are opaque colour, not a
+    /// see-through material, and on a PC with transparency off the theme would otherwise look nothing like its design.
     /// </summary>
     private void UpdateWindowBackground()
     {
         bool showLayers = !_accessibilitySettings.HighContrast;
         WindowBackgroundLayers.Visibility = showLayers ? Visibility.Visible : Visibility.Collapsed;
+
+        Visibility glow = ViewModel.IsBackgroundGlowEnabled ? Visibility.Visible : Visibility.Collapsed;
+        PageGradientLayer.Visibility = glow;
+        GlowLayer.Visibility = glow;
     }
 
     private void AccessibilitySettings_HighContrastChanged(AccessibilitySettings sender, object args)
@@ -160,6 +164,10 @@ public sealed partial class MainPage : Page, IContentFrame
 
             UpdateNavigationViewState(NavView.DisplayMode, NavView.IsPaneOpen);
             AppTitleBar.RefreshCaptionButtonColors(); // We invoke it as late as possible to ensure the title bar is visible.
+        }
+        else if (e.PropertyName == nameof(ViewModel.IsBackgroundGlowEnabled))
+        {
+            UpdateWindowBackground();
         }
     }
 
