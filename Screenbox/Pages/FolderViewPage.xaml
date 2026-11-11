@@ -221,7 +221,7 @@
                     <DataTemplate x:DataType="viewModels:StorageItemViewModel">
                         <controls:CommonGridViewItem
                             Title="{x:Bind helpers:ItemLabelHelper.GetStorageItemTitle(DisplayName, EpisodeTitle), Mode=OneWay}"
-                            Width="{StaticResource WideGridViewItemWidth}"
+                            Width="{x:Bind helpers:AppearanceResources.TileSize('WideGridViewItemWidth')}"
                             AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleEpisodeName(IsFile, EpisodeNumberText, EpisodeTitle, Name, CaptionText, ItemCount), Mode=OneWay}"
                             CanPlay="{x:Bind IsFile}"
                             Caption="{x:Bind helpers:ItemLabelHelper.GetStorageItemCaption(IsFile, CaptionText, ItemCount, Stats), Mode=OneWay}"
@@ -232,7 +232,7 @@
                             PlayCommand="{StaticResource MediaListViewItemPlayCommand}"
                             PlayCommandParameter="{x:Bind}"
                             ShouldShowProgress="{x:Bind Media.ShouldShowProgress, Mode=OneWay}"
-                            ThumbnailHeight="{StaticResource WideGridViewItemThumbnailHeight}"
+                            ThumbnailHeight="{x:Bind helpers:AppearanceResources.TileSize('WideGridViewItemThumbnailHeight')}"
                             ThumbnailSource="{x:Bind Thumbnail, Mode=OneWay, FallbackValue={x:Null}}"
                             WatchProgress="{x:Bind Media.WatchProgress, Mode=OneWay}">
                             <controls:CommonGridViewItem.PlaceholderIconSource>
