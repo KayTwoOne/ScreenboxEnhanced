@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
+using Screenbox.Core.Helpers;
+using Windows.UI;
 
 namespace Screenbox.Core.Tests.Helpers;
 
@@ -128,6 +130,27 @@ public sealed class EmberContrastGuardTests
             await Assert.That(colours["TextFillColorPrimary"]).IsEqualTo(colours["EmberTextBrush"]);
             await Assert.That(colours["SystemFillColorCritical"]).IsEqualTo(colours["EmberDangerBrush"]);
             await Assert.That(colours["SystemAccentColor"]).IsEqualTo(colours["EmberAccentBrush"]);
+        }
+    }
+
+    /// <summary>The app writes these over the tokens whenever the accent changes, so they must not drift apart.</summary>
+    [Test]
+    public async Task AccentPaletteEmber_MatchesTheAccentTokens()
+    {
+        Color darkAccent = AccentPalette.Create(AccentPalette.Ember, isDarkTheme: true).Accent;
+        foreach ((string theme, bool isDarkTheme) in new[] { ("Default", true), ("Light", false) })
+        {
+            Dictionary<string, Argb> colours = ReadThemeColours(theme);
+            AccentPalette palette = AccentPalette.Create(AccentPalette.Ember, isDarkTheme);
+
+            await Assert.That(ToArgb(palette.Accent)).IsEqualTo(colours["EmberAccentBrush"]);
+            await Assert.That(ToArgb(palette.Hover)).IsEqualTo(colours["EmberAccentHoverBrush"]);
+            await Assert.That(ToArgb(palette.Pressed)).IsEqualTo(colours["EmberAccentPressedBrush"]);
+            await Assert.That(ToArgb(palette.Label)).IsEqualTo(colours["EmberOnAccentBrush"]);
+            await Assert.That(ToArgb(palette.Page)).IsEqualTo(colours["EmberPageBrush"]);
+
+            // Progress sits on the ink track in both themes, so it takes the dark theme's accent.
+            await Assert.That(ToArgb(darkAccent)).IsEqualTo(colours["EmberProgressOnArtBrush"]);
         }
     }
 
@@ -289,6 +312,8 @@ public sealed class EmberContrastGuardTests
             (byte)(value >> 8),
             (byte)value);
     }
+
+    private static Argb ToArgb(Color colour) => new(colour.A, colour.R, colour.G, colour.B);
 
     private sealed record ContrastPair(string Where, string Foreground, string Background, double Needs);
 
