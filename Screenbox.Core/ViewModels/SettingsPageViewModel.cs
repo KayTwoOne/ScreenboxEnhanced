@@ -123,12 +123,14 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private StorageLibrary? _musicLibrary;
     private CancellationTokenSource? _metadataScanCts;
 
-    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, int Language)
+    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, int Language, int AccentMode, string CustomAccent)
     {
         public string GlobalArguments { get; } = GlobalArguments;
         public bool AdvancedMode { get; } = AdvancedMode;
         public int VideoUpscaling { get; } = VideoUpscaling;
         public int Language { get; } = Language;
+        public int AccentMode { get; } = AccentMode;
+        public string CustomAccent { get; } = CustomAccent;
     }
 
     public SettingsPageViewModel(
@@ -220,7 +222,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         SelectedLanguage = AvailableLanguages.FindIndex(l => l.LanguageTag.Equals(currentLanguage));
 
         // Setting initial values for relaunch check
-        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, SelectedLanguage);
+        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, SelectedLanguage, AccentMode, CustomAccent);
         CheckForRelaunch();
     }
 
@@ -238,12 +240,14 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         if (value < 0) return;
         _settingsService.AccentMode = (AccentOption)value;
         Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.AccentMode), typeof(SettingsPageViewModel)));
+        CheckForRelaunch();
     }
 
     partial void OnCustomAccentChanged(string value)
     {
         _settingsService.CustomAccent = value;
         Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.CustomAccent), typeof(SettingsPageViewModel)));
+        CheckForRelaunch();
     }
 
     partial void OnTileSizeChanged(int value)
@@ -829,7 +833,11 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         // Require relaunch when advanced mode is on and global arguments have been changed
         bool whenOnAndChanged = AdvancedMode && argsChanged;
 
+        // WinUI's controls keep the accent they started with, so only a restart finishes an accent change
+        bool accentChanged = _initialValues.AccentMode != AccentMode ||
+                             (AccentMode == (int)AccentOption.Custom && _initialValues.CustomAccent != CustomAccent);
+
         // Combine everything
-        IsRelaunchRequired = upscalingChanged || languageChanged || whenOn || whenOff || whenOnAndChanged;
+        IsRelaunchRequired = upscalingChanged || languageChanged || whenOn || whenOff || whenOnAndChanged || accentChanged;
     }
 }
