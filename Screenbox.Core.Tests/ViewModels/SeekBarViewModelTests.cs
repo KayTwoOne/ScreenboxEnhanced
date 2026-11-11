@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Factories;
@@ -87,6 +88,69 @@ public sealed class SeekBarViewModelTests
             .Because("The item that was recorded must show as watched once the write lands.");
         await Assert.That(recorded.IsWatched).IsTrue();
         await Assert.That(next.IsWatched).IsFalse();
+    }
+
+    private sealed class SavedPositionTracker(TimeSpan position) : IPlaybackProgressTracker
+    {
+        public bool IsLoaded => true;
+        public DateTimeOffset LastUpdated => DateTimeOffset.MinValue;
+        public void UpdateProgress(string location, TimeSpan position) { }
+        public TimeSpan GetPosition(string location) => position;
+        public void RemovePosition(string location) { }
+        public void ClearAll() { }
+        public Task SaveToDiskAsync() => Task.CompletedTask;
+        public Task LoadFromDiskAsync() => Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task ResumeRequest_StartsAtTheSavedPosition_InsteadOfOfferingItOnce()
+    {
+        // With the restore setting off, playing an item only offers its saved position. A Resume button must not,
+        // and its request must not carry over to the next item.
+        using var fixture = new TestDirectoryFixture();
+        var db = new DatabaseService(NullLogger<DatabaseService>.Instance) { DbFolderPath = fixture.DirectoryPath };
+        await db.InitializeAsync();
+        var service = new WatchStateService(db, NullLogger<WatchStateService>.Instance);
+        var context = new WatchStateContext(
+            service,
+            new MediaViewModelFactory(new TestPlayerService(), new PlayerContext(), new LibraryContext()),
+            new FakeFolderStatsService(),
+            NullLogger<WatchStateContext>.Instance);
+
+        TimeSpan saved = TimeSpan.FromMilliseconds(1_221_357);
+        var offers = 0;
+        var listener = new object();
+        WeakReferenceMessenger.Default.Register<object, RaiseResumePositionNotificationMessage>(listener, (_, m) =>
+        {
+            if (m.Value == saved) Interlocked.Increment(ref offers);
+        });
+
+        try
+        {
+            var playerContext = new PlayerContext();
+            MediaViewModel resumed = new(playerContext, new TestPlayerService(), new Uri(@"D:\Anime\ep56.mkv"));
+            MediaViewModel next = new(playerContext, new TestPlayerService(), new Uri(@"D:\Anime\ep57.mkv"));
+
+            DispatcherQueueTestHelper.EnsureDispatcherQueue();
+            var seekBar = new SeekBarViewModel(
+                new TestSettingsService { PersistPlaybackPosition = true, RestorePlaybackPosition = false },
+                new SavedPositionTracker(saved),
+                service,
+                context,
+                playerContext,
+                NullLogger<SeekBarViewModel>.Instance);
+
+            seekBar.Receive(new ResumeRequestMessage(resumed));
+            seekBar.Receive(new QueueCurrentItemChangedMessage(resumed));
+            await Assert.That(offers).IsEqualTo(0).Because("A Resume button starts at the saved position.");
+
+            seekBar.Receive(new QueueCurrentItemChangedMessage(next));
+            await Assert.That(offers).IsEqualTo(1).Because("The next item is offered its position as usual.");
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(listener);
+        }
     }
 
     private static readonly TimeSpan Episode = TimeSpan.FromMinutes(20);

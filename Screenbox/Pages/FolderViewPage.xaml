@@ -179,7 +179,7 @@
                             Margin="0,24,0,0"
                             HorizontalAlignment="Stretch"
                             AutomationProperties.Name="{x:Bind GetResumeLabel(ViewModel.ResumeItem.EpisodeNumberText), Mode=OneWay}"
-                            Command="{x:Bind ViewModel.PlayCommand}"
+                            Command="{x:Bind ViewModel.ResumeCommand}"
                             CommandParameter="{x:Bind ViewModel.ResumeItem, Mode=OneWay}"
                             Style="{StaticResource AccentButtonStyle}"
                             Visibility="{x:Bind GetResumeVisibility(ViewModel.ResumeItem.Media.ShouldShowProgress), Mode=OneWay, FallbackValue=Collapsed}">

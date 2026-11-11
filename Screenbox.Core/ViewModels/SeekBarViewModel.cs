@@ -28,6 +28,7 @@ public sealed partial class SeekBarViewModel :
     IRecipient<ChangeTimeRequestMessage>,
     IRecipient<PlayerControlsVisibilityChangedMessage>,
     IRecipient<QueueCurrentItemChangedMessage>,
+    IRecipient<ResumeRequestMessage>,
     IRecipient<PropertyChangedMessage<PlayerVisibilityState>>,
     IRecipient<PropertyChangedMessage<IMediaPlayer?>>
 {
@@ -74,6 +75,8 @@ public sealed partial class SeekBarViewModel :
     private bool? _seekDirection;
     private bool _timeChangeOverride;
     private MediaViewModel? _currentItem;
+    private MediaViewModel? _resumeRequest;
+    private bool _isResumeRequested;
 
     public SeekBarViewModel(ISettingsService settingsService, IPlaybackProgressTracker playbackProgressTracker,
         IWatchStateService watchStateService, WatchStateContext watchStateContext, PlayerContext playerContext,
@@ -111,14 +114,23 @@ public sealed partial class SeekBarViewModel :
         Messenger.Register<ChangeTimeRequestMessage>(this);
         Messenger.Register<PlayerControlsVisibilityChangedMessage>(this);
         Messenger.Register<QueueCurrentItemChangedMessage>(this);
+        Messenger.Register<ResumeRequestMessage>(this);
         Messenger.Register<PropertyChangedMessage<PlayerVisibilityState>>(this);
         Messenger.Register<PropertyChangedMessage<IMediaPlayer?>>(this);
+    }
+
+    public void Receive(ResumeRequestMessage message)
+    {
+        _resumeRequest = message.Value;
     }
 
     public void Receive(QueueCurrentItemChangedMessage message)
     {
         _lastTrackedPosition = TimeSpan.Zero;
         _currentItem = message.Value;
+        // A request only counts for the item it was made for, and only once.
+        _isResumeRequested = _resumeRequest is not null && message.Value?.Location == _resumeRequest.Location;
+        _resumeRequest = null;
         if (message.Value != null && _playbackProgressTracker.IsLoaded)
         {
             RestoreLastPosition(message.Value);
@@ -275,7 +287,7 @@ public sealed partial class SeekBarViewModel :
 
         TimeSpan lastPosition = _playbackProgressTracker.GetPosition(media.Location);
         if (lastPosition <= TimeSpan.Zero) return;
-        if (_settingsService.RestorePlaybackPosition)
+        if (_settingsService.RestorePlaybackPosition || _isResumeRequested)
         {
             if (media.IsPlaying)
             {

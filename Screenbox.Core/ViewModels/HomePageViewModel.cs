@@ -637,6 +637,14 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         }
     }
 
+    /// <summary>The hero's Resume: like <see cref="Play"/>, but it starts at the saved position.</summary>
+    [RelayCommand]
+    private void Resume(MediaViewModel media)
+    {
+        if (!media.IsMediaActive) Messenger.Send(new ResumeRequestMessage(media));
+        Play(media);
+    }
+
     [RelayCommand]
     private void Play(MediaViewModel media)
     {

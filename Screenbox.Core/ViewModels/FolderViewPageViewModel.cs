@@ -328,6 +328,14 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             new NavigationMetadata(NavData?.RootViewModelType ?? typeof(FolderViewPageViewModel), parameter));
     }
 
+    /// <summary>The Resume button: like <see cref="Play"/>, but it starts at the saved position.</summary>
+    [RelayCommand]
+    private void Resume(StorageItemViewModel? item)
+    {
+        if (item?.Media is { IsMediaActive: false } media) Messenger.Send(new ResumeRequestMessage(media));
+        Play(item);
+    }
+
     [RelayCommand]
     private void Play(StorageItemViewModel? item)
     {
