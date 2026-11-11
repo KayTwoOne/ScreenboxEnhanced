@@ -9,6 +9,10 @@
         FlowDirection="LeftToRight"
         Orientation="Vertical"
         Spacing="8">
+        <TextBlock
+            Margin="0,0,0,8"
+            Style="{StaticResource SectionHeaderTextBlockStyle}"
+            Text="{x:Bind strings:Resources.Audio}" />
         <Slider
             AutomationProperties.Name="{x:Bind strings:Resources.TimingOffset}"
             Header="{x:Bind strings:Resources.TimingOffset}"
@@ -18,6 +22,6 @@
             SmallChange="25"
             StepFrequency="50"
             Value="{x:Bind ViewModel.AudioTimingOffset, Mode=TwoWay}" />
-        <TextBlock HorizontalAlignment="Center"><Run Text="{x:Bind ViewModel.AudioTimingOffset, Mode=OneWay}" /> <Run Text="ms" /></TextBlock>
+        <TextBlock HorizontalAlignment="Center" Style="{StaticResource FigureSmallTextBlockStyle}"><Run Text="{x:Bind ViewModel.AudioTimingOffset, Mode=OneWay}" /> <Run Text="ms" /></TextBlock>
     </StackPanel>
 </UserControl>
