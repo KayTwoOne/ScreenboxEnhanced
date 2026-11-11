@@ -232,7 +232,7 @@
 
             <Grid x:Name="ContentGrid">
                 <!--
-                    Page gradient, glow and grain, switched as one by UpdateWindowBackground. They run under the title bar and
+                    Page gradient and glow, switched as one by UpdateWindowBackground. They run under the title bar and
                     live in the NavigationView content, so they collapse with it when the player opens and the player stays on black.
                 -->
                 <Grid
@@ -241,10 +241,6 @@
                     IsHitTestVisible="False">
                     <Border Background="{ThemeResource EmberPageGradientBrush}" />
                     <Border Background="{ThemeResource EmberGlowBrush}" />
-                    <Image
-                        Opacity="{ThemeResource EmberGrainOpacity}"
-                        Source="ms-appx:///Assets/EmberGrain.png"
-                        Stretch="Fill" />
                 </Grid>
 
                 <Frame

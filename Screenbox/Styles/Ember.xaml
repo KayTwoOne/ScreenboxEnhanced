@@ -64,7 +64,7 @@
             <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
             <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
 
-            <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 17%, the grain is at 5.5%.  -->
+            <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 17%.  -->
             <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="#1C1511" />
                 <GradientStop Offset="0.46" Color="#15100D" />
@@ -78,7 +78,6 @@
                 <GradientStop Offset="0" Color="#2BFF6D45" />
                 <GradientStop Offset="0.62" Color="#00FF6D45" />
             </media:RadialGradientBrush>
-            <x:Double x:Key="EmberGrainOpacity">0.055</x:Double>
 
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
@@ -154,7 +153,7 @@
             <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
             <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
 
-            <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 10%, the grain is at 3.5%.  -->
+            <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 10%.  -->
             <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="#FBF5EC" />
                 <GradientStop Offset="0.46" Color="#F6EFE6" />
@@ -168,7 +167,6 @@
                 <GradientStop Offset="0" Color="#1ABF3517" />
                 <GradientStop Offset="0.62" Color="#00BF3517" />
             </media:RadialGradientBrush>
-            <x:Double x:Key="EmberGrainOpacity">0.035</x:Double>
 
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
@@ -239,7 +237,6 @@
             <!--  The window background layers are collapsed in High Contrast. These only keep the keys resolvable.  -->
             <StaticResource x:Key="EmberPageGradientBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberGlowBrush" ResourceKey="SystemColorWindowColorBrush" />
-            <x:Double x:Key="EmberGrainOpacity">0</x:Double>
 
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">Segoe UI Variable Display</FontFamily>

@@ -113,7 +113,7 @@ public sealed partial class MainPage : Page, IContentFrame
     }
 
     /// <summary>
-    /// The single switch for the window's page gradient, glow and grain. Without them the content area is the plain
+    /// The single switch for the window's page gradient and glow. Without them the content area is the plain
     /// page colour. The Windows transparency setting plays no part: these layers are opaque colour, not a see-through
     /// material, and on a PC with transparency off the theme would otherwise look nothing like its design. The
     /// Background glow setting joins this condition in a later phase.
