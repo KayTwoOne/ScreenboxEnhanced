@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Enums;
@@ -16,8 +17,20 @@ namespace Screenbox.Helpers;
 /// Applies the Appearance settings to the app's resources at start-up, and again whenever Settings or Windows
 /// changes them.
 /// </summary>
-internal static class AppearanceResources
+public static class AppearanceResources
 {
+    /// <summary>The library tile sizes in App.xaml that Tile size scales, on both the common and the wide tiles.</summary>
+    private static readonly string[] TileSizeKeys =
+    [
+        "CommonGridViewItemWidth",
+        "CommonGridViewItemThumbnailHeight",
+        "WideGridViewItemWidth",
+        "WideGridViewItemThumbnailHeight",
+    ];
+
+    // App.xaml's values, read before the first change. They are the Medium size.
+    private static readonly Dictionary<string, double> MediumTileSizes = [];
+
     // Held in a field because its change event stops firing once it is collected.
     private static readonly UISettings UISettings = new();
 
@@ -45,15 +58,55 @@ internal static class AppearanceResources
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
         ApplyAccent();
+        ApplyTileSize();
         UISettings.ColorValuesChanged += UISettings_ColorValuesChanged;
         WeakReferenceMessenger.Default.Register<object, SettingsChangedMessage>(Recipient, static (_, message) => OnSettingsChanged(message));
     }
+
+    /// <summary>
+    /// Gets one of the library tile sizes, such as <c>WideGridViewItemWidth</c>, at a Tile size setting. Not a number,
+    /// which lets the layout decide, if the sizes could not be read.
+    /// </summary>
+    public static double GetTileSize(string key, int size) =>
+        MediumTileSizes.TryGetValue(key, out double medium) ? TileSizeScale.Scale(medium, (TileSizeOption)size) : double.NaN;
 
     private static void OnSettingsChanged(SettingsChangedMessage message)
     {
         if (message.SettingsName is nameof(ISettingsService.AccentMode) or nameof(ISettingsService.CustomAccent))
         {
             ApplyAccent();
+        }
+        else if (message.SettingsName is nameof(ISettingsService.TileSize))
+        {
+            ApplyTileSize();
+        }
+    }
+
+    /// <summary>
+    /// Writes the scaled tile sizes over App.xaml's. Pages read them as static resources while they are built, so a
+    /// page that is already open keeps its tiles until it is opened again.
+    /// </summary>
+    private static void ApplyTileSize()
+    {
+        if (_settings is null) return;
+
+        try
+        {
+            ResourceDictionary resources = Application.Current.Resources;
+            foreach (string key in TileSizeKeys)
+            {
+                if (!MediumTileSizes.TryGetValue(key, out double medium))
+                {
+                    medium = MediumTileSizes[key] = (double)resources[key];
+                }
+
+                resources[key] = TileSizeScale.Scale(medium, _settings.TileSize);
+            }
+        }
+        catch (Exception e)
+        {
+            // Medium tiles are a better outcome than a crash.
+            DefaultLogging.CreateLogger(nameof(AppearanceResources)).LogError(e, "Could not apply the tile size.");
         }
     }
 
