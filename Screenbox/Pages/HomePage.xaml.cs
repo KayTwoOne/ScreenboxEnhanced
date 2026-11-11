@@ -52,12 +52,6 @@ public sealed partial class HomePage : Page
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
         _selectionCommand = new SelectDeselectAllCommand();
         HeroTitleText.RegisterPropertyChangedCallback(TextBlock.TextProperty, HeroTitleText_OnTextChanged);
-
-        // The poster layer stays left to right so the art is not mirrored, so its side has to be swapped by hand.
-        if (GlobalizationHelper.IsRightToLeftLanguage)
-        {
-            HeroPosterBrush.AlignmentX = AlignmentX.Left;
-        }
     }
 
     private string GetHeroEyebrow(bool isInProgress)
