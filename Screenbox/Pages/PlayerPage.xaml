@@ -32,8 +32,9 @@
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
-                    <Color x:Key="BackgroundAcrylicTintColor">#202020</Color>
-                    <Color x:Key="BackgroundAcrylicTintFallbackColor">#2C2C2C</Color>
+                    <!--  The Ember page colour. The fallback shows when Windows transparency effects are off.  -->
+                    <Color x:Key="BackgroundAcrylicTintColor">#15100D</Color>
+                    <Color x:Key="BackgroundAcrylicTintFallbackColor">#15100D</Color>
                     <x:Double x:Key="BackgroundAcrylicTintOpacity">0.5</x:Double>
 
                     <!--  How far the scrims reach past the title bar and the controls, so their fades sit over the video.  -->
@@ -196,11 +197,13 @@
             </StackPanel>
         </Button>
 
+        <!--  The audio player's backdrop: the dark page gradient, under the blurred artwork when there is some.  -->
         <Grid
             x:Name="BackgroundElement"
             Grid.Row="0"
             Grid.RowSpan="3"
             Grid.Column="0"
+            Background="{ThemeResource EmberPageGradientBrush}"
             IsHitTestVisible="False"
             SizeChanged="BackgroundElementOnSizeChanged">
             <Grid
@@ -742,7 +745,7 @@
                             <ColorAnimation
                                 Storyboard.TargetName="BackgroundAcrylicBrush"
                                 Storyboard.TargetProperty="TintColor"
-                                To="#202020"
+                                To="#15100D"
                                 Duration="0:0:0.2" />
                         </Storyboard>
                     </VisualTransition>
