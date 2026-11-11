@@ -232,15 +232,22 @@
 
             <Grid x:Name="ContentGrid">
                 <!--
-                    Page gradient and glow, switched as one by UpdateWindowBackground. They run under the title bar and
-                    live in the NavigationView content, so they collapse with it when the player opens and the player stays on black.
+                    Page gradient and glow, switched as one by UpdateWindowBackground. As in the mockup, the title bar is a
+                    plain page-top band and the glow starts below it, so the Home hero cannot cut the glow off in a hard line.
+                    They live in the NavigationView content, so they collapse with it when the player opens and the player stays on black.
                 -->
                 <Grid
                     x:Name="WindowBackgroundLayers"
                     AutomationProperties.AccessibilityView="Raw"
                     IsHitTestVisible="False">
-                    <Border Background="{ThemeResource EmberPageGradientBrush}" />
-                    <Border Background="{ThemeResource EmberGlowBrush}" />
+                    <Grid.RowDefinitions>
+                        <!--  The title bar height, matching ContentFrame's top margin.  -->
+                        <RowDefinition Height="48" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Background="{ThemeResource EmberPageTopBrush}" />
+                    <Border Grid.Row="1" Background="{ThemeResource EmberPageGradientBrush}" />
+                    <Border Grid.Row="1" Background="{ThemeResource EmberGlowBrush}" />
                 </Grid>
 
                 <Frame
