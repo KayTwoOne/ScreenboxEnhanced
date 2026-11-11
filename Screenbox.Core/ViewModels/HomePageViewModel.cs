@@ -161,10 +161,18 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
             // On a return visit the lists are already filled, so the hero need not wait for them to be checked again.
             UpdatePageState();
             Task heroTask = RefreshHeroAsync();
-            await UpdateContentAsync();
+            try
+            {
+                await UpdateContentAsync();
+            }
+            finally
+            {
+                // Even a failed read has to end the wait, or an empty page would show nothing at all.
+                _isContentLoaded = true;
+                UpdatePageState();
+            }
+
             await heroTask;
-            _isContentLoaded = true;
-            UpdatePageState();
             await RefreshHeroAsync();
         }
         catch (Exception e)

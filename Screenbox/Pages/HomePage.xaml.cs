@@ -33,6 +33,10 @@ public sealed partial class HomePage : Page
     private const int HeroTitleLargeMaxLines = 2;
     private const int HeroTitleWrappedMaxLines = 3;
 
+    /// <summary>The smaller title size. The full size comes from HeroTitleTextBlockStyle.</summary>
+    private const double HeroTitleWrappedFontSize = 72;
+    private const double HeroTitleWrappedLineHeight = 66;
+
     internal HomePageViewModel ViewModel => (HomePageViewModel)DataContext;
 
     internal CommonViewModel Common { get; }
@@ -98,8 +102,9 @@ public sealed partial class HomePage : Page
         HeroCopy.Width = copyWidth;
         HeroProgressRow.Width = Math.Min(HeroProgressRowMaxWidth, copyWidth);
 
-        // Measuring needs the large size and no line limit in place, whatever the last name left behind.
-        VisualStateManager.GoToState(this, nameof(HeroTitleLarge), false);
+        // Measuring needs the style's full size and no line limit in place, whatever the last name left behind.
+        HeroTitleText.ClearValue(TextBlock.FontSizeProperty);
+        HeroTitleText.ClearValue(TextBlock.LineHeightProperty);
         HeroTitleText.MaxLines = 0;
         HeroTitleText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double oneLine = HeroTitleText.DesiredSize.Height;
@@ -109,7 +114,8 @@ public sealed partial class HomePage : Page
         bool fits = oneLine <= 0 || wrapped <= oneLine * HeroTitleLargeMaxLines + 1;
         if (!fits)
         {
-            VisualStateManager.GoToState(this, nameof(HeroTitleWrapped), false);
+            HeroTitleText.FontSize = HeroTitleWrappedFontSize;
+            HeroTitleText.LineHeight = HeroTitleWrappedLineHeight;
         }
 
         HeroTitleText.MaxLines = fits ? HeroTitleLargeMaxLines : HeroTitleWrappedMaxLines;

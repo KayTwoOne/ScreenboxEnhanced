@@ -602,17 +602,6 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <!--  HomePage.xaml.cs moves between these once it has measured how the title wraps.  -->
-            <VisualStateGroup x:Name="HeroTitleStates">
-                <VisualState x:Name="HeroTitleLarge" />
-                <VisualState x:Name="HeroTitleWrapped">
-                    <VisualState.Setters>
-                        <Setter Target="HeroTitleText.FontSize" Value="{StaticResource HeroTitleWrappedTextBlockFontSize}" />
-                        <Setter Target="HeroTitleText.LineHeight" Value="{StaticResource HeroTitleWrappedTextBlockLineHeight}" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-
             <VisualStateGroup x:Name="SelectionModes">
                 <VisualState x:Name="SingleSelection" />
                 <VisualState x:Name="MultipleSelection">
