@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using Screenbox.Core.Enums;
 using Windows.UI;
 
 namespace Screenbox.Core.Helpers;
@@ -80,6 +82,41 @@ public sealed record AccentPalette(Color Accent, Color Hover, Color Pressed, Col
         Color hover = Shift(accent, hue, saturation, lightness, direction * HoverShift, label, page);
         Color pressed = Shift(accent, hue, saturation, lightness, -PressedShift, label, page);
         return new AccentPalette(accent, hover, pressed, label, page, accent != requested);
+    }
+
+    /// <summary>
+    /// Picks the colour to ask for from the Appearance settings. A stored custom colour that does not parse, or a
+    /// mode this version does not know, falls back to Ember.
+    /// </summary>
+    /// <param name="mode">The accent mode setting.</param>
+    /// <param name="customAccent">The stored custom colour, as written by <see cref="ToHex"/>.</param>
+    /// <param name="windowsAccent">The Windows accent colour. Only read in <see cref="AccentOption.Windows"/> mode.</param>
+    public static Color Resolve(AccentOption mode, string? customAccent, Color windowsAccent)
+    {
+        windowsAccent.A = 255;
+        return mode switch
+        {
+            AccentOption.Windows => windowsAccent,
+            AccentOption.Custom when TryParse(customAccent, out Color custom) => custom,
+            _ => Ember,
+        };
+    }
+
+    /// <summary>Formats an opaque colour for storage, as <c>#RRGGBB</c>.</summary>
+    public static string ToHex(Color colour) => $"#{colour.R:X2}{colour.G:X2}{colour.B:X2}";
+
+    /// <summary>Reads a colour written by <see cref="ToHex"/>. Anything else is refused.</summary>
+    public static bool TryParse(string? value, out Color colour)
+    {
+        colour = default;
+        if (value is not { Length: 7 } || value[0] != '#' ||
+            !uint.TryParse(value.AsSpan(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint rgb))
+        {
+            return false;
+        }
+
+        colour = Rgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+        return true;
     }
 
     /// <summary>The WCAG contrast ratio of two opaque colours, from 1 to 21.</summary>

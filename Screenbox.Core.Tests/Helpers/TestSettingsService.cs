@@ -52,4 +52,8 @@ public class TestSettingsService : ISettingsService
     public bool MetadataUseJikan { get; set; }
     public bool MetadataUseTmdb { get; set; }
     public string TmdbApiKey { get; set; } = string.Empty;
+    public AccentOption AccentMode { get; set; } = AccentOption.Ember;
+    public string CustomAccent { get; set; } = string.Empty;
+    public TileSizeOption TileSize { get; set; } = TileSizeOption.Medium;
+    public bool BackgroundGlow { get; set; } = true;
 }

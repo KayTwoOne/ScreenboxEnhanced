@@ -190,4 +190,19 @@ public interface ISettingsService
     /// exception message.
     /// </summary>
     string TmdbApiKey { get; set; }
+
+    /// <summary>Gets or sets where the accent colour comes from. The default is Ember.</summary>
+    AccentOption AccentMode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the colour picked for <see cref="AccentOption.Custom"/>, as <c>#RRGGBB</c>. Empty until one is
+    /// picked. <see cref="AccentPalette.Resolve"/> falls back to Ember when it does not parse.
+    /// </summary>
+    string CustomAccent { get; set; }
+
+    /// <summary>Gets or sets the size of library tiles. The default, Medium, is the original size.</summary>
+    TileSizeOption TileSize { get; set; }
+
+    /// <summary>Gets or sets whether the accent glow is drawn behind each page. On by default.</summary>
+    bool BackgroundGlow { get; set; }
 }

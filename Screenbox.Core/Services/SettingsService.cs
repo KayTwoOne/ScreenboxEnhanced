@@ -10,7 +10,7 @@ namespace Screenbox.Core.Services;
 
 public sealed class SettingsService : ISettingsService
 {
-    private static IPropertySet SettingsStorage => ApplicationData.Current.LocalSettings.Values;
+    private readonly IPropertySet _storage;
 
     private const string GeneralThemeKey = "General/Theme";
     private const string PlayerAutoResizeKey = "Player/AutoResize";
@@ -54,6 +54,10 @@ public sealed class SettingsService : ISettingsService
     private const string MetadataUseJikanKey = "Metadata/UseJikan";
     private const string MetadataUseTmdbKey = "Metadata/UseTmdb";
     private const string MetadataTmdbApiKeyKey = "Metadata/TmdbApiKey";
+    private const string AppearanceAccentModeKey = "Appearance/AccentMode";
+    private const string AppearanceCustomAccentKey = "Appearance/CustomAccent";
+    private const string AppearanceTileSizeKey = "Appearance/TileSize";
+    private const string AppearanceBackgroundGlowKey = "Appearance/BackgroundGlow";
 
     public bool UseIndexer
     {
@@ -302,8 +306,38 @@ public sealed class SettingsService : ISettingsService
         set => SetValue(MetadataTmdbApiKeyKey, value);
     }
 
-    public SettingsService()
+    public AccentOption AccentMode
     {
+        get => (AccentOption)GetValue<int>(AppearanceAccentModeKey);
+        set => SetValue(AppearanceAccentModeKey, (int)value);
+    }
+
+    public string CustomAccent
+    {
+        get => GetValue<string>(AppearanceCustomAccentKey) ?? string.Empty;
+        set => SetValue(AppearanceCustomAccentKey, value);
+    }
+
+    public TileSizeOption TileSize
+    {
+        get => (TileSizeOption)GetValue<int>(AppearanceTileSizeKey);
+        set => SetValue(AppearanceTileSizeKey, (int)value);
+    }
+
+    public bool BackgroundGlow
+    {
+        get => GetValue<bool>(AppearanceBackgroundGlowKey);
+        set => SetValue(AppearanceBackgroundGlowKey, value);
+    }
+
+    public SettingsService() : this(ApplicationData.Current.LocalSettings.Values)
+    {
+    }
+
+    /// <summary>Reads and writes <paramref name="storage"/>, so the tests can run without a packaged app.</summary>
+    internal SettingsService(IPropertySet storage)
+    {
+        _storage = storage;
         SetDefault(PlayerAutoResizeKey, (int)PlayerAutoResizeOption.Never);
         SetDefault(PlayerShowControlsKey, true);
         SetDefault(PlayerControlsHideDelayKey, 3);
@@ -340,6 +374,10 @@ public sealed class SettingsService : ISettingsService
         SetDefault(MetadataUseJikanKey, false);
         SetDefault(MetadataUseTmdbKey, false);
         SetDefault(MetadataTmdbApiKeyKey, string.Empty);
+        SetDefault(AppearanceAccentModeKey, (int)AccentOption.Ember);
+        SetDefault(AppearanceCustomAccentKey, string.Empty);
+        SetDefault(AppearanceTileSizeKey, (int)TileSizeOption.Medium);
+        SetDefault(AppearanceBackgroundGlowKey, true);
 
         // Device family specific overrides
         if (SystemInformation.IsXbox)
@@ -356,9 +394,9 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
-    private static T? GetValue<T>(string key)
+    private T? GetValue<T>(string key)
     {
-        if (SettingsStorage.TryGetValue(key, out object? value))
+        if (_storage.TryGetValue(key, out object? value))
         {
             return (T)value;
         }
@@ -366,15 +404,15 @@ public sealed class SettingsService : ISettingsService
         return default;
     }
 
-    private static void SetValue<T>(string key, T value)
+    private void SetValue<T>(string key, T value)
     {
-        SettingsStorage[key] = value;
+        _storage[key] = value;
     }
 
-    private static void SetDefault<T>(string key, T value)
+    private void SetDefault<T>(string key, T value)
     {
-        if (SettingsStorage.ContainsKey(key) && SettingsStorage[key] is T) return;
-        SettingsStorage[key] = value;
+        if (_storage.ContainsKey(key) && _storage[key] is T) return;
+        _storage[key] = value;
     }
 
     private static string SanitizeArguments(string raw)
