@@ -372,16 +372,20 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!--  Play/Pause  -->
+            <!--  Play/Pause: the only filled control, so it is found without looking  -->
             <Button
                 x:Name="PlayPauseButton"
                 Grid.Column="0"
+                Width="52"
+                Height="52"
                 Margin="0,0,4,0"
+                Padding="0"
                 extensions:AcceleratorService.ToolTip="{x:Bind helpers:ItemLabelHelper.GetPlayPauseLabel(ViewModel.IsPlaying), Mode=OneWay}"
                 AccessKey="{x:Bind strings:KeyboardResources.PlayerPlayPauseKey}"
                 AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.GetPlayPauseLabel(ViewModel.IsPlaying), Mode=OneWay}"
                 Command="{x:Bind ViewModel.PlayPauseCommand}"
-                Style="{StaticResource PlayerButtonStyle}">
+                CornerRadius="{StaticResource CircularCornerRadius}"
+                Style="{StaticResource AccentButtonStyle}">
                 <FontIcon FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}" Glyph="{x:Bind converters:GlyphConverter.ToPlayPauseGlyph(ViewModel.IsPlaying), Mode=OneWay}" />
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="P" Invoked="PlayPauseKeyboardAccelerator_OnInvoked" />
@@ -702,7 +706,8 @@
                         <StateTrigger IsActive="{x:Bind ViewModel.IsCompact, Mode=OneWay}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="PlayPauseButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
+                        <Setter Target="PlayPauseButton.Width" Value="36" />
+                        <Setter Target="PlayPauseButton.Height" Value="36" />
                         <Setter Target="PlayPauseButton.Margin" Value="4,0,0,0" />
                         <Setter Target="PreviousButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
                         <Setter Target="NextButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
@@ -726,7 +731,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="AdaptiveHiddenControlSizeTrigger.MaxWidth" Value="640" />
-                        <Setter Target="PlayPauseButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
+                        <Setter Target="PlayPauseButton.Width" Value="36" />
+                        <Setter Target="PlayPauseButton.Height" Value="36" />
                         <Setter Target="PreviousButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
                         <Setter Target="NextButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
                         <Setter Target="ChapterButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />

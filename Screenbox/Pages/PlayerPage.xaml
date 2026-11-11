@@ -36,38 +36,17 @@
                     <Color x:Key="BackgroundAcrylicTintFallbackColor">#2C2C2C</Color>
                     <x:Double x:Key="BackgroundAcrylicTintOpacity">0.5</x:Double>
 
-                    <LinearGradientBrush x:Key="PlayerTitleBarBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1">
-                        <LinearGradientBrush.GradientStops>
-                            <GradientStop Offset="0" Color="{StaticResource SystemAltMediumColor}" />
-                            <GradientStop Offset="0.5" Color="{StaticResource SystemAltLowColor}" />
-                            <GradientStop Offset="1" Color="#00000000" />
-                        </LinearGradientBrush.GradientStops>
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="PlayerControlsBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1">
-                        <LinearGradientBrush.GradientStops>
-                            <GradientStop Offset="0" Color="#00000000" />
-                            <GradientStop Offset="1" Color="{StaticResource SystemAltMediumColor}" />
-                        </LinearGradientBrush.GradientStops>
-                    </LinearGradientBrush>
+                    <!--  How far the scrims reach past the title bar and the controls, so their fades sit over the video.  -->
+                    <Thickness x:Key="PlayerTitleBarScrimMargin">0,0,0,-70</Thickness>
+                    <Thickness x:Key="PlayerControlsScrimMargin">0,-160,0,0</Thickness>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <Color x:Key="BackgroundAcrylicTintColor">#FCFCFC</Color>
                     <Color x:Key="BackgroundAcrylicTintFallbackColor">#F9F9F9</Color>
                     <x:Double x:Key="BackgroundAcrylicTintOpacity">0.15</x:Double>
 
-                    <LinearGradientBrush x:Key="PlayerTitleBarBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1">
-                        <LinearGradientBrush.GradientStops>
-                            <GradientStop Offset="0" Color="{StaticResource SystemAltMediumColor}" />
-                            <GradientStop Offset="0.5" Color="{StaticResource SystemAltLowColor}" />
-                            <GradientStop Offset="1" Color="#00FFFFFF" />
-                        </LinearGradientBrush.GradientStops>
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="PlayerControlsBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1">
-                        <LinearGradientBrush.GradientStops>
-                            <GradientStop Offset="0" Color="#00FFFFFF" />
-                            <GradientStop Offset="1" Color="{StaticResource SystemAltMediumColor}" />
-                        </LinearGradientBrush.GradientStops>
-                    </LinearGradientBrush>
+                    <Thickness x:Key="PlayerTitleBarScrimMargin">0,0,0,-70</Thickness>
+                    <Thickness x:Key="PlayerControlsScrimMargin">0,-160,0,0</Thickness>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <StaticResource x:Key="BackgroundAcrylicTintColor" ResourceKey="SystemColorWindowColor" />
@@ -77,8 +56,9 @@
                     <StaticResource x:Key="ProgressBarBackground" ResourceKey="SystemColorButtonTextColorBrush" />
                     <Thickness x:Key="ProgressBarBorderThemeThickness">0</Thickness>
 
-                    <StaticResource x:Key="PlayerTitleBarBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
-                    <StaticResource x:Key="PlayerControlsBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
+                    <!--  The scrims are solid here, so they stay behind the title bar and the controls.  -->
+                    <Thickness x:Key="PlayerTitleBarScrimMargin">0</Thickness>
+                    <Thickness x:Key="PlayerControlsScrimMargin">0</Thickness>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -296,6 +276,15 @@
             Style="{x:Null}"
             Visibility="Collapsed" />
 
+        <!--  Reaches below the title bar, so the title and its caption both sit on at least 80%.  -->
+        <Border
+            x:Name="PlayerTitleBarScrim"
+            Grid.Row="0"
+            Grid.Column="0"
+            Margin="{ThemeResource PlayerTitleBarScrimMargin}"
+            Background="{ThemeResource EmberPlayerScrimTopBrush}"
+            IsHitTestVisible="False" />
+
         <ctc:ConstrainedBox
             x:Name="AlbumArtPanel"
             Grid.Row="1"
@@ -476,12 +465,19 @@
             VerticalAlignment="Bottom"
             Canvas.ZIndex="4" />
 
+        <!--  The scrim reaches 160 px above the controls, which keeps its 72% point above them. Only the controls' own row takes taps.  -->
         <Border
             x:Name="PlayerControlsBackground"
             Grid.Row="2"
             Grid.Column="0"
-            Background="{ThemeResource PlayerControlsBackgroundBrush}"
-            Tapped="PlayerControlsBackground_OnTapped" />
+            Background="Transparent"
+            Tapped="PlayerControlsBackground_OnTapped">
+            <Border
+                x:Name="PlayerControlsScrim"
+                Margin="{ThemeResource PlayerControlsScrimMargin}"
+                Background="{ThemeResource EmberPlayerScrimBottomBrush}"
+                IsHitTestVisible="False" />
+        </Border>
 
         <controls:PlayerControls
             x:Name="PlayerControls"
@@ -489,10 +485,7 @@
             Grid.Column="0"
             Padding="6,20,6,12" />
 
-        <sbuc:TitleBar
-            x:Name="PlayerTitleBar"
-            MinHeight="80"
-            Background="{ThemeResource PlayerTitleBarBackgroundBrush}">
+        <sbuc:TitleBar x:Name="PlayerTitleBar" MinHeight="80">
             <sbuc:TitleBar.Resources>
                 <Thickness x:Key="TitleBarIconMargin">12,0,12,0</Thickness>
                 <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Left</HorizontalAlignment>
@@ -637,19 +630,21 @@
                 <VisualState x:Name="ControlsHidden">
                     <VisualState.Setters>
                         <Setter Target="PlayerTitleBar.Opacity" Value="0" />
+                        <Setter Target="PlayerTitleBarScrim.Opacity" Value="0" />
                         <Setter Target="HiddenButton.Visibility" Value="Visible" />
                         <Setter Target="PlayerControls.Opacity" Value="0" />
                         <Setter Target="PlayerControlsBackground.Opacity" Value="0" />
                     </VisualState.Setters>
                 </VisualState>
 
+                <!--  150 ms each way. With animations off in Windows, the code behind skips these transitions.  -->
                 <VisualStateGroup.Transitions>
-                    <VisualTransition GeneratedDuration="0:0:0.167" From="ControlsHidden">
+                    <VisualTransition GeneratedDuration="0:0:0.15" From="ControlsHidden">
                         <VisualTransition.GeneratedEasingFunction>
                             <QuadraticEase EasingMode="EaseOut" />
                         </VisualTransition.GeneratedEasingFunction>
                     </VisualTransition>
-                    <VisualTransition GeneratedDuration="0:0:0.3" To="ControlsHidden">
+                    <VisualTransition GeneratedDuration="0:0:0.15" To="ControlsHidden">
                         <VisualTransition.GeneratedEasingFunction>
                             <QuadraticEase EasingMode="EaseIn" />
                         </VisualTransition.GeneratedEasingFunction>
@@ -664,13 +659,14 @@
                         <Setter Target="BackgroundElement.Visibility" Value="Collapsed" />
                         <Setter Target="VideoView.Opacity" Value="1" />
                         <Setter Target="AlbumArtPanel.Visibility" Value="Collapsed" />
+                        <Setter Target="PlayerTitleBarScrim.Opacity" Value="1" />
                         <Setter Target="PlayerControlsBackground.Opacity" Value="1" />
                     </VisualState.Setters>
                 </VisualState>
 
                 <VisualState x:Name="AudioOnly">
                     <VisualState.Setters>
-                        <Setter Target="PlayerTitleBar.Background" Value="Transparent" />
+                        <Setter Target="PlayerTitleBarScrim.Opacity" Value="0" />
                         <Setter Target="BackgroundElement.Visibility" Value="Visible" />
                         <Setter Target="VideoView.Opacity" Value="0" />
                         <Setter Target="AlbumArtPanel.Visibility" Value="Visible" />
@@ -723,6 +719,7 @@
                         <Setter Target="LivelyWallpaperPlayer.Visibility" Value="Visible" />
                         <Setter Target="VideoView.Opacity" Value="0" />
                         <Setter Target="AlbumArtPanel.Visibility" Value="Collapsed" />
+                        <Setter Target="PlayerTitleBarScrim.Opacity" Value="1" />
                         <Setter Target="PlayerControlsBackground.Opacity" Value="1" />
                     </VisualState.Setters>
                 </VisualState>
@@ -865,6 +862,9 @@
                         <Setter Target="StatusBadgeBorderIcon.FontSize" Value="{StaticResource SubtitleTextBlockFontSize}" />
                         <Setter Target="NotificationView.Margin" Value="4" />
                         <Setter Target="PlayerControls.Padding" Value="0,4,0,0" />
+                        <!--  Shorter fades for the small window, still clear of the title and the controls  -->
+                        <Setter Target="PlayerTitleBarScrim.Margin" Value="0,0,0,-24" />
+                        <Setter Target="PlayerControlsScrim.Margin" Value="0,-48,0,0" />
                     </VisualState.Setters>
                     <Storyboard>
                         <RepositionThemeAnimation FromHorizontalOffset="-96" TargetName="PlayerTitleBar" />
@@ -888,6 +888,7 @@
                         <Setter Target="LayoutRoot.Shadow" Value="{StaticResource ElevationThemeShadow}" />
                         <Setter Target="SecondColumn.Width" Value="*" />
                         <Setter Target="PlayerTitleBar.Visibility" Value="Collapsed" />
+                        <Setter Target="PlayerTitleBarScrim.Visibility" Value="Collapsed" />
                         <Setter Target="MiniPlayerTitleButton.Visibility" Value="Visible" />
                         <Setter Target="BackgroundElement.Opacity" Value="0" />
                         <Setter Target="VideoView.CornerRadius" Value="{StaticResource ControlCornerRadius}" />
@@ -925,6 +926,7 @@
                         <Setter Target="LayoutRoot.Shadow" Value="{StaticResource ElevationThemeShadow}" />
                         <Setter Target="SecondColumn.Width" Value="*" />
                         <Setter Target="PlayerTitleBar.Visibility" Value="Collapsed" />
+                        <Setter Target="PlayerTitleBarScrim.Visibility" Value="Collapsed" />
                         <Setter Target="MiniPlayerTitleButton.Visibility" Value="Collapsed" />
                         <Setter Target="BackgroundElement.Opacity" Value="0" />
                         <Setter Target="VideoView.IsEnabled" Value="False" />

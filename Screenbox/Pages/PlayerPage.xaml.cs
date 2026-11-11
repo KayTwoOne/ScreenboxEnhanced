@@ -14,6 +14,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI.Core;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
@@ -182,7 +183,9 @@ public sealed partial class PlayerPage : Page
         switch (e.PropertyName)
         {
             case nameof(PlayerPageViewModel.ControlsHidden):
-                VisualStateManager.GoToState(this, ViewModel.ControlsHidden ? "ControlsHidden" : "ControlsVisible", true);
+                // With animations off in Windows, the controls appear and disappear at once.
+                VisualStateManager.GoToState(this, ViewModel.ControlsHidden ? "ControlsHidden" : "ControlsVisible",
+                    new UISettings().AnimationsEnabled);
                 if (!ViewModel.ControlsHidden)
                 {
                     PlayerControls.FocusFirstButton();
@@ -378,7 +381,8 @@ public sealed partial class PlayerPage : Page
 
     private void UpdateRootTheme()
     {
-        LayoutRoot.RequestedTheme = !ViewModel.AudioOnly && ViewModel.PlayerVisibility == PlayerVisibilityState.Visible
+        // The full player is always dark, so nothing bright sits around the picture. The mini player follows the app.
+        LayoutRoot.RequestedTheme = ViewModel.PlayerVisibility == PlayerVisibilityState.Visible
             ? ElementTheme.Dark
             : ElementTheme.Default;
     }

@@ -64,6 +64,18 @@
             <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
             <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
 
+            <!--  The player's scrims. The top one is 92% to 80% over its first 44%, then clear. The bottom one is 72% halfway up, which the player keeps above the controls.  -->
+            <LinearGradientBrush x:Key="EmberPlayerScrimTopBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#EB15100D" />
+                <GradientStop Offset="0.44" Color="#CC15100D" />
+                <GradientStop Offset="1" Color="#0015100D" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="EmberPlayerScrimBottomBrush" StartPoint="0,1" EndPoint="0,0">
+                <GradientStop Offset="0" Color="#F015100D" />
+                <GradientStop Offset="0.5" Color="#B815100D" />
+                <GradientStop Offset="1" Color="#0015100D" />
+            </LinearGradientBrush>
+
             <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 17%.  -->
             <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="#1C1511" />
@@ -153,6 +165,18 @@
             <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
             <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
 
+            <!--  The player's scrims. The top one is 92% to 80% over its first 44%, then clear. The bottom one is 72% halfway up, which the player keeps above the controls.  -->
+            <LinearGradientBrush x:Key="EmberPlayerScrimTopBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#EB15100D" />
+                <GradientStop Offset="0.44" Color="#CC15100D" />
+                <GradientStop Offset="1" Color="#0015100D" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="EmberPlayerScrimBottomBrush" StartPoint="0,1" EndPoint="0,0">
+                <GradientStop Offset="0" Color="#F015100D" />
+                <GradientStop Offset="0.5" Color="#B815100D" />
+                <GradientStop Offset="1" Color="#0015100D" />
+            </LinearGradientBrush>
+
             <!--  Window background: page-top falling to page by 46% of the height, the glow is accent at 10%.  -->
             <LinearGradientBrush x:Key="EmberPageGradientBrush" StartPoint="0,0" EndPoint="0,1">
                 <GradientStop Offset="0" Color="#FBF5EC" />
@@ -233,6 +257,8 @@
             <StaticResource x:Key="EmberHeroScrimBottomBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberHeroScrimSolidBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberProgressTrackStrokeBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="EmberPlayerScrimTopBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberPlayerScrimBottomBrush" ResourceKey="SystemColorWindowColorBrush" />
 
             <!--  The window background layers are collapsed in High Contrast. These only keep the keys resolvable.  -->
             <StaticResource x:Key="EmberPageGradientBrush" ResourceKey="SystemColorWindowColorBrush" />
