@@ -1,0 +1,87 @@
+using System;
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.Logging;
+using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
+using Screenbox.Core.Messages;
+using Screenbox.Core.Services;
+using Windows.System;
+using Windows.UI;
+using Windows.UI.ViewManagement;
+using Windows.UI.Xaml;
+
+namespace Screenbox.Helpers;
+
+/// <summary>
+/// Applies the Appearance settings to the app's resources at start-up, and again whenever Settings or Windows
+/// changes them.
+/// </summary>
+internal static class AppearanceResources
+{
+    // Held in a field because its change event stops firing once it is collected.
+    private static readonly UISettings UISettings = new();
+
+    private static readonly object Recipient = new();
+    private static ISettingsService? _settings;
+    private static DispatcherQueue? _dispatcherQueue;
+
+    /// <summary>Raised on the UI thread after the accent has been applied.</summary>
+    public static event Action? AccentChanged;
+
+    /// <summary>The colour the settings asked for when the accent was last applied, before any adjustment.</summary>
+    public static Color RequestedAccent { get; private set; } = AccentPalette.Ember;
+
+    /// <summary>The Windows accent colour.</summary>
+    public static Color WindowsAccent => UISettings.GetColorValue(UIColorType.Accent);
+
+    /// <summary>
+    /// Applies the saved appearance and starts following changes. Call on the UI thread, after
+    /// <see cref="EmberThemeResources.Apply"/> has put the tokens in place.
+    /// </summary>
+    public static void Initialize(ISettingsService settings)
+    {
+        if (_settings is not null) return;
+        _settings = settings;
+        _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+
+        ApplyAccent();
+        UISettings.ColorValuesChanged += UISettings_ColorValuesChanged;
+        WeakReferenceMessenger.Default.Register<object, SettingsChangedMessage>(Recipient, static (_, message) => OnSettingsChanged(message));
+    }
+
+    private static void OnSettingsChanged(SettingsChangedMessage message)
+    {
+        if (message.SettingsName is nameof(ISettingsService.AccentMode) or nameof(ISettingsService.CustomAccent))
+        {
+            ApplyAccent();
+        }
+    }
+
+    private static void UISettings_ColorValuesChanged(UISettings sender, object args)
+    {
+        // Raised off the UI thread. Applied in every mode so the Windows swatch in Settings stays current too.
+        _dispatcherQueue?.TryEnqueue(ApplyAccent);
+    }
+
+    private static void ApplyAccent()
+    {
+        if (_settings is null) return;
+
+        try
+        {
+            Color windowsAccent = _settings.AccentMode == AccentOption.Windows ? WindowsAccent : default;
+            RequestedAccent = AccentPalette.Resolve(_settings.AccentMode, _settings.CustomAccent, windowsAccent);
+            EmberThemeResources.ApplyAccent(
+                Application.Current,
+                AccentPalette.Create(RequestedAccent, isDarkTheme: true),
+                AccentPalette.Create(RequestedAccent, isDarkTheme: false));
+        }
+        catch (Exception e)
+        {
+            // The colours already in place are a better outcome than a crash.
+            DefaultLogging.CreateLogger(nameof(AppearanceResources)).LogError(e, "Could not apply the accent colour.");
+        }
+
+        AccentChanged?.Invoke();
+    }
+}

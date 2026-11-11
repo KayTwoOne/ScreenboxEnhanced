@@ -1,9 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using Screenbox.Core.Helpers;
+using Windows.UI;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
+using RadialGradientBrush = Microsoft.UI.Xaml.Media.RadialGradientBrush;
 
 namespace Screenbox.Helpers;
 
@@ -91,6 +95,64 @@ internal static class EmberThemeResources
             // This runs before the services and the first window exist, so there is no logger yet.
             // The native colours are a better outcome than failing to launch.
             Debug.WriteLine($"Could not apply the Ember tokens: {e}");
+        }
+    }
+
+    /// <summary>
+    /// Writes an accent palette for each theme into the Ember accent tokens, the glow, and the WinUI brushes mapped
+    /// from them. Only colours change, never the brush objects, so open pages follow at once. High Contrast keeps its
+    /// system colours.
+    /// </summary>
+    /// <param name="application">The application, whose resources are WinUI's <c>XamlControlsResources</c>.</param>
+    /// <param name="dark">The palette made for the dark theme.</param>
+    /// <param name="light">The palette made for the light theme.</param>
+    public static void ApplyAccent(Application application, AccentPalette dark, AccentPalette light)
+    {
+        ResourceDictionary appResources = application.Resources;
+        if (FindEmberDictionary(appResources) is not { } ember) return;
+
+        foreach ((string themeKey, AccentPalette palette) in new[] { (DarkThemeKey, dark), (LightThemeKey, light) })
+        {
+            if (GetThemeDictionary(ember, themeKey) is not { } theme) continue;
+
+            SetColour(theme, "EmberAccentBrush", palette.Accent);
+            SetColour(theme, "EmberAccentHoverBrush", palette.Hover);
+            SetColour(theme, "EmberAccentPressedBrush", palette.Pressed);
+            SetColour(theme, "EmberOnAccentBrush", palette.Label);
+
+            // Progress sits on the ink track in both themes, so it takes the accent made for the dark page.
+            SetColour(theme, "EmberProgressOnArtBrush", dark.Accent);
+            RecolourGlow(theme, palette.Accent);
+            ApplyToTheme(appResources, ember, themeKey);
+        }
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]
+    private static void SetColour(ResourceDictionary theme, string key, Color colour)
+    {
+        if (theme.TryGetValue(key, out object? value) && value is SolidColorBrush brush)
+        {
+            brush.Color = colour;
+        }
+    }
+
+    /// <summary>Gives each glow stop the accent's colour, keeping its opacity.</summary>
+    [DynamicWindowsRuntimeCast(typeof(RadialGradientBrush))]
+    private static void RecolourGlow(ResourceDictionary theme, Color accent)
+    {
+        if (!theme.TryGetValue("EmberGlowBrush", out object? value) || value is not RadialGradientBrush glow) return;
+
+        // WinUI's radial brush redraws when its list of stops changes, not when a stop's colour does, so each stop is
+        // replaced. The brush itself stays, so the window background keeps it.
+        IList<GradientStop> stops = glow.GradientStops;
+        for (int i = 0; i < stops.Count; i++)
+        {
+            GradientStop stop = stops[i];
+            stops[i] = new GradientStop
+            {
+                Offset = stop.Offset,
+                Color = Color.FromArgb(stop.Color.A, accent.R, accent.G, accent.B),
+            };
         }
     }
 
