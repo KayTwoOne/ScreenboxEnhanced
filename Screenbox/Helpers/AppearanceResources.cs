@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
@@ -37,6 +38,7 @@ public static class AppearanceResources
     private static readonly object Recipient = new();
     private static ISettingsService? _settings;
     private static DispatcherQueue? _dispatcherQueue;
+    private static DispatcherQueueTimer? _themeRefreshTimer;
 
     /// <summary>Raised on the UI thread after the accent has been applied.</summary>
     public static event Action? AccentChanged;
@@ -70,11 +72,17 @@ public static class AppearanceResources
     public static double GetTileSize(string key, int size) =>
         MediumTileSizes.TryGetValue(key, out double medium) ? TileSizeScale.Scale(medium, (TileSizeOption)size) : double.NaN;
 
+    /// <summary>
+    /// Gets one of the library tile sizes at the current setting. Tile templates call this each time they build a
+    /// tile: a StaticResource there is fixed when App.xaml loads, before the setting has been applied.
+    /// </summary>
+    public static double TileSize(string key) => (double)Application.Current.Resources[key];
+
     private static void OnSettingsChanged(SettingsChangedMessage message)
     {
         if (message.SettingsName is nameof(ISettingsService.AccentMode) or nameof(ISettingsService.CustomAccent))
         {
-            ApplyAccent();
+            ApplyAccentLive();
         }
         else if (message.SettingsName is nameof(ISettingsService.TileSize))
         {
@@ -113,7 +121,29 @@ public static class AppearanceResources
     private static void UISettings_ColorValuesChanged(UISettings sender, object args)
     {
         // Raised off the UI thread. Applied in every mode so the Windows swatch in Settings stays current too.
-        _dispatcherQueue?.TryEnqueue(ApplyAccent);
+        _dispatcherQueue?.TryEnqueue(ApplyAccentLive);
+    }
+
+    /// <summary>
+    /// Applies the accent while the app is open. WinUI's own controls, such as buttons, toggles and the navigation
+    /// pane, keep the brushes they resolved when they were built, so they only take the new colours once the theme is
+    /// applied again. That restyles every open control, so it waits for the colour picker to settle.
+    /// </summary>
+    private static void ApplyAccentLive()
+    {
+        ApplyAccent();
+        _themeRefreshTimer ??= _dispatcherQueue?.CreateTimer();
+        _themeRefreshTimer?.Debounce(ReapplyTheme, TimeSpan.FromMilliseconds(250));
+    }
+
+    private static void ReapplyTheme()
+    {
+        if (Window.Current?.Content is not FrameworkElement root) return;
+
+        // Both changes land before the next frame is drawn, so nothing flashes.
+        ElementTheme theme = root.RequestedTheme;
+        root.RequestedTheme = root.ActualTheme == ElementTheme.Light ? ElementTheme.Dark : ElementTheme.Light;
+        root.RequestedTheme = theme;
     }
 
     private static void ApplyAccent()
