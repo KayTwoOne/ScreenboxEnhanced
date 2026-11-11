@@ -206,6 +206,16 @@ public sealed partial class CommonGridViewItem : UserControl
         ArtImage.Scale = new Vector3(scale, scale, 1);
     }
 
+    /// <summary>
+    /// Holds the tile in its hover look without a pointer, for the Appearance preview in Settings. Its play button
+    /// does nothing there, so it leaves the tab order.
+    /// </summary>
+    internal void ShowAsPreview()
+    {
+        VisualStateManager.GoToState(this, "PointerOver", false);
+        PlayButton.IsTabStop = false;
+    }
+
     /// <summary>An episode's title stays on one line beside its number, with the full title in the tile's name.</summary>
     private int GetTitleMaxLines(string episodeNumber) => string.IsNullOrEmpty(episodeNumber) ? 2 : 1;
 

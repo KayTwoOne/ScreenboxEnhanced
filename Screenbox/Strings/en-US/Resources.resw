@@ -1328,4 +1328,70 @@
   <data name="AboutMetadataAttribution" xml:space="preserve">
     <value>Optional online metadata is provided by AniList, Jikan (an unofficial MyAnimeList API) and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</value>
   </data>
+  <data name="SettingsCategoryAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsAccentColourHeader" xml:space="preserve">
+    <value>Accent colour</value>
+  </data>
+  <data name="SettingsAccentColourDescription" xml:space="preserve">
+    <value>Used for the main button on each page, progress and selection</value>
+  </data>
+  <data name="AccentColourEmber" xml:space="preserve">
+    <value>Ember</value>
+  </data>
+  <data name="AccentColourWindows" xml:space="preserve">
+    <value>Windows accent</value>
+  </data>
+  <data name="AccentColourLightened" xml:space="preserve">
+    <value>That colour is too dark to see on this theme, so a lighter version is being used.</value>
+  </data>
+  <data name="AccentColourDarkened" xml:space="preserve">
+    <value>That colour is too light to see on this theme, so a darker version is being used.</value>
+  </data>
+  <data name="SettingsTileSizeHeader" xml:space="preserve">
+    <value>Tile size</value>
+  </data>
+  <data name="SettingsTileSizeDescription" xml:space="preserve">
+    <value>How large folders and videos appear in your library</value>
+  </data>
+  <data name="TileSizeSmall" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="TileSizeMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="TileSizeLarge" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="SettingsBackgroundGlowHeader" xml:space="preserve">
+    <value>Background glow</value>
+  </data>
+  <data name="SettingsBackgroundGlowDescription" xml:space="preserve">
+    <value>A soft wash of your accent colour behind each page</value>
+  </data>
+  <data name="ResetAppearance" xml:space="preserve">
+    <value>Reset appearance</value>
+  </data>
+  <data name="AppearancePreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="AppearancePreviewTitle" xml:space="preserve">
+    <value>Lantern Hours</value>
+    <comment>A made-up series name on the sample tile in the Appearance preview.</comment>
+  </data>
+  <data name="AppearancePreviewCaption" xml:space="preserve">
+    <value>46 episodes, 9 unwatched</value>
+    <comment>The caption on the sample tile in the Appearance preview.</comment>
+  </data>
+  <data name="AppearancePreviewLabelContrast" xml:space="preserve">
+    <value>Label on this colour:</value>
+  </data>
+  <data name="AppearancePreviewPageContrast" xml:space="preserve">
+    <value>Colour on this page:</value>
+  </data>
+  <data name="ContrastRatio" xml:space="preserve">
+    <value>{0:F2}:1</value>
+    <comment>#Format[Double ratio]</comment>
+  </data>
 </root>

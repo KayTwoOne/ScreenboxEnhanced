@@ -51,6 +51,17 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     [ObservableProperty] public partial bool UseIndexer { get; set; }
     [ObservableProperty] public partial bool ShowRecent { get; set; }
     [ObservableProperty] public partial int Theme { get; set; }
+
+    /// <summary>Gets or sets the accent mode, as the index of an <see cref="AccentOption"/>.</summary>
+    [ObservableProperty] public partial int AccentMode { get; set; }
+
+    /// <summary>Gets or sets the custom accent colour, as <c>#RRGGBB</c>, or empty before one is picked.</summary>
+    [ObservableProperty] public partial string CustomAccent { get; set; }
+
+    /// <summary>Gets or sets the tile size, as the index of a <see cref="TileSizeOption"/>.</summary>
+    [ObservableProperty] public partial int TileSize { get; set; }
+
+    [ObservableProperty] public partial bool BackgroundGlow { get; set; }
     [ObservableProperty] public partial bool EnqueueAllFilesInFolder { get; set; }
     [ObservableProperty] public partial bool RestorePlaybackPosition { get; set; }
     [ObservableProperty] public partial bool SearchRemovableStorage { get; set; }
@@ -180,6 +191,10 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         ShowRecent = _settingsService.ShowRecent;
         PersistPlaybackPosition = _settingsService.PersistPlaybackPosition;
         Theme = ((int)_settingsService.Theme + 2) % 3;
+        AccentMode = (int)_settingsService.AccentMode;
+        CustomAccent = _settingsService.CustomAccent;
+        TileSize = (int)_settingsService.TileSize;
+        BackgroundGlow = _settingsService.BackgroundGlow;
         EnqueueAllFilesInFolder = _settingsService.EnqueueAllFilesInFolder;
         RestorePlaybackPosition = _settingsService.RestorePlaybackPosition;
         SearchRemovableStorage = _settingsService.SearchRemovableStorage;
@@ -215,6 +230,43 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         // So we need to map the value to the correct ThemeOption
         _settingsService.Theme = (ThemeOption)((value + 1) % 3);
         Messenger.Send(new SettingsChangedMessage(nameof(Theme), typeof(SettingsPageViewModel)));
+    }
+
+    partial void OnAccentModeChanged(int value)
+    {
+        // A selector reports -1 while it has nothing selected. That is never a choice to save.
+        if (value < 0) return;
+        _settingsService.AccentMode = (AccentOption)value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.AccentMode), typeof(SettingsPageViewModel)));
+    }
+
+    partial void OnCustomAccentChanged(string value)
+    {
+        _settingsService.CustomAccent = value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.CustomAccent), typeof(SettingsPageViewModel)));
+    }
+
+    partial void OnTileSizeChanged(int value)
+    {
+        if (value < 0) return;
+        _settingsService.TileSize = (TileSizeOption)value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.TileSize), typeof(SettingsPageViewModel)));
+    }
+
+    partial void OnBackgroundGlowChanged(bool value)
+    {
+        _settingsService.BackgroundGlow = value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.BackgroundGlow), typeof(SettingsPageViewModel)));
+    }
+
+    /// <summary>Puts the accent, tile size and glow back to their defaults. The app theme is left as it is.</summary>
+    [RelayCommand]
+    private void ResetAppearance()
+    {
+        AccentMode = (int)AccentOption.Ember;
+        CustomAccent = string.Empty;
+        TileSize = (int)TileSizeOption.Medium;
+        BackgroundGlow = true;
     }
 
     partial void OnSelectedLanguageChanged(int value)
