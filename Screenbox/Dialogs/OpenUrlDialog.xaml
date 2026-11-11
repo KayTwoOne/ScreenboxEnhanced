@@ -10,7 +10,7 @@
     DefaultButton="Primary"
     IsPrimaryButtonEnabled="{x:Bind CanOpen(UrlBox.Text), Mode=OneWay}"
     PrimaryButtonText="{x:Bind strings:Resources.Open}"
-    Style="{StaticResource DefaultContentDialogStyle}"
+    Style="{StaticResource EmberContentDialogStyle}"
     mc:Ignorable="d">
 
     <Grid>

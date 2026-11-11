@@ -9,7 +9,7 @@
     CloseButtonText="{x:Bind strings:Resources.Cancel}"
     DefaultButton="Primary"
     PrimaryButtonText="{x:Bind strings:Resources.Create}"
-    Style="{StaticResource DefaultContentDialogStyle}"
+    Style="{StaticResource EmberContentDialogStyle}"
     mc:Ignorable="d">
 
     <TextBox

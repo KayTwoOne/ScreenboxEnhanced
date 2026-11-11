@@ -6,13 +6,35 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:strings="using:Screenbox.Strings"
     Title="{x:Bind strings:Resources.EditFolder}"
+    Background="{ThemeResource EmberSurfaceBrush}"
     CloseButtonText="{x:Bind strings:Resources.Cancel}"
     Closed="EditFolderDialog_OnClosed"
     DefaultButton="Primary"
     PrimaryButtonClick="EditFolderDialog_OnPrimaryButtonClick"
     PrimaryButtonText="{x:Bind strings:Resources.Save}"
-    Style="{StaticResource DefaultContentDialogStyle}"
+    Style="{StaticResource EmberContentDialogStyle}"
     mc:Ignorable="d">
+
+    <!--  The footer is a surface band: the dialog's background shows there, under a 1 px edge, and the content above it sits on the overlay.  -->
+    <ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="EmberOverlayBrush" />
+                    <StaticResource x:Key="ContentDialogSeparatorBorderBrush" ResourceKey="EmberStrokeSubtleBrush" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="EmberOverlayBrush" />
+                    <StaticResource x:Key="ContentDialogSeparatorBorderBrush" ResourceKey="EmberStrokeSubtleBrush" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <StaticResource x:Key="ContentDialogTopOverlay" ResourceKey="EmberOverlayBrush" />
+                    <StaticResource x:Key="ContentDialogSeparatorBorderBrush" ResourceKey="EmberStrokeSubtleBrush" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <Thickness x:Key="ContentDialogSeparatorThickness">0,0,0,1</Thickness>
+        </ResourceDictionary>
+    </ContentDialog.Resources>
 
     <!--  Fixed width: a dialog sized to its content widens as a long link is pasted or a note appears.  -->
     <StackPanel Width="400" Spacing="12">

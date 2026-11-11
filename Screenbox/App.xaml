@@ -8,7 +8,8 @@
     xmlns:ctConverters="using:CommunityToolkit.WinUI.Converters"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:sbuc="using:Screenbox.UI.Controls"
-    xmlns:strings="using:Screenbox.Strings">
+    xmlns:strings="using:Screenbox.Strings"
+    xmlns:templates="using:Screenbox.Templates">
 
     <Application.Resources>
         <muxc:XamlControlsResources>
@@ -162,6 +163,14 @@
                         <Setter Property="FontSize" Value="{StaticResource FigureSmallTextBlockFontSize}" />
                         <Setter Property="LineHeight" Value="{StaticResource FigureSmallTextBlockLineHeight}" />
                     </Style>
+
+                    <!--  Every dialog, for its 42 px title. The template lives in Templates/DialogTemplates.xaml, merged below, so ThemeResource finds it.  -->
+                    <Style
+                        x:Key="EmberContentDialogStyle"
+                        BasedOn="{StaticResource DefaultContentDialogStyle}"
+                        TargetType="ContentDialog">
+                        <Setter Property="TitleTemplate" Value="{ThemeResource EmberDialogTitleTemplate}" />
+                    </Style>
                 </ResourceDictionary>
 
                 <sbuc:XamlControlsResources />
@@ -169,6 +178,7 @@
                 <ResourceDictionary Source="ms-appx:///Styles/Button.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/Icon.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/ItemContainer.xaml" />
+                <templates:DialogTemplates />
                 <!--  Keep this last: merged dictionaries are searched last first, and Ember replaces control keys from the entries above.  -->
                 <ResourceDictionary Source="ms-appx:///Styles/Ember.xaml" />
 
