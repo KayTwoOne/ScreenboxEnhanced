@@ -252,13 +252,12 @@
                     RequestedTheme="Dark"
                     SizeChanged="HeroPanel_OnSizeChanged"
                     Visibility="{x:Bind ViewModel.HasHero, Mode=OneWay}">
-                    <!--  The same wash the wide cards are built on: the art averaged down to almost nothing, drawn large, then darkened by half.  -->
+                    <!--  The same wash the wide cards are built on: the art averaged down, blurred, darkened by half and scaled up smoothly.  -->
                     <Border FlowDirection="LeftToRight">
                         <Border.Background>
                             <ImageBrush ImageSource="{x:Bind ViewModel.Hero.Wash, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
                         </Border.Background>
                     </Border>
-                    <Border Background="{ThemeResource EmberInkBrush}" Opacity="0.5" />
                     <Border x:Name="HeroScrimSide" Background="{ThemeResource EmberHeroScrimSideBrush}" />
                     <Border Background="{ThemeResource EmberHeroScrimBottomBrush}" />
                     <!--  A card above the scrims, as on season pages, sitting low enough to clear the Open file(s) button.  -->

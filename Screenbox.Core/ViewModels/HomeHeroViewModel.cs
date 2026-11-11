@@ -55,18 +55,16 @@ public sealed partial class HomeHeroViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Shows <paramref name="uri"/> as both the poster and the wash. A poster that turns out to be unreadable is dropped
-    /// rather than left as a blank patch on the hero.
+    /// Shows <paramref name="uri"/> as the poster. A poster that turns out to be unreadable is dropped rather than left
+    /// as a blank patch on the hero.
     /// </summary>
     /// <param name="uri">The poster's address.</param>
     /// <param name="posterDecodeHeight">The height to decode the sharp layer to.</param>
-    /// <param name="washDecodeWidth">The width to decode the wash to. Small, because that is what makes it soft.</param>
-    internal void SetPoster(Uri uri, int posterDecodeHeight, int washDecodeWidth)
+    internal void SetPoster(Uri uri, int posterDecodeHeight)
     {
         BitmapImage poster = new(uri) { DecodePixelHeight = posterDecodeHeight };
         poster.ImageFailed += Poster_OnImageFailed;
         Poster = poster;
-        Wash = new BitmapImage(uri) { DecodePixelWidth = washDecodeWidth };
     }
 
     private void Poster_OnImageFailed(object sender, ExceptionRoutedEventArgs e)
