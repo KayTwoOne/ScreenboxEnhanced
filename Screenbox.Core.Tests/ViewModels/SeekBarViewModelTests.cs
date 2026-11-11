@@ -141,6 +141,8 @@ public sealed class SeekBarViewModelTests
                 NullLogger<SeekBarViewModel>.Instance);
 
             seekBar.Receive(new ResumeRequestMessage(resumed));
+            // Playing clears the queue before the item becomes current.
+            seekBar.Receive(new QueueCurrentItemChangedMessage(null));
             seekBar.Receive(new QueueCurrentItemChangedMessage(resumed));
             await Assert.That(offers).IsEqualTo(0).Because("A Resume button starts at the saved position.");
 

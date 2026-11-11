@@ -128,9 +128,10 @@ public sealed partial class SeekBarViewModel :
     {
         _lastTrackedPosition = TimeSpan.Zero;
         _currentItem = message.Value;
-        // A request only counts for the item it was made for, and only once.
-        _isResumeRequested = _resumeRequest is not null && message.Value?.Location == _resumeRequest.Location;
-        _resumeRequest = null;
+        // A request only counts for the item it was made for, and only once. Playing clears the queue first, so the
+        // empty item that comes before it must not use the request up.
+        _isResumeRequested = message.Value is not null && message.Value.Location == _resumeRequest?.Location;
+        if (message.Value is not null) _resumeRequest = null;
         if (message.Value != null && _playbackProgressTracker.IsLoaded)
         {
             RestoreLastPosition(message.Value);
