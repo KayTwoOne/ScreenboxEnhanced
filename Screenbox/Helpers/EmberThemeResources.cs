@@ -99,9 +99,9 @@ internal static class EmberThemeResources
     }
 
     /// <summary>
-    /// Writes an accent palette for each theme into the Ember accent tokens, the glow, and the WinUI brushes mapped
-    /// from them. Only colours change, never the brush objects, so open pages follow at once. High Contrast keeps its
-    /// system colours.
+    /// Writes an accent palette for each theme into the Ember accent tokens, the glow, the focused field edge, and the
+    /// WinUI brushes mapped from them. Only colours change, never the brush objects, so open pages follow at once. High
+    /// Contrast keeps its system colours.
     /// </summary>
     /// <param name="application">The application, whose resources are WinUI's <c>XamlControlsResources</c>.</param>
     /// <param name="dark">The palette made for the dark theme.</param>
@@ -123,8 +123,29 @@ internal static class EmberThemeResources
             // Progress sits on the ink track in both themes, so it takes the accent made for the dark page.
             SetColour(theme, "EmberProgressOnArtBrush", dark.Accent);
             RecolourGlow(theme, palette.Accent);
+            RecolourFieldFocus(theme, palette.Accent);
             ApplyToTheme(appResources, ember, themeKey);
         }
+    }
+
+    /// <summary>
+    /// Gives the focused field's edge the accent along the bottom and the control outline colour elsewhere. A gradient
+    /// stop takes a colour rather than a brush, so the tokens are copied in.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(LinearGradientBrush))]
+    [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]
+    private static void RecolourFieldFocus(ResourceDictionary theme, Color accent)
+    {
+        if (!theme.TryGetValue("EmberFieldFocusBorderBrush", out object? value) ||
+            value is not LinearGradientBrush { GradientStops.Count: 2 } edge ||
+            !theme.TryGetValue("EmberStrokeControlBrush", out object? strokeValue) ||
+            strokeValue is not SolidColorBrush stroke)
+        {
+            return;
+        }
+
+        edge.GradientStops[0].Color = accent;
+        edge.GradientStops[1].Color = stroke.Color;
     }
 
     [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]

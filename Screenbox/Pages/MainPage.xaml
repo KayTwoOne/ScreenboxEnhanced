@@ -217,6 +217,47 @@
                     Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     TextChanged="NavViewSearchBox_OnTextChanged"
                     UpdateTextOnSelect="False">
+                    <!--  The mockup's search field: the surface inside a control outline, and the accent along the bottom when focused. Only this box changes.  -->
+                    <AutoSuggestBox.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <StaticResource x:Key="TextControlBackground" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="EmberSurfaceHoverBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="EmberFieldFocusBorderBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Light">
+                                    <StaticResource x:Key="TextControlBackground" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="EmberSurfaceHoverBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="EmberFieldFocusBorderBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+                                </ResourceDictionary>
+                                <!--  Empty, so High Contrast falls through to WinUI's system colours rather than to Default.  -->
+                                <ResourceDictionary x:Key="HighContrast" />
+                            </ResourceDictionary.ThemeDictionaries>
+                            <!--  36 px high, with the 20 px line centred inside the 1 px outline.  -->
+                            <x:Double x:Key="TextControlThemeMinHeight">36</x:Double>
+                            <Thickness x:Key="TextControlThemePadding">10,7,6,7</Thickness>
+                            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1,1,1,2</Thickness>
+                        </ResourceDictionary>
+                    </AutoSuggestBox.Resources>
                     <AutoSuggestBox.KeyboardAccelerators>
                         <KeyboardAccelerator
                             Key="F"

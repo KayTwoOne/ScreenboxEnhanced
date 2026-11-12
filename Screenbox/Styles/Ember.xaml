@@ -96,6 +96,15 @@
                 <GradientStop Offset="0.62" Color="#00FF6D45" />
             </media:RadialGradientBrush>
 
+            <!--  A focused field: the control outline, with the accent along its bottom 2 px. EmberThemeResources gives it the chosen accent.  -->
+            <LinearGradientBrush x:Key="EmberFieldFocusBorderBrush" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,2">
+                <LinearGradientBrush.RelativeTransform>
+                    <ScaleTransform CenterY="0.5" ScaleY="-1" />
+                </LinearGradientBrush.RelativeTransform>
+                <GradientStop Offset="1" Color="#FF6D45" />
+                <GradientStop Offset="1" Color="#9A8778" />
+            </LinearGradientBrush>
+
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
             <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Onest.ttc#Onest, Segoe UI Variable Text</FontFamily>
@@ -206,6 +215,15 @@
                 <GradientStop Offset="0.62" Color="#00BF3517" />
             </media:RadialGradientBrush>
 
+            <!--  A focused field: the control outline, with the accent along its bottom 2 px. EmberThemeResources gives it the chosen accent.  -->
+            <LinearGradientBrush x:Key="EmberFieldFocusBorderBrush" MappingMode="Absolute" StartPoint="0,0" EndPoint="0,2">
+                <LinearGradientBrush.RelativeTransform>
+                    <ScaleTransform CenterY="0.5" ScaleY="-1" />
+                </LinearGradientBrush.RelativeTransform>
+                <GradientStop Offset="1" Color="#BF3517" />
+                <GradientStop Offset="1" Color="#7E6C5D" />
+            </LinearGradientBrush>
+
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
             <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Onest.ttc#Onest, Segoe UI Variable Text</FontFamily>
@@ -282,6 +300,9 @@
             <!--  The window background layers are collapsed in High Contrast. These only keep the keys resolvable.  -->
             <StaticResource x:Key="EmberPageGradientBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberGlowBrush" ResourceKey="SystemColorWindowColorBrush" />
+
+            <!--  The search box takes WinUI's High Contrast colours instead. This only keeps the key resolvable.  -->
+            <StaticResource x:Key="EmberFieldFocusBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
 
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">Segoe UI Variable Display</FontFamily>
