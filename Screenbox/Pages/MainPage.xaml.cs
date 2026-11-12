@@ -114,8 +114,8 @@ public sealed partial class MainPage : Page, IContentFrame
 
     /// <summary>
     /// The single switch for the window's page gradient and glow. Without them the content area is the plain
-    /// page colour. High Contrast removes every layer. Turning off the Background glow setting keeps only the
-    /// page-top title bar band. The Windows transparency setting plays no part: these layers are opaque colour, not a
+    /// page colour. High Contrast removes every layer, and so does turning off the Background glow setting. The
+    /// Windows transparency setting plays no part: these layers are opaque colour, not a
     /// see-through material, and on a PC with transparency off the theme would otherwise look nothing like its design.
     /// </summary>
     private void UpdateWindowBackground()

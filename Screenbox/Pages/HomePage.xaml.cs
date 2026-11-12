@@ -142,8 +142,9 @@ public sealed partial class HomePage : Page
     }
 
     /// <summary>
-    /// Keeps the page's scroll bar clear of the mini player. The toolkit's attached property for this takes the first
-    /// scroll bar it finds, and depth first that is a shelf's, inside the content, rather than the page's own beside it.
+    /// Keeps the page's scroll bar clear of the mini player, and below the caption buttons, which the page is raised
+    /// under. The toolkit's attached property for this takes the first scroll bar it finds, and depth first that is a
+    /// shelf's, inside the content, rather than the page's own beside it.
     /// </summary>
     private void ApplyPageScrollBarMargin()
     {
@@ -151,7 +152,9 @@ public sealed partial class HomePage : Page
             bar.Orientation == Orientation.Vertical && ReferenceEquals(bar.FindAscendant<ScrollViewer>(), ContentViewer));
         if (_pageScrollBar is not null)
         {
-            _pageScrollBar.Margin = Common.ScrollBarMargin;
+            Thickness margin = Common.ScrollBarMargin;
+            margin.Top -= ContentViewer.Margin.Top;
+            _pageScrollBar.Margin = margin;
         }
     }
 

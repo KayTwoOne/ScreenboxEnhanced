@@ -231,9 +231,11 @@
                 Text="{x:Bind strings:Resources.Home}" />
         </Grid>
 
+        <!--  Raised past ContentFrame's 32 px top margin, so the hero runs to the window's top edge. The code keeps the scroll bar where it was.  -->
         <ScrollViewer
             x:Name="ContentViewer"
             Grid.Row="1"
+            Margin="0,-32,0,0"
             HorizontalScrollBarVisibility="Disabled"
             HorizontalScrollMode="Disabled"
             Loaded="ContentViewer_OnLoaded"
@@ -247,7 +249,7 @@
                 -->
                 <Grid
                     x:Name="HeroPanel"
-                    MinHeight="452"
+                    MinHeight="484"
                     Background="{ThemeResource EmberInkBrush}"
                     RequestedTheme="Dark"
                     SizeChanged="HeroPanel_OnSizeChanged"
@@ -260,6 +262,10 @@
                     </Border>
                     <Border x:Name="HeroScrimSide" Background="{ThemeResource EmberHeroScrimSideBrush}" />
                     <Border Background="{ThemeResource EmberHeroScrimBottomBrush}" />
+                    <Border
+                        Height="72"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource EmberHeroScrimTopBrush}" />
                     <!--  A card above the scrims, as on season pages, sitting low enough to clear the Open file(s) button.  -->
                     <Grid x:Name="HeroPosterLayer">
                         <Border
@@ -285,7 +291,7 @@
                     <!--  Its width is set in code to keep the text on the part of the scrim that is at least 92% opaque.  -->
                     <StackPanel
                         x:Name="HeroCopy"
-                        Margin="56,48,0,48"
+                        Margin="56,80,0,48"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top">
                         <TextBlock
@@ -392,9 +398,9 @@
                         </Grid>
                     </StackPanel>
 
-                    <!--  On artwork, so it gets an opaque ink plate to read on whatever the poster shows.  -->
+                    <!--  On artwork, so it gets an opaque ink plate to read on whatever the poster shows. It sits below the 48 px drag area.  -->
                     <Border
-                        Margin="0,16,16,0"
+                        Margin="0,48,16,0"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
                         Background="{ThemeResource EmberInkBrush}"
@@ -601,7 +607,7 @@
                         <!--  No room for a poster beside the text, so the scrim holds the whole width at 92%.  -->
                         <Setter Target="HeroPosterLayer.Visibility" Value="Collapsed" />
                         <Setter Target="HeroScrimSide.Background" Value="{ThemeResource EmberHeroScrimSolidBrush}" />
-                        <Setter Target="HeroCopy.Margin" Value="16,48,16,24" />
+                        <Setter Target="HeroCopy.Margin" Value="16,80,16,24" />
                         <Setter Target="ContinueWatchingSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="ContinueWatchingGridView.Padding" Value="{StaticResource GridViewContentPageMinimalPadding}" />
                         <Setter Target="RecentSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />

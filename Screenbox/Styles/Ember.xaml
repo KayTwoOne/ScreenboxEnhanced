@@ -61,6 +61,11 @@
                 <GradientStop Offset="0" Color="#FF15100D" />
                 <GradientStop Offset="0.34" Color="#0015100D" />
             </LinearGradientBrush>
+            <!--  The top 72 px, ink at 60% to clear, so the caption glyphs read on bright art. The hero sets its height.  -->
+            <LinearGradientBrush x:Key="EmberHeroScrimTopBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#9915100D" />
+                <GradientStop Offset="1" Color="#0015100D" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
             <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
 
@@ -117,10 +122,14 @@
             <StaticResource x:Key="ContentDialogBackground" ResourceKey="EmberOverlayBrush" />
             <StaticResource x:Key="ToolTipBackground" ResourceKey="EmberOverlayBrush" />
 
-            <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens  -->
+            <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens. Windows keeps close red on hover.  -->
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackgroundPointerOver" Color="#1FFFFFFF" />
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackgroundPressed" Color="#33FFFFFF" />
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackgroundDisabled" Color="Transparent" />
             <StaticResource x:Key="TitleBarCaptionButtonForeground" ResourceKey="EmberTextBrush" />
             <StaticResource x:Key="TitleBarCaptionButtonForegroundPointerOver" ResourceKey="EmberTextBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="EmberTextBrush" />
             <StaticResource x:Key="TitleBarCaptionButtonForegroundDisabled" ResourceKey="EmberTextMutedBrush" />
         </ResourceDictionary>
 
@@ -161,6 +170,11 @@
             <LinearGradientBrush x:Key="EmberHeroScrimBottomBrush" StartPoint="0,1" EndPoint="0,0">
                 <GradientStop Offset="0" Color="#FF15100D" />
                 <GradientStop Offset="0.34" Color="#0015100D" />
+            </LinearGradientBrush>
+            <!--  The top 72 px, ink at 60% to clear, so the caption glyphs read on bright art. The hero sets its height.  -->
+            <LinearGradientBrush x:Key="EmberHeroScrimTopBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0" Color="#9915100D" />
+                <GradientStop Offset="1" Color="#0015100D" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="EmberHeroScrimSolidBrush" Color="#EB15100D" />
             <SolidColorBrush x:Key="EmberProgressTrackStrokeBrush" Color="#54443A" />
@@ -218,10 +232,14 @@
             <StaticResource x:Key="ContentDialogBackground" ResourceKey="EmberOverlayBrush" />
             <StaticResource x:Key="ToolTipBackground" ResourceKey="EmberOverlayBrush" />
 
-            <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens  -->
+            <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens. Windows keeps close red on hover.  -->
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackgroundPointerOver" Color="#14000000" />
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackgroundPressed" Color="#24000000" />
+            <SolidColorBrush x:Key="TitleBarCaptionButtonBackgroundDisabled" Color="Transparent" />
             <StaticResource x:Key="TitleBarCaptionButtonForeground" ResourceKey="EmberTextBrush" />
             <StaticResource x:Key="TitleBarCaptionButtonForegroundPointerOver" ResourceKey="EmberTextBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="EmberTextBrush" />
             <StaticResource x:Key="TitleBarCaptionButtonForegroundDisabled" ResourceKey="EmberTextMutedBrush" />
         </ResourceDictionary>
 
@@ -255,6 +273,7 @@
             <!--  Solid in High Contrast, which also hides the art behind the hero's text.  -->
             <StaticResource x:Key="EmberHeroScrimSideBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberHeroScrimBottomBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberHeroScrimTopBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberHeroScrimSolidBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberProgressTrackStrokeBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="EmberPlayerScrimTopBrush" ResourceKey="SystemColorWindowColorBrush" />
