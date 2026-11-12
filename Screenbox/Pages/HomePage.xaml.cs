@@ -158,6 +158,16 @@ public sealed partial class HomePage : Page
         }
     }
 
+    private void ClearRecentFlyout_OnOpened(object sender, object e)
+    {
+        ClearRecentCancelButton.Focus(FocusState.Programmatic);
+    }
+
+    private void ClearRecentFlyoutButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ClearRecentFlyout.Hide();
+    }
+
     private void SelectDeselectAllKeyboardAccelerator_OnInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         if (ViewModel.Recent.Count > 0)

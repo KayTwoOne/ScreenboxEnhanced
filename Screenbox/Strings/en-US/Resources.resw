@@ -1394,4 +1394,17 @@
     <value>{0:F2}:1</value>
     <comment>#Format[Double ratio]</comment>
   </data>
+  <data name="ClearRecentName" xml:space="preserve">
+    <value>Clear the Recent list</value>
+    <comment>The accessible name of the Clear button beside the Recent heading on Home.</comment>
+  </data>
+  <data name="ClearRecentTitle" xml:space="preserve">
+    <value>Clear the Recent list?</value>
+  </data>
+  <data name="ClearRecentDescription" xml:space="preserve">
+    <value>Your files, watch progress and Continue watching are not touched.</value>
+  </data>
+  <data name="ClearRecentConfirm" xml:space="preserve">
+    <value>Clear list</value>
+  </data>
 </root>

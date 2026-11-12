@@ -710,6 +710,13 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         }
     }
 
+    /// <summary>Empties the Recent list. Files, watch progress and Continue watching are not touched.</summary>
+    [RelayCommand]
+    private void ClearRecent()
+    {
+        _recentContext.Clear();
+    }
+
     [RelayCommand]
     private async Task OpenFolderAsync()
     {

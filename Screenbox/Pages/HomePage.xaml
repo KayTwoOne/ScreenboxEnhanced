@@ -482,6 +482,66 @@
                         x:Name="GridViewHeaderText"
                         Style="{StaticResource SectionHeaderTextBlockStyle}"
                         Text="{x:Bind strings:Resources.Recent}" />
+                    <!--  Asks once before clearing. Focus starts on Cancel, so pressing Enter twice never clears the list.  -->
+                    <Button
+                        x:Name="ClearRecentButton"
+                        Height="36"
+                        Padding="14,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind strings:Resources.ClearRecentName}"
+                        Style="{StaticResource OutlineButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                            <TextBlock Text="{x:Bind strings:Resources.Clear}" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout
+                                x:Name="ClearRecentFlyout"
+                                Opened="ClearRecentFlyout_OnOpened"
+                                Placement="{x:Bind helpers:GlobalizationHelper.MirrorWhenRightToLeft(primitives:FlyoutPlacementMode.BottomEdgeAlignedRight)}">
+                                <Flyout.FlyoutPresenterStyle>
+                                    <Style BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
+                                        <Setter Property="Width" Value="340" />
+                                        <Setter Property="Padding" Value="16" />
+                                    </Style>
+                                </Flyout.FlyoutPresenterStyle>
+                                <StackPanel>
+                                    <TextBlock
+                                        FontSize="16"
+                                        FontWeight="ExtraBold"
+                                        LineHeight="22"
+                                        Text="{x:Bind strings:Resources.ClearRecentTitle}"
+                                        TextWrapping="WrapWholeWords" />
+                                    <TextBlock
+                                        Margin="0,6,0,0"
+                                        Foreground="{ThemeResource EmberTextMutedBrush}"
+                                        Text="{x:Bind strings:Resources.ClearRecentDescription}"
+                                        TextWrapping="WrapWholeWords" />
+                                    <Grid Margin="0,16,0,0" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button
+                                            Height="36"
+                                            HorizontalAlignment="Stretch"
+                                            Click="ClearRecentFlyoutButton_OnClick"
+                                            Command="{x:Bind ViewModel.ClearRecentCommand}"
+                                            Content="{x:Bind strings:Resources.ClearRecentConfirm}"
+                                            Style="{StaticResource AccentButtonStyle}" />
+                                        <Button
+                                            x:Name="ClearRecentCancelButton"
+                                            Grid.Column="1"
+                                            Height="36"
+                                            HorizontalAlignment="Stretch"
+                                            Click="ClearRecentFlyoutButton_OnClick"
+                                            Content="{x:Bind strings:Resources.Cancel}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                     <controls:SelectionBarControl
                         x:Name="SelectionBar"
                         ctAnimations:Implicit.ShowAnimations="{StaticResource SelectionBarEntranceImplicitAnimation}"
@@ -627,6 +687,7 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="GridViewHeaderText.Visibility" Value="Collapsed" />
+                        <Setter Target="ClearRecentButton.Visibility" Value="Collapsed" />
                         <Setter Target="SelectionBar.Visibility" Value="Visible" />
                         <Setter Target="RecentFilesGridView.SelectionMode" Value="Multiple" />
                         <Setter Target="RecentFilesGridView.IsItemClickEnabled" Value="False" />
