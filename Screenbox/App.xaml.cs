@@ -84,6 +84,9 @@ sealed partial class App : Application
         }
         catch (Exception ex)
         {
+            // Written first and synchronously, so the log keeps a record even when the process ends straight after.
+            _logger?.LogCritical(ex, "Unhandled error reached CoreApplication.UnhandledErrorDetected.");
+
             // Tell Sentry this was an unhandled exception
             ex.Data[Mechanism.HandledKey] = false;
             ex.Data[Mechanism.MechanismKey] = "CoreApplication.UnhandledErrorDetected";
@@ -112,6 +115,9 @@ sealed partial class App : Application
         var exception = e.Exception;
         if (exception != null)
         {
+            // Written first and synchronously, so the log keeps a record even when the process ends straight after.
+            _logger?.LogCritical(exception, "Unhandled exception reached Application.UnhandledException: {Message}", e.Message);
+
             // Tell Sentry this was an unhandled exception
             exception.Data[Mechanism.HandledKey] = false;
             exception.Data[Mechanism.MechanismKey] = "Application.UnhandledException";

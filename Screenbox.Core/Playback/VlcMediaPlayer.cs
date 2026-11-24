@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using LibVLCSharp.Shared;
 using Screenbox.Core.Events;
 using Windows.Devices.Enumeration;
@@ -373,13 +374,9 @@ public sealed class VlcMediaPlayer : IMediaPlayer
 
     private void VlcPlayer_ChapterChanged(object? sender, MediaPlayerChapterChangedEventArgs e)
     {
-        if (PlaybackItem == null || e.Chapter < 0 || e.Chapter >= PlaybackItem.Chapters.Count)
-        {
-            Chapter = null;
-            return;
-        }
-
-        Chapter = PlaybackItem.Chapters[e.Chapter];
+        // The list keeps only usable chapters, each tagged with LibVLC's index, so a dropped one shows as no chapter.
+        string id = e.Chapter.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Chapter = PlaybackItem?.Chapters.FirstOrDefault(c => c.Id == id);
     }
 
     private void VlcPlayer_ESAdded(object? sender, MediaPlayerESAddedEventArgs e)

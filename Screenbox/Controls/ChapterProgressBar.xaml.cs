@@ -107,7 +107,12 @@ public sealed partial class ChapterProgressBar : UserControl
     private static void OnMaximumChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         ChapterProgressBar view = (ChapterProgressBar)d;
-        if (view.ProgressItems.Count == 1)
+        if (view.Chapters?.Count > 0)
+        {
+            // Chapters are measured against the length, so a length that arrives after them redraws them.
+            view.PopulateProgressItems();
+        }
+        else if (view.ProgressItems.Count == 1)
         {
             if (view.ProgressItems[0].Width == 0)
                 view.ProgressItems[0].Width = view.ActualWidth;
@@ -209,45 +214,40 @@ public sealed partial class ChapterProgressBar : UserControl
         if (Chapters?.Count > 0)
         {
             ChapterIndex = -1;
-            var lastChapterEndTime = TimeSpan.Zero;
+            double lastChapterEndTime = 0;
             foreach (ChapterCue cue in Chapters)
             {
-                var gap = cue.StartTime - lastChapterEndTime;
-                if (gap > TimeSpan.FromMilliseconds(500))
+                // The list is cleaned where it is loaded, but this bar draws whatever it is given, and a section with
+                // a negative width ends the app. So nothing outside 0 to Maximum is drawn.
+                double startTime = cue.StartTime.TotalMilliseconds;
+                double endTime = (cue.Duration + cue.StartTime).TotalMilliseconds;
+                if (Maximum > 0)
                 {
-                    // If there is a gap between chapters, we need to add a dummy chapter
-                    ChapterViewModel gapChapter = new()
-                    {
-                        Minimum = lastChapterEndTime.TotalMilliseconds,
-                        Maximum = cue.StartTime.TotalMilliseconds,
-                    };
-
-                    ProgressItems.Add(gapChapter);
+                    if (startTime >= Maximum) continue;
+                    endTime = Math.Min(endTime, Maximum);
                 }
 
-                lastChapterEndTime = cue.StartTime + cue.Duration;
-                var startTime = cue.StartTime.TotalMilliseconds;
-                var endTime = (cue.Duration + cue.StartTime).TotalMilliseconds;
-                ChapterViewModel chapter = new()
+                if (startTime < lastChapterEndTime || endTime <= startTime) continue;
+
+                if (startTime - lastChapterEndTime > 500)
                 {
-                    Minimum = startTime,
-                    Maximum = endTime,
-                };
+                    // If there is a gap between chapters, we need to add a dummy chapter
+                    ProgressItems.Add(new ChapterViewModel { Minimum = lastChapterEndTime, Maximum = startTime });
+                }
 
-                ProgressItems.Add(chapter);
+                lastChapterEndTime = endTime;
+                ProgressItems.Add(new ChapterViewModel { Minimum = startTime, Maximum = endTime });
             }
+        }
 
+        if (ProgressItems.Count > 0)
+        {
             // Check if the last chapter end time matches the media length
-            if (Maximum - lastChapterEndTime.TotalMilliseconds > 500)
+            double lastEnd = ProgressItems[^1].Maximum;
+            if (Maximum - lastEnd > 500)
             {
                 // If not, we need to add a dummy chapter to fill the gap
-                ChapterViewModel gapChapter = new()
-                {
-                    Minimum = lastChapterEndTime.TotalMilliseconds,
-                    Maximum = Maximum,
-                };
-
-                ProgressItems.Add(gapChapter);
+                ProgressItems.Add(new ChapterViewModel { Minimum = lastEnd, Maximum = Maximum });
                 _logger.LogWarning("Chapter duration does not match the media length.");
             }
 
@@ -273,6 +273,7 @@ public sealed partial class ChapterProgressBar : UserControl
         const int AlignmentAdjustment = 1; // Tested value to make the items aligned visually
         var totalChapterSpacing = chapterCount > 0 ? _chapterSpacing * (chapterCount - 1) : 0;
         double availableWidth = ActualWidth - totalChapterSpacing - AlignmentAdjustment;
-        return Maximum > 0 ? durationMs / Maximum * availableWidth : 0;
+        // XAML rejects a negative width by ending the app, and a narrow bar or odd chapter can produce one.
+        return Maximum > 0 ? Math.Max(0, durationMs / Maximum * availableWidth) : 0;
     }
 }
