@@ -71,10 +71,34 @@ sealed partial class App : Application
         CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.ConfigureServices(_services);
 
         _logger = _services.GetRequiredService<ILogger<App>>();
+#if DEBUG
+        // An exception escaping a callback Windows makes, such as a dispatcher queue item, ends the process without
+        // raising either unhandled event, so the record written as it is thrown is the only one. Debug builds only.
+        AppDomain.CurrentDomain.FirstChanceException += LogFirstChanceException;
+#endif
         _telemetryService = _services.GetRequiredService<ITelemetryService>();
 
         Suspending += OnSuspending;
     }
+
+#if DEBUG
+    [ThreadStatic] private static bool t_isLoggingFirstChance;
+
+    private void LogFirstChanceException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+    {
+        // The logger's own failures are exceptions too, and must not log themselves round in a loop.
+        if (t_isLoggingFirstChance) return;
+        t_isLoggingFirstChance = true;
+        try
+        {
+            _logger.LogWarning(e.Exception, "Exception thrown, from:{NewLine}{Stack}", Environment.NewLine, Environment.StackTrace);
+        }
+        finally
+        {
+            t_isLoggingFirstChance = false;
+        }
+    }
+#endif
 
     [SecurityCritical]
     private void CoreApplication_UnhandledErrorDetected(object? sender, UnhandledErrorDetectedEventArgs e)
