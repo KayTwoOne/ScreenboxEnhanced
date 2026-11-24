@@ -168,6 +168,27 @@ public sealed class AccentPaletteTests
         await Assert.That(AccentPalette.ContrastRatio(Hex(0xFF6D45), DarkPage)).IsEqualTo(6.77).Within(0.005);
     }
 
+    /// <summary>The board's three menus: Ember dark, Ember light and Ultra dark, each with its menu surface and text.</summary>
+    [Test]
+    [Arguments(0xFF6D45, 0x2B221D, 0xF8F0E7, 0x553125, 10.05)]
+    [Arguments(0xBF3517, 0xFFFAF4, 0x1B1411, 0xF2D3C8, 12.93)]
+    [Arguments(0xFF6D45, 0x141414, 0xF2F2F2, 0x43261E, 12.22)]
+    public async Task MenuHover_MixesAFifthOfTheAccentIntoTheSurface(int accent, int surface, int text, int expected, double textContrast)
+    {
+        Color hover = AccentPalette.MenuHover(Hex((uint)accent), Hex((uint)surface));
+
+        await Assert.That(hover).IsEqualTo(Hex((uint)expected));
+        await Assert.That(AccentPalette.ContrastRatio(Hex((uint)text), hover)).IsEqualTo(textContrast).Within(0.005);
+    }
+
+    [Test]
+    [Arguments(0xFF6D45, 0x2B221D, 0x663728)]
+    [Arguments(0xBF3517, 0xFFFAF4, 0xEDC3B6)]
+    public async Task MenuPressed_MixesMoreOfTheAccentIn(int accent, int surface, int expected)
+    {
+        await Assert.That(AccentPalette.MenuPressed(Hex((uint)accent), Hex((uint)surface))).IsEqualTo(Hex((uint)expected));
+    }
+
     [Test]
     [Arguments(0xFF6D45)]
     [Arguments(0x2B1E8F)]

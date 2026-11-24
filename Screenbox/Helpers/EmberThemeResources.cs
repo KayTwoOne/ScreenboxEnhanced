@@ -99,9 +99,9 @@ internal static class EmberThemeResources
     }
 
     /// <summary>
-    /// Writes an accent palette for each theme into the Ember accent tokens, the glow, the focused field edge, and the
-    /// WinUI brushes mapped from them. Only colours change, never the brush objects, so open pages follow at once. High
-    /// Contrast keeps its system colours.
+    /// Writes an accent palette for each theme into the Ember accent tokens, the glow, the focused field edge, the menu
+    /// hover colours, and the WinUI brushes mapped from them. Only colours change, never the brush objects, so open
+    /// pages follow at once. High Contrast keeps its system colours.
     /// </summary>
     /// <param name="application">The application, whose resources are WinUI's <c>XamlControlsResources</c>.</param>
     /// <param name="dark">The palette made for the dark theme.</param>
@@ -124,6 +124,7 @@ internal static class EmberThemeResources
             SetColour(theme, "EmberProgressOnArtBrush", dark.Accent);
             RecolourGlow(theme, palette.Accent);
             RecolourFieldFocus(theme, palette.Accent);
+            RecolourMenus(theme, palette.Accent);
             ApplyToTheme(appResources, ember, themeKey);
         }
     }
@@ -146,6 +147,19 @@ internal static class EmberThemeResources
 
         edge.GradientStops[0].Color = accent;
         edge.GradientStops[1].Color = stroke.Color;
+    }
+
+    /// <summary>
+    /// Mixes the accent into the menu's surface for menu items under the pointer and pressed. WinUI's own hover brush
+    /// is the surface hover colour, which matches the menu's surface, and other controls share it, so it stays.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]
+    private static void RecolourMenus(ResourceDictionary theme, Color accent)
+    {
+        if (!theme.TryGetValue("EmberOverlayBrush", out object? value) || value is not SolidColorBrush menu) return;
+
+        SetColour(theme, "EmberMenuHoverBrush", AccentPalette.MenuHover(accent, menu.Color));
+        SetColour(theme, "EmberMenuPressedBrush", AccentPalette.MenuPressed(accent, menu.Color));
     }
 
     [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]

@@ -105,6 +105,10 @@
                 <GradientStop Offset="1" Color="#9A8778" />
             </LinearGradientBrush>
 
+            <!--  Menu items under the pointer and pressed. EmberThemeResources mixes the accent into the menu's surface for them at start-up.  -->
+            <SolidColorBrush x:Key="EmberMenuHoverBrush" Color="#553125" />
+            <SolidColorBrush x:Key="EmberMenuPressedBrush" Color="#663728" />
+
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
             <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Onest.ttc#Onest, Segoe UI Variable Text</FontFamily>
@@ -130,6 +134,14 @@
             <StaticResource x:Key="CommandBarOverflowPresenterBackground" ResourceKey="EmberOverlayBrush" />
             <StaticResource x:Key="ContentDialogBackground" ResourceKey="EmberOverlayBrush" />
             <StaticResource x:Key="ToolTipBackground" ResourceKey="EmberOverlayBrush" />
+
+            <!--  WinUI's own menu hover brush is the surface hover colour, the same as the menu's surface. Other controls share it, so only menu items move.  -->
+            <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="EmberMenuHoverBrush" />
+            <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="EmberMenuPressedBrush" />
+            <StaticResource x:Key="MenuFlyoutSubItemBackgroundPointerOver" ResourceKey="EmberMenuHoverBrush" />
+            <StaticResource x:Key="MenuFlyoutSubItemBackgroundPressed" ResourceKey="EmberMenuPressedBrush" />
+            <StaticResource x:Key="ToggleMenuFlyoutItemBackgroundPointerOver" ResourceKey="EmberMenuHoverBrush" />
+            <StaticResource x:Key="ToggleMenuFlyoutItemBackgroundPressed" ResourceKey="EmberMenuPressedBrush" />
 
             <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens. Windows keeps close red on hover.  -->
             <SolidColorBrush x:Key="TitleBarCaptionButtonBackground" Color="Transparent" />
@@ -224,6 +236,10 @@
                 <GradientStop Offset="1" Color="#7E6C5D" />
             </LinearGradientBrush>
 
+            <!--  Menu items under the pointer and pressed. EmberThemeResources mixes the accent into the menu's surface for them at start-up.  -->
+            <SolidColorBrush x:Key="EmberMenuHoverBrush" Color="#F2D3C8" />
+            <SolidColorBrush x:Key="EmberMenuPressedBrush" Color="#EDC3B6" />
+
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">ms-appx:///Assets/Fonts/BigShouldersDisplay.ttc#Big Shoulders Display, Segoe UI Variable Display</FontFamily>
             <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Onest.ttc#Onest, Segoe UI Variable Text</FontFamily>
@@ -249,6 +265,14 @@
             <StaticResource x:Key="CommandBarOverflowPresenterBackground" ResourceKey="EmberOverlayBrush" />
             <StaticResource x:Key="ContentDialogBackground" ResourceKey="EmberOverlayBrush" />
             <StaticResource x:Key="ToolTipBackground" ResourceKey="EmberOverlayBrush" />
+
+            <!--  WinUI's own menu hover brush is the surface hover colour, the same as the menu's surface. Other controls share it, so only menu items move.  -->
+            <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="EmberMenuHoverBrush" />
+            <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="EmberMenuPressedBrush" />
+            <StaticResource x:Key="MenuFlyoutSubItemBackgroundPointerOver" ResourceKey="EmberMenuHoverBrush" />
+            <StaticResource x:Key="MenuFlyoutSubItemBackgroundPressed" ResourceKey="EmberMenuPressedBrush" />
+            <StaticResource x:Key="ToggleMenuFlyoutItemBackgroundPointerOver" ResourceKey="EmberMenuHoverBrush" />
+            <StaticResource x:Key="ToggleMenuFlyoutItemBackgroundPressed" ResourceKey="EmberMenuPressedBrush" />
 
             <!--  Caption buttons ignore foreground alpha, so these need the opaque tokens. Windows keeps close red on hover.  -->
             <SolidColorBrush x:Key="TitleBarCaptionButtonBackground" Color="Transparent" />
@@ -301,8 +325,10 @@
             <StaticResource x:Key="EmberPageGradientBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberGlowBrush" ResourceKey="SystemColorWindowColorBrush" />
 
-            <!--  The search box takes WinUI's High Contrast colours instead. This only keeps the key resolvable.  -->
+            <!--  The search box and menus take WinUI's High Contrast colours instead. These only keep the keys resolvable.  -->
             <StaticResource x:Key="EmberFieldFocusBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="EmberMenuHoverBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="EmberMenuPressedBrush" ResourceKey="SystemColorHighlightColorBrush" />
 
             <!--  Fonts  -->
             <FontFamily x:Key="EmberDisplayFontFamily">Segoe UI Variable Display</FontFamily>

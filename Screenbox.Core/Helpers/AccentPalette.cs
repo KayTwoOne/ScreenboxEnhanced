@@ -26,6 +26,8 @@ public sealed record AccentPalette(Color Accent, Color Hover, Color Pressed, Col
     private const double Step = 0.01;
     private const double HoverShift = 0.05;
     private const double PressedShift = 0.1;
+    private const double MenuHoverShare = 0.2;
+    private const double MenuPressedShare = 0.28;
 
     private static readonly Color Ink = Rgb(0x1A, 0x0B, 0x05);
     private static readonly Color Paper = Rgb(0xFF, 0xF8, 0xF1);
@@ -101,6 +103,19 @@ public sealed record AccentPalette(Color Accent, Color Hover, Color Pressed, Col
             _ => Ember,
         };
     }
+
+    /// <summary>
+    /// The background of a menu item under the pointer: the accent mixed 20% into the menu's surface, so it shows on
+    /// the surface whatever the accent.
+    /// </summary>
+    /// <param name="accent">The accent, as made for the menu's theme.</param>
+    /// <param name="surface">The menu's own surface colour.</param>
+    public static Color MenuHover(Color accent, Color surface) => Mix(accent, surface, MenuHoverShare);
+
+    /// <summary>The background of a pressed menu item: the accent mixed 28% into the menu's surface.</summary>
+    /// <param name="accent">The accent, as made for the menu's theme.</param>
+    /// <param name="surface">The menu's own surface colour.</param>
+    public static Color MenuPressed(Color accent, Color surface) => Mix(accent, surface, MenuPressedShare);
 
     /// <summary>Formats an opaque colour for storage, as <c>#RRGGBB</c>.</summary>
     public static string ToHex(Color colour) => $"#{colour.R:X2}{colour.G:X2}{colour.B:X2}";
@@ -205,6 +220,14 @@ public sealed record AccentPalette(Color Accent, Color Hover, Color Pressed, Col
     }
 
     private static byte ToByte(double value) => (byte)Math.Round(Math.Clamp(value, 0, 1) * 255);
+
+    /// <summary>Mixes <paramref name="share"/> of the accent into the surface, channel by channel.</summary>
+    private static Color Mix(Color accent, Color surface, double share)
+    {
+        return Rgb(Channel(accent.R, surface.R), Channel(accent.G, surface.G), Channel(accent.B, surface.B));
+
+        byte Channel(byte a, byte s) => (byte)Math.Round((a * share) + (s * (1 - share)));
+    }
 
     private static Color Rgb(byte r, byte g, byte b) => new() { A = 255, R = r, G = g, B = b };
 }
