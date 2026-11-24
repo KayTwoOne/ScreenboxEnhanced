@@ -9,6 +9,7 @@ using LibVLCSharp.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Services;
@@ -214,8 +215,9 @@ sealed partial class App : Application
 
         // Before anything applies a style, so every control picks up the Ember colours. It cannot
         // happen in the constructor, where reading Application.Resources throws E_UNEXPECTED.
-        EmberThemeResources.Apply(this);
-        AppearanceResources.Initialize(_services.GetRequiredService<ISettingsService>());
+        ISettingsService settings = _services.GetRequiredService<ISettingsService>();
+        EmberThemeResources.Apply(this, settings.Theme == ThemeOption.UltraDark);
+        AppearanceResources.Initialize(settings);
     }
 
     protected override void OnFileActivated(FileActivatedEventArgs args)

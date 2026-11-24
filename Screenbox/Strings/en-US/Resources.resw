@@ -1055,6 +1055,9 @@
   <data name="ThemeLight" xml:space="preserve">
     <value>Light</value>
   </data>
+  <data name="ThemeUltraDark" xml:space="preserve">
+    <value>Ultra dark</value>
+  </data>
   <data name="SettingsThemeSelectionDescription" xml:space="preserve">
     <value>Change the app's overall color scheme</value>
   </data>

@@ -325,10 +325,11 @@
                                 <interactivity:Interaction.Behaviors>
                                     <behaviors:ComboBoxWidthFromPopupBehavior />
                                 </interactivity:Interaction.Behaviors>
-                                <!--  The app settings guidelines recommend theme options to follow this order.  -->
+                                <!--  The app settings guidelines recommend theme options to follow this order, with Ultra dark beside Dark. ThemeOptionOrder maps it.  -->
                                 <!--  https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings#color-mode-settings  -->
                                 <x:String>ThemeLight</x:String>
                                 <x:String>ThemeDark</x:String>
+                                <x:String>ThemeUltraDark</x:String>
                                 <x:String>ThemeAuto</x:String>
                             </ComboBox>
                         </ctc:SettingsCard>

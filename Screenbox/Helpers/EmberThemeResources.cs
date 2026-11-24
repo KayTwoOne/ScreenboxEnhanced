@@ -36,6 +36,12 @@ internal static class EmberThemeResources
     private static bool _isApplied;
 
     /// <summary>
+    /// Gets whether the app started in Ultra dark. Its colours only take effect at start-up, so this stays fixed until a
+    /// restart, whatever Settings says meanwhile.
+    /// </summary>
+    public static bool IsUltraDark { get; private set; }
+
+    /// <summary>
     /// Maps each token to the WinUI brushes that take its colour. Every key exists in the theme
     /// dictionaries of WinUI 2.8.7. High Contrast is left alone because those brushes are system colours already.
     /// </summary>
@@ -74,17 +80,25 @@ internal static class EmberThemeResources
     /// <summary>
     /// Writes the token colours into WinUI's brushes for the dark and light themes.
     /// </summary>
-    /// <param name="appResources">The application resources, which are WinUI's <c>XamlControlsResources</c>.</param>
-    public static void Apply(Application application)
+    /// <param name="application">The application, whose resources are WinUI's <c>XamlControlsResources</c>.</param>
+    /// <param name="isUltraDark">Whether the app theme is Ultra dark, whose colours replace the dark theme's.</param>
+    public static void Apply(Application application, bool isUltraDark)
     {
         if (_isApplied) return;
         _isApplied = true;
+        IsUltraDark = isUltraDark;
 
         try
         {
             ResourceDictionary appResources = application.Resources;
             if (FindEmberDictionary(appResources) is { } ember)
             {
+                // Before the dark tokens are copied into WinUI's brushes, which only take colours at start-up.
+                if (isUltraDark && GetThemeDictionary(ember, DarkThemeKey) is { } dark)
+                {
+                    ApplyUltraDark(dark);
+                }
+
                 ApplyToTheme(appResources, ember, DarkThemeKey);
                 ApplyToTheme(appResources, ember, LightThemeKey);
                 ApplyToTextStyles(appResources, ember);
@@ -160,6 +174,37 @@ internal static class EmberThemeResources
 
         SetColour(theme, "EmberMenuHoverBrush", AccentPalette.MenuHover(accent, menu.Color));
         SetColour(theme, "EmberMenuPressedBrush", AccentPalette.MenuPressed(accent, menu.Color));
+    }
+
+    /// <summary>
+    /// Writes the Ultra dark colours over the dark tokens, and turns the page gradient and the hero's scrims black.
+    /// Tiles need nothing more: their 1 px hairline is the subtle stroke, and they cast no shadow.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]
+    [DynamicWindowsRuntimeCast(typeof(GradientBrush))]
+    private static void ApplyUltraDark(ResourceDictionary theme)
+    {
+        foreach ((string key, Color colour) in UltraDarkTokens.Colours)
+        {
+            SetColour(theme, key, colour);
+        }
+
+        foreach (string key in UltraDarkTokens.BlackBrushes)
+        {
+            if (!theme.TryGetValue(key, out object? value)) continue;
+
+            if (value is SolidColorBrush solid)
+            {
+                solid.Color = Color.FromArgb(solid.Color.A, 0, 0, 0);
+            }
+            else if (value is GradientBrush gradient)
+            {
+                foreach (GradientStop stop in gradient.GradientStops)
+                {
+                    stop.Color = Color.FromArgb(stop.Color.A, 0, 0, 0);
+                }
+            }
+        }
     }
 
     [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]

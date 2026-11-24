@@ -103,10 +103,46 @@ public sealed class EmberContrastGuardTests
     public void EveryBoardPair_MeetsItsThreshold()
     {
         List<string> failures = [];
-        CollectFailures("Default", DarkPairs, failures);
-        CollectFailures("Light", LightPairs, failures);
+        CollectFailures("Default", ReadThemeColours("Default"), DarkPairs, failures);
+        CollectFailures("Light", ReadThemeColours("Light"), LightPairs, failures);
 
         FailIfAny(failures);
+    }
+
+    /// <summary>Ultra dark runs as the dark theme, so it must pass the dark half of the table too.</summary>
+    [Test]
+    public void EveryBoardPair_MeetsItsThresholdInUltraDark()
+    {
+        List<string> failures = [];
+        CollectFailures("Ultra dark", ReadUltraDarkColours(), DarkPairs, failures);
+
+        FailIfAny(failures);
+    }
+
+    /// <summary>Board 14's ratios, all on black. The accent is the dark theme's, which Ultra dark leaves alone.</summary>
+    [Test]
+    [Arguments("EmberTextBrush", 18.76)]
+    [Arguments("EmberTextMutedBrush", 8.63)]
+    [Arguments("EmberStrokeControlBrush", 6.08)]
+    [Arguments("EmberAccentBrush", 7.53)]
+    public async Task UltraDark_MeasuresTheBoardsRatiosOnBlack(string token, double expected)
+    {
+        Dictionary<string, Argb> colours = ReadUltraDarkColours();
+
+        await Assert.That(colours["EmberPageBrush"]).IsEqualTo(new Argb(255, 0, 0, 0));
+        await Assert.That(ContrastRatio(Resolve(colours[token]), Resolve(colours["EmberPageBrush"]))).IsEqualTo(expected).Within(0.005);
+    }
+
+    /// <summary>The app skips a key the dark theme does not have, so a misspelt one would silently change nothing.</summary>
+    [Test]
+    public async Task UltraDarkKeys_AreAllDarkTokens()
+    {
+        string[] dark = ReadTokenKeys("Default");
+
+        foreach (string key in UltraDarkTokens.Colours.Keys.Concat(UltraDarkTokens.BlackBrushes))
+        {
+            await Assert.That(dark).Contains(key);
+        }
     }
 
     [Test]
@@ -195,9 +231,8 @@ public sealed class EmberContrastGuardTests
         }
     }
 
-    private static void CollectFailures(string theme, ContrastPair[] pairs, List<string> failures)
+    private static void CollectFailures(string theme, Dictionary<string, Argb> colours, ContrastPair[] pairs, List<string> failures)
     {
-        Dictionary<string, Argb> colours = ReadThemeColours(theme);
         foreach (ContrastPair pair in pairs)
         {
             double ratio = ContrastRatio(Resolve(colours[pair.Foreground]), Resolve(colours[pair.Background]));
@@ -252,6 +287,27 @@ public sealed class EmberContrastGuardTests
             if (literal is not null && literal.StartsWith('#'))
             {
                 colours[KeyOf(element)] = ParseColour(literal);
+            }
+        }
+
+        return colours;
+    }
+
+    /// <summary>The dark theme's colours with Ultra dark written over them, as the app does at start-up.</summary>
+    private static Dictionary<string, Argb> ReadUltraDarkColours()
+    {
+        Dictionary<string, Argb> colours = ReadThemeColours("Default");
+        foreach ((string key, Color colour) in UltraDarkTokens.Colours)
+        {
+            colours[key] = ToArgb(colour);
+        }
+
+        // The hero's scrims fade to black rather than ink, each keeping its opacity. EmberScrimHeroColor stands for them.
+        foreach (string key in UltraDarkTokens.BlackBrushes.Append("EmberScrimHeroColor"))
+        {
+            if (colours.TryGetValue(key, out Argb colour))
+            {
+                colours[key] = colour with { R = 0, G = 0, B = 0 };
             }
         }
 

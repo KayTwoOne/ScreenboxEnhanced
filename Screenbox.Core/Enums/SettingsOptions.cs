@@ -14,11 +14,15 @@ public enum VideoUpscaleOption
     Super
 }
 
+/// <summary>The app theme. Values are stored by number, so a new theme goes at the end.</summary>
 public enum ThemeOption
 {
     Auto,
     Light,
-    Dark
+    Dark,
+
+    /// <summary>Dark with pure black and neutral greys. It runs as the Dark theme with its own colours.</summary>
+    UltraDark
 }
 
 /// <summary>Where the accent colour comes from.</summary>

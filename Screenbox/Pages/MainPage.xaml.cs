@@ -8,6 +8,7 @@ using Screenbox.Core;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
+using Screenbox.Helpers;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
@@ -123,7 +124,8 @@ public sealed partial class MainPage : Page, IContentFrame
         bool showLayers = !_accessibilitySettings.HighContrast;
         WindowBackgroundLayers.Visibility = showLayers ? Visibility.Visible : Visibility.Collapsed;
 
-        Visibility glow = ViewModel.IsBackgroundGlowEnabled ? Visibility.Visible : Visibility.Collapsed;
+        // Ultra dark has no glow, whatever the setting says.
+        Visibility glow = ViewModel.IsBackgroundGlowEnabled && !EmberThemeResources.IsUltraDark ? Visibility.Visible : Visibility.Collapsed;
         PageGradientLayer.Visibility = glow;
         GlowLayer.Visibility = glow;
     }

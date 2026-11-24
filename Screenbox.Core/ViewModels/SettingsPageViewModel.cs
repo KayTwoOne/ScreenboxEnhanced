@@ -123,8 +123,9 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private StorageLibrary? _musicLibrary;
     private CancellationTokenSource? _metadataScanCts;
 
-    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, int Language, int AccentMode, string CustomAccent)
+    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, int Language, int AccentMode, string CustomAccent, ThemeOption Theme)
     {
+        public ThemeOption Theme { get; } = Theme;
         public string GlobalArguments { get; } = GlobalArguments;
         public bool AdvancedMode { get; } = AdvancedMode;
         public int VideoUpscaling { get; } = VideoUpscaling;
@@ -192,7 +193,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         UseIndexer = _settingsService.UseIndexer;
         ShowRecent = _settingsService.ShowRecent;
         PersistPlaybackPosition = _settingsService.PersistPlaybackPosition;
-        Theme = ((int)_settingsService.Theme + 2) % 3;
+        Theme = ThemeOptionOrder.ToIndex(_settingsService.Theme);
         AccentMode = (int)_settingsService.AccentMode;
         CustomAccent = _settingsService.CustomAccent;
         TileSize = (int)_settingsService.TileSize;
@@ -222,16 +223,17 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         SelectedLanguage = AvailableLanguages.FindIndex(l => l.LanguageTag.Equals(currentLanguage));
 
         // Setting initial values for relaunch check
-        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, SelectedLanguage, AccentMode, CustomAccent);
+        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, SelectedLanguage, AccentMode, CustomAccent, _settingsService.Theme);
         CheckForRelaunch();
     }
 
     partial void OnThemeChanged(int value)
     {
-        // The recommended theme option order is Light, Dark, System
-        // So we need to map the value to the correct ThemeOption
-        _settingsService.Theme = (ThemeOption)((value + 1) % 3);
+        // A selector reports -1 while it has nothing selected. That is never a choice to save.
+        if (value < 0) return;
+        _settingsService.Theme = ThemeOptionOrder.FromIndex(value);
         Messenger.Send(new SettingsChangedMessage(nameof(Theme), typeof(SettingsPageViewModel)));
+        CheckForRelaunch();
     }
 
     partial void OnAccentModeChanged(int value)
@@ -828,7 +830,10 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         bool accentChanged = _initialValues.AccentMode != AccentMode ||
                              (AccentMode == (int)AccentOption.Custom && _initialValues.CustomAccent != CustomAccent);
 
+        // Ultra dark's colours are written at start-up, so only a restart moves into or out of it
+        bool ultraDarkChanged = (_initialValues.Theme == ThemeOption.UltraDark) != (_settingsService.Theme == ThemeOption.UltraDark);
+
         // Combine everything
-        IsRelaunchRequired = upscalingChanged || languageChanged || whenOn || whenOff || whenOnAndChanged || accentChanged;
+        IsRelaunchRequired = upscalingChanged || languageChanged || whenOn || whenOff || whenOnAndChanged || accentChanged || ultraDarkChanged;
     }
 }

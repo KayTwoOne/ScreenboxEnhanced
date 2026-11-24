@@ -12,7 +12,7 @@ public static class EnumExtensions
         {
             ThemeOption.Auto => ElementTheme.Default,
             ThemeOption.Light => ElementTheme.Light,
-            ThemeOption.Dark => ElementTheme.Dark,
+            ThemeOption.Dark or ThemeOption.UltraDark => ElementTheme.Dark,
             _ => throw new ArgumentOutOfRangeException(nameof(themeOption), themeOption, null),
         };
     }
