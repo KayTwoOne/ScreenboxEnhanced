@@ -259,8 +259,9 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     partial void OnAccentModeChanged(int value)
     {
-        // A selector reports -1 while it has nothing selected. That is never a choice to save.
-        if (value < 0) return;
+        // A selector reports -1 while it has nothing selected. That is never a choice to save. Loading the page sets the
+        // stored value, which is not a change either.
+        if (value < 0 || (AccentOption)value == _settingsService.AccentMode) return;
         _settingsService.AccentMode = (AccentOption)value;
         Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.AccentMode), typeof(SettingsPageViewModel)));
         CheckForRelaunch();
@@ -268,6 +269,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     partial void OnCustomAccentChanged(string value)
     {
+        if (value == _settingsService.CustomAccent) return;
         _settingsService.CustomAccent = value;
         Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.CustomAccent), typeof(SettingsPageViewModel)));
         CheckForRelaunch();

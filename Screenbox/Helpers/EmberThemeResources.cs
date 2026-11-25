@@ -139,8 +139,11 @@ internal static class EmberThemeResources
             RecolourGlow(theme, palette.Accent);
             RecolourFieldFocus(theme, palette.Accent);
             RecolourMenus(theme, palette.Accent);
-            ApplyToTheme(appResources, ember, themeKey);
         }
+
+        // WinUI's brushes come last, so one that refuses a change cannot stop Ember's own tokens in the other theme.
+        ApplyToTheme(appResources, ember, DarkThemeKey);
+        ApplyToTheme(appResources, ember, LightThemeKey);
     }
 
     /// <summary>
@@ -300,10 +303,17 @@ internal static class EmberThemeResources
             {
                 if (nativeTheme.TryGetValue(nativeBrushKey, out object? nativeValue) && nativeValue is SolidColorBrush nativeBrush)
                 {
-                    nativeBrush.Color = tokenBrush.Color;
+                    try
+                    {
+                        nativeBrush.Color = tokenBrush.Color;
 
-                    // WinUI expresses accent hover and pressed through opacity. The tokens are opaque colours.
-                    nativeBrush.Opacity = 1;
+                        // WinUI expresses accent hover and pressed through opacity. The tokens are opaque colours.
+                        nativeBrush.Opacity = 1;
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        // WinUI locks a brush once its controls share it. It changes at the restart Settings asks for.
+                    }
                 }
             }
         }
