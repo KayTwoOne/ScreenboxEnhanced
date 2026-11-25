@@ -4,8 +4,11 @@ using System.Linq;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Screenbox.Core;
 using Screenbox.Core.ViewModels;
+using Windows.UI.Text;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media.Animation;
+using Windows.UI.Xaml.Shapes;
 using Windows.UI.Xaml.Navigation;
 using NavigationView = Microsoft.UI.Xaml.Controls.NavigationView;
 using NavigationViewSelectionChangedEventArgs = Microsoft.UI.Xaml.Controls.NavigationViewSelectionChangedEventArgs;
@@ -26,6 +29,9 @@ public sealed partial class MusicPage : Page, IContentFrame
     internal MusicPageViewModel ViewModel => (MusicPageViewModel)DataContext;
 
     internal CommonViewModel Common { get; }
+
+    private static readonly FontWeight TabWeight = new() { Weight = 400 };
+    private static readonly FontWeight SelectedTabWeight = new() { Weight = 800 };
 
     private readonly Dictionary<string, Type> _pages;
 
@@ -79,7 +85,21 @@ public sealed partial class MusicPage : Page, IContentFrame
     {
         if (args.SelectedItemContainer is { Tag: { } tag } && tag.ToString() is { } navItemTag)
         {
+            UpdateTabs(navItemTag);
             NavView_Navigate(navItemTag);
+        }
+    }
+
+    private void UpdateTabs(string selectedTag)
+    {
+        UpdateTab(SongsTabText, SongsTabUnderline, selectedTag == (string)SongsMenuItem.Tag);
+        UpdateTab(AlbumsTabText, AlbumsTabUnderline, selectedTag == (string)AlbumsMenuItem.Tag);
+        UpdateTab(ArtistsTabText, ArtistsTabUnderline, selectedTag == (string)ArtistsMenuItem.Tag);
+
+        static void UpdateTab(TextBlock text, Rectangle underline, bool selected)
+        {
+            text.FontWeight = selected ? SelectedTabWeight : TabWeight;
+            underline.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

@@ -49,33 +49,86 @@
                 <Thickness x:Key="TopNavigationViewTopNavGridMargin">0,0</Thickness>
                 <!--  Decrease the minimum space between TopNavGrid items and footer pane  -->
                 <x:Double x:Key="TopNavigationViewPaneCustomContentMinWidth">0</x:Double>
+                <!--  28 px between tabs, as on Videos  -->
+                <Thickness x:Key="TopNavigationViewItemContentOnlyContentPresenterMargin">14,0</Thickness>
+                <!--  WinUI's own indicator is a fixed 16 px wide. Each tab draws its own, the width of its text.  -->
+                <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
             </muxc:NavigationView.Resources>
             <muxc:NavigationView.PaneHeader>
-                <!--  Lines the first tab's text up with the page title, allowing for the 12 px inside each tab.  -->
-                <Border x:Name="TabsLeadingSpacer" Width="44" />
+                <!--  Lines the first tab's text up with the page title, allowing for the 14 px inside each tab.  -->
+                <Border x:Name="TabsLeadingSpacer" Width="42" />
             </muxc:NavigationView.PaneHeader>
             <muxc:NavigationView.MenuItems>
+                <!--  The selected tab changes weight as well as gaining its underline, so it never relies on colour alone.  -->
                 <muxc:NavigationViewItem
                     x:Name="SongsMenuItem"
                     AccessKey="{x:Bind strings:KeyboardResources.TopNavigationItemSongsKey}"
                     AutomationProperties.HeadingLevel="Level2"
-                    Content="{x:Bind strings:Resources.Songs}"
-                    FontSize="{StaticResource TopNavigationViewItemFontSize}"
-                    Tag="songs" />
+                    AutomationProperties.Name="{x:Bind strings:Resources.Songs}"
+                    Tag="songs">
+                    <Grid>
+                        <TextBlock
+                            x:Name="SongsTabText"
+                            Margin="0,6,0,10"
+                            FontSize="{StaticResource VideosTabFontSize}"
+                            LineHeight="22"
+                            Text="{x:Bind strings:Resources.Songs}" />
+                        <Rectangle
+                            x:Name="SongsTabUnderline"
+                            Height="3"
+                            VerticalAlignment="Bottom"
+                            Fill="{ThemeResource EmberAccentBrush}"
+                            RadiusX="2"
+                            RadiusY="2"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </muxc:NavigationViewItem>
                 <muxc:NavigationViewItem
                     x:Name="AlbumsMenuItem"
                     AccessKey="{x:Bind strings:KeyboardResources.TopNavigationItemAlbumsKey}"
                     AutomationProperties.HeadingLevel="Level2"
-                    Content="{x:Bind strings:Resources.Albums}"
-                    FontSize="{StaticResource TopNavigationViewItemFontSize}"
-                    Tag="albums" />
+                    AutomationProperties.Name="{x:Bind strings:Resources.Albums}"
+                    Tag="albums">
+                    <Grid>
+                        <TextBlock
+                            x:Name="AlbumsTabText"
+                            Margin="0,6,0,10"
+                            FontSize="{StaticResource VideosTabFontSize}"
+                            LineHeight="22"
+                            Text="{x:Bind strings:Resources.Albums}" />
+                        <Rectangle
+                            x:Name="AlbumsTabUnderline"
+                            Height="3"
+                            VerticalAlignment="Bottom"
+                            Fill="{ThemeResource EmberAccentBrush}"
+                            RadiusX="2"
+                            RadiusY="2"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </muxc:NavigationViewItem>
                 <muxc:NavigationViewItem
                     x:Name="ArtistsMenuItem"
                     AccessKey="{x:Bind strings:KeyboardResources.TopNavigationItemArtistsKey}"
                     AutomationProperties.HeadingLevel="Level2"
-                    Content="{x:Bind strings:Resources.Artists}"
-                    FontSize="{StaticResource TopNavigationViewItemFontSize}"
-                    Tag="artists" />
+                    AutomationProperties.Name="{x:Bind strings:Resources.Artists}"
+                    Tag="artists">
+                    <Grid>
+                        <TextBlock
+                            x:Name="ArtistsTabText"
+                            Margin="0,6,0,10"
+                            FontSize="{StaticResource VideosTabFontSize}"
+                            LineHeight="22"
+                            Text="{x:Bind strings:Resources.Artists}" />
+                        <Rectangle
+                            x:Name="ArtistsTabUnderline"
+                            Height="3"
+                            VerticalAlignment="Bottom"
+                            Fill="{ThemeResource EmberAccentBrush}"
+                            RadiusX="2"
+                            RadiusY="2"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </muxc:NavigationViewItem>
             </muxc:NavigationView.MenuItems>
             <muxc:NavigationView.PaneFooter>
                 <Button
@@ -180,7 +233,7 @@
                         <Setter Target="HeaderNavView.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="HeaderNavView.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
                         <Setter Target="HeaderNavView.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
-                        <Setter Target="TabsLeadingSpacer.Width" Value="4" />
+                        <Setter Target="TabsLeadingSpacer.Width" Value="2" />
                         <Setter Target="HeaderAddFolderButton.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="HeaderAddFolderButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="NoMusicViewer.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
