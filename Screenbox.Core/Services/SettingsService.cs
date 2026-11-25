@@ -59,6 +59,7 @@ public sealed class SettingsService : ISettingsService
     private const string AppearanceTileSizeKey = "Appearance/TileSize";
     private const string AppearanceBackgroundGlowKey = "Appearance/BackgroundGlow";
     private const string DiscordEnabledKey = "Discord/Enabled";
+    private const string VideosOtherFoldersCollapsedKey = "Videos/OtherFoldersCollapsed";
     private const string DiscordShowArtworkKey = "Discord/ShowArtwork";
     private const string DiscordShowEpisodeTitleKey = "Discord/ShowEpisodeTitle";
 
@@ -339,6 +340,12 @@ public sealed class SettingsService : ISettingsService
         set => SetValue(DiscordEnabledKey, value);
     }
 
+    public bool VideosOtherFoldersCollapsed
+    {
+        get => GetValue<bool>(VideosOtherFoldersCollapsedKey);
+        set => SetValue(VideosOtherFoldersCollapsedKey, value);
+    }
+
     public bool DiscordShowArtwork
     {
         get => GetValue<bool>(DiscordShowArtworkKey);
@@ -399,6 +406,7 @@ public sealed class SettingsService : ISettingsService
         SetDefault(AppearanceCustomAccentKey, string.Empty);
         SetDefault(AppearanceTileSizeKey, (int)TileSizeOption.Medium);
         SetDefault(AppearanceBackgroundGlowKey, true);
+        SetDefault(VideosOtherFoldersCollapsedKey, false);
         SetDefault(DiscordEnabledKey, false);         // opt-in, like online metadata
         SetDefault(DiscordShowArtworkKey, true);
         SetDefault(DiscordShowEpisodeTitleKey, true);

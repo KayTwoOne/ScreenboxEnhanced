@@ -69,6 +69,18 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     /// <summary>Gets the item in this folder that was most recently left part way through, if there is one.</summary>
     [ObservableProperty] public partial StorageItemViewModel? ResumeItem { get; set; }
 
+    /// <summary>Gets the sections of the Videos library root, empty everywhere else or while there are no categories.</summary>
+    public ObservableCollection<FolderCategoryGroup> Groups { get; } = [];
+
+    /// <summary>Gets whether this page is the Videos library root, the only place categories apply.</summary>
+    [ObservableProperty] public partial bool IsCategoryRoot { get; set; }
+
+    /// <summary>Gets whether the page shows <see cref="Groups"/> rather than <see cref="Items"/>.</summary>
+    [ObservableProperty] public partial bool IsGrouped { get; set; }
+
+    /// <summary>Gets the owner's categories in their order.</summary>
+    public IReadOnlyList<FolderCategoryDto> Categories => _categories;
+
     private readonly IFilesService _filesService;
     private readonly INavigationService _navigationService;
     private readonly StorageItemViewModelFactory _storageVmFactory;
@@ -76,6 +88,8 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     private readonly IDatabaseService _databaseService;
     private readonly IFolderStatsService _folderStatsService;
     private readonly IWatchStateService _watchStateService;
+    private readonly IFolderCategoryStore _folderCategoryStore;
+    private readonly ISettingsService _settingsService;
     private readonly ILogger<FolderViewPageViewModel> _logger;
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly DispatcherQueueTimer _loadingTimer;
@@ -83,10 +97,12 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     private bool _isActive;
     private object? _source;
     private int _posterGeneration;
+    private List<FolderCategoryDto> _categories = [];
 
     public FolderViewPageViewModel(IFilesService filesService, INavigationService navigationService,
         StorageItemViewModelFactory storageVmFactory, IArtworkService artworkService, IDatabaseService databaseService,
         IFolderStatsService folderStatsService, IWatchStateService watchStateService,
+        IFolderCategoryStore folderCategoryStore, ISettingsService settingsService,
         ILogger<FolderViewPageViewModel> logger)
     {
         _filesService = filesService;
@@ -96,6 +112,8 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         _databaseService = databaseService;
         _folderStatsService = folderStatsService;
         _watchStateService = watchStateService;
+        _folderCategoryStore = folderCategoryStore;
+        _settingsService = settingsService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _loadingTimer = _dispatcherQueue.CreateTimer();
@@ -166,6 +184,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     private async Task FetchContentAsync(object? parameter)
     {
         FolderCount = null;
+        IsCategoryRoot = false;
         switch (parameter)
         {
             case IReadOnlyList<StorageFolder> { Count: > 0 } breadcrumbs:
@@ -187,6 +206,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
                     Breadcrumbs = [BreadcrumbLocations[0].DisplayName];
                     NavData = new NavigationMetadata(typeof(VideosPageViewModel), BreadcrumbLocations);
                     await FetchFolderContentAsync(BreadcrumbLocations[0]);
+                    IsCategoryRoot = _isActive;
                 }
                 catch (Exception)
                 {
@@ -194,6 +214,8 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
                 }
                 break;
         }
+
+        await LoadCategoriesAsync();
 
         // The column belongs to a real folder, and the library's root list has none of its own to show.
         await LoadPosterAsync();
@@ -319,6 +341,135 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     {
         FolderMetadataDto? metadata = await _databaseService.LoadFolderMetadataAsync(folder.Path);
         return metadata is { PosterSource: PosterSource.Manual };
+    }
+
+    /// <summary>Reads the categories and sorts the listed items into sections. Never rescans the disk.</summary>
+    internal async Task LoadCategoriesAsync()
+    {
+        if (IsCategoryRoot)
+        {
+            try
+            {
+                _categories = await _folderCategoryStore.ListFolderCategoriesAsync();
+            }
+            catch (Exception e)
+            {
+                // Without categories the page still lists every folder, as it did before they existed.
+                _logger.LogError(e, "Failed to read the video categories.");
+                _categories = [];
+            }
+        }
+        else
+        {
+            _categories = [];
+        }
+
+        Regroup();
+    }
+
+    private void Regroup()
+    {
+        Groups.Clear();
+        if (_categories.Count == 0)
+        {
+            IsGrouped = false;
+            return;
+        }
+
+        // Files too, should the root ever list any: they land in Other folders rather than vanishing.
+        IReadOnlyList<FolderCategoryGrouping<StorageItemViewModel>> groupings =
+            FolderCategories.Group(Items.ToList(), item => item.Path, _categories);
+        int lastCategory = groupings.Count(g => g.Category is not null) - 1;
+        for (int i = 0; i < groupings.Count; i++)
+        {
+            FolderCategoryDto? category = groupings[i].Category;
+            Groups.Add(new FolderCategoryGroup(category, groupings[i].Folders,
+                category?.IsCollapsed ?? _settingsService.VideosOtherFoldersCollapsed,
+                isFirst: i == 0, canMoveUp: category is not null && i > 0, canMoveDown: category is not null && i < lastCategory));
+        }
+
+        IsGrouped = true;
+    }
+
+    /// <summary>Gets the id of the category a folder is in, or null.</summary>
+    public string? GetCategoryId(StorageItemViewModel folder) =>
+        Groups.FirstOrDefault(group => !group.IsOther && group.Folders.Contains(folder))?.Id;
+
+    /// <summary>
+    /// Creates a category, or updates the one with <paramref name="id"/>, holding exactly <paramref name="folderPaths"/>
+    /// from the library. Members that are not in the library right now, such as folders on an unplugged drive, stay in it.
+    /// </summary>
+    public Task<bool> SaveCategoryAsync(string? id, string name, IReadOnlyList<string> folderPaths)
+    {
+        FolderCategoryDto? existing = _categories.FirstOrDefault(category => category.Id == id);
+        var listed = new HashSet<string>(Items.Select(item => item.Path), StringComparer.OrdinalIgnoreCase);
+        List<string> paths = [.. folderPaths, .. existing?.FolderPaths.Where(path => !listed.Contains(path)) ?? []];
+        var category = new FolderCategoryDto(existing?.Id ?? Guid.NewGuid().ToString("N"), FolderCategories.CleanName(name),
+            existing?.Position ?? (_categories.Count == 0 ? 0 : _categories.Max(c => c.Position) + 1),
+            existing?.IsCollapsed ?? false, paths);
+        return WriteAsync(() => _folderCategoryStore.SaveFolderCategoryAsync(category));
+    }
+
+    /// <summary>Moves one folder into a category, or out of its category when <paramref name="categoryId"/> is null.</summary>
+    public Task<bool> MoveFolderToCategoryAsync(StorageItemViewModel folder, string? categoryId) =>
+        WriteAsync(() => _folderCategoryStore.SetFolderCategoryAsync(folder.Path, categoryId));
+
+    public Task<bool> DeleteCategoryAsync(string id) => WriteAsync(() => _folderCategoryStore.DeleteFolderCategoryAsync(id));
+
+    /// <summary>Moves a category <paramref name="offset"/> places along the order.</summary>
+    public Task<bool> MoveCategoryAsync(string id, int offset)
+    {
+        List<string> ids = _categories.Select(category => category.Id).ToList();
+        int from = ids.IndexOf(id);
+        int to = from + offset;
+        if (from < 0 || to < 0 || to >= ids.Count) return Task.FromResult(false);
+        ids.RemoveAt(from);
+        ids.Insert(to, id);
+        return WriteAsync(() => _folderCategoryStore.SetFolderCategoryOrderAsync(ids));
+    }
+
+    /// <summary>Collapses or expands a section at once, then saves it. A failed save leaves it as shown for now.</summary>
+    public async Task<bool> ToggleCollapsedAsync(FolderCategoryGroup group)
+    {
+        bool isCollapsed = !group.IsCollapsed;
+        group.SetCollapsed(isCollapsed);
+        try
+        {
+            if (group.Id is null)
+            {
+                _settingsService.VideosOtherFoldersCollapsed = isCollapsed;
+            }
+            else
+            {
+                await _folderCategoryStore.SetFolderCategoryCollapsedAsync(group.Id, isCollapsed);
+                int index = _categories.FindIndex(category => category.Id == group.Id);
+                if (index >= 0) _categories[index] = _categories[index] with { IsCollapsed = isCollapsed };
+            }
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to save whether a video category is collapsed.");
+            return false;
+        }
+    }
+
+    private async Task<bool> WriteAsync(Func<Task> write)
+    {
+        try
+        {
+            await write();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to save a change to the video categories.");
+            Messenger.Send(new ErrorMessage(null, e.Message));
+            return false;
+        }
+
+        await LoadCategoriesAsync();
+        return true;
     }
 
     protected virtual void Navigate(object? parameter = null)
