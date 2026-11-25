@@ -13,6 +13,7 @@
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    xmlns:pages="using:Screenbox.Pages"
     xmlns:sbuc="using:Screenbox.UI.Controls"
     xmlns:storage="using:Windows.Storage"
     xmlns:strings="using:Screenbox.Strings"
@@ -22,6 +23,30 @@
 
     <Page.Resources>
         <ResourceDictionary>
+            <!--  The Videos library root's sections. The grid shows this instead of ViewModel.Items while there are categories.  -->
+            <CollectionViewSource
+                x:Name="GroupedFolders"
+                IsSourceGrouped="True"
+                Source="{x:Bind ViewModel.Groups}" />
+
+            <!--  A section heading is not an item: no fill, edge, hover or focus of its own. The buttons inside take focus.  -->
+            <Style x:Key="CategoryHeaderItemStyle" TargetType="GridViewHeaderItem">
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="GridViewHeaderItem">
+                            <ContentPresenter
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <MenuFlyout x:Key="ItemFlyout">
                 <interactivity:Interaction.Behaviors>
                     <behaviors:AddToPlaylistFlyoutBehavior TargetSubItem="{x:Bind AddToPlaylistSubMenu}" />
@@ -243,6 +268,81 @@
                         </controls:CommonGridViewItem>
                     </DataTemplate>
                 </GridView.ItemTemplate>
+                <GridView.GroupStyle>
+                    <GroupStyle HeaderContainerStyle="{StaticResource CategoryHeaderItemStyle}" HidesIfEmpty="False">
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate x:DataType="viewModels:FolderCategoryGroup">
+                                <Grid Margin="{x:Bind pages:FolderViewPage.GetCategoryHeaderMargin(IsFirst)}" ColumnSpacing="14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <!--  The name, count and chevron are one button that collapses the section. The chevron's direction says which way it is, not colour.  -->
+                                    <Button
+                                        Padding="4,0,10,2"
+                                        AutomationProperties.HeadingLevel="Level3"
+                                        AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryHeaderName(Name, FolderCount, IsCollapsed), Mode=OneWay}"
+                                        Click="CategoryHeader_OnClick"
+                                        Style="{StaticResource SubtleButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <FontIcon
+                                                VerticalAlignment="Center"
+                                                FontSize="16"
+                                                Glyph="{x:Bind pages:FolderViewPage.GetChevronGlyph(IsCollapsed), Mode=OneWay}"
+                                                MirroredWhenRightToLeft="True" />
+                                            <TextBlock Style="{StaticResource SectionHeaderTextBlockStyle}" Text="{x:Bind pages:FolderViewPage.GetCategoryName(Name)}" />
+                                            <TextBlock
+                                                Margin="0,0,0,2"
+                                                VerticalAlignment="Bottom"
+                                                FontSize="28"
+                                                Foreground="{ThemeResource EmberTextMutedBrush}"
+                                                LineHeight="36"
+                                                Style="{StaticResource FigureTextBlockStyle}"
+                                                Text="{x:Bind pages:FolderViewPage.GetFolderCountLabel(FolderCount)}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <!--  An edge for the section without a box: a hairline that fades out to the right.  -->
+                                    <Rectangle
+                                        Grid.Column="1"
+                                        Height="1"
+                                        VerticalAlignment="Center">
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                                <GradientStop Offset="0" Color="{Binding Color, Source={ThemeResource EmberStrokeSubtleBrush}}" />
+                                                <GradientStop Offset="1" Color="Transparent" />
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                    <Button
+                                        Grid.Column="2"
+                                        Width="40"
+                                        Height="40"
+                                        Padding="0"
+                                        AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryOptionsName(Name)}"
+                                        Click="CategoryOptions_OnClick"
+                                        Style="{StaticResource SubtleButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind pages:FolderViewPage.GetCategoryOptionsName(Name)}"
+                                        Visibility="{x:Bind pages:FolderViewPage.GetOptionsVisibility(IsOther)}">
+                                        <FontIcon FontSize="16" Glyph="&#xE712;" />
+                                    </Button>
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Grid.ColumnSpan="3"
+                                        Margin="4,4,0,0"
+                                        Foreground="{ThemeResource EmberTextMutedBrush}"
+                                        Text="{x:Bind strings:Resources.CategoryEmpty}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind pages:FolderViewPage.GetEmptyNoteVisibility(FolderCount, IsCollapsed), Mode=OneWay}" />
+                                </Grid>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </GridView.GroupStyle>
                 <GridView.Footer>
                     <Border Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
                 </GridView.Footer>

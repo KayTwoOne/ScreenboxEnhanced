@@ -9,7 +9,7 @@ namespace Screenbox.Core.ViewModels;
 /// One section of the Videos library root. The collection holds what the grid shows, which is nothing while the
 /// section is collapsed; <see cref="Folders"/> always holds everything in it.
 /// </summary>
-public sealed class FolderCategoryGroup : ObservableCollection<StorageItemViewModel>
+public sealed partial class FolderCategoryGroup : ObservableCollection<StorageItemViewModel>
 {
     /// <summary>Gets the category's id, or null for Other folders.</summary>
     public string? Id { get; }

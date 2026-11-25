@@ -62,31 +62,54 @@
                     Visibility="Collapsed" />
             </Grid>
 
-            <Button
-                x:Name="HeaderAddFolderButton"
+            <StackPanel
                 Grid.Column="3"
-                Height="36"
-                Margin="0,0,0,10"
-                Padding="14,0"
-                VerticalAlignment="Bottom"
-                AccessKey="{x:Bind strings:KeyboardResources.CommandAddFolderKey}"
-                AutomationProperties.Name="{x:Bind strings:Resources.AddFolder}"
-                Command="{x:Bind ViewModel.AddFolderCommand}"
-                Style="{StaticResource OutlineButtonStyle}"
-                ToolTipService.ToolTip="{x:Bind strings:Resources.AddVideoFolderToolTip}"
-                Visibility="{x:Bind helpers:DeviceInfoHelper.IsDesktop}">
-                <StackPanel Orientation="Horizontal">
-                    <FontIcon
-                        x:Name="HeaderAddFolderButtonIcon"
-                        Margin="{StaticResource IconButtonStandardIconMargin}"
-                        FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
-                        Glyph="{StaticResource NewFolderGlyph}" />
-                    <TextBlock
-                        x:Name="HeaderAddFolderButtonText"
-                        Margin="8,0,0,0"
-                        Text="{x:Bind strings:Resources.AddFolder}" />
-                </StackPanel>
-            </Button>
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    x:Name="HeaderNewCategoryButton"
+                    Height="36"
+                    Margin="0,0,0,10"
+                    Padding="14,0"
+                    VerticalAlignment="Bottom"
+                    AutomationProperties.Name="{x:Bind strings:Resources.NewCategory}"
+                    Click="HeaderNewCategoryButton_OnClick"
+                    Style="{StaticResource OutlineButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind strings:Resources.NewCategory}"
+                    Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <FontIcon Margin="{StaticResource IconButtonStandardIconMargin}" Glyph="&#xE8EC;" />
+                        <TextBlock
+                            x:Name="HeaderNewCategoryButtonText"
+                            Margin="8,0,0,0"
+                            Text="{x:Bind strings:Resources.NewCategory}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="HeaderAddFolderButton"
+                    Height="36"
+                    Margin="0,0,0,10"
+                    Padding="14,0"
+                    VerticalAlignment="Bottom"
+                    AccessKey="{x:Bind strings:KeyboardResources.CommandAddFolderKey}"
+                    AutomationProperties.Name="{x:Bind strings:Resources.AddFolder}"
+                    Command="{x:Bind ViewModel.AddFolderCommand}"
+                    Style="{StaticResource OutlineButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind strings:Resources.AddVideoFolderToolTip}"
+                    Visibility="{x:Bind helpers:DeviceInfoHelper.IsDesktop}">
+                    <StackPanel Orientation="Horizontal">
+                        <FontIcon
+                            x:Name="HeaderAddFolderButtonIcon"
+                            Margin="{StaticResource IconButtonStandardIconMargin}"
+                            FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
+                            Glyph="{StaticResource NewFolderGlyph}" />
+                        <TextBlock
+                            x:Name="HeaderAddFolderButtonText"
+                            Margin="8,0,0,0"
+                            Text="{x:Bind strings:Resources.AddFolder}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
         </Grid>
 
         <muxc:NavigationView
@@ -240,6 +263,7 @@
                         <Setter Target="FoldersMenuItem.Visibility" Value="Collapsed" />
                         <Setter Target="AllVideosMenuItem.Visibility" Value="Collapsed" />
                         <Setter Target="HeaderAddFolderButton.Visibility" Value="Collapsed" />
+                        <Setter Target="HeaderNewCategoryButton.Visibility" Value="Collapsed" />
                         <Setter Target="FolderCountHost.Visibility" Value="Collapsed" />
                         <Setter Target="BreadcrumbBar.Visibility" Value="Collapsed" />
                         <Setter Target="ContentFrame.Visibility" Value="Collapsed" />
@@ -278,6 +302,9 @@
                         <Setter Target="HeaderAddFolderButton.Margin" Value="0,0,0,4" />
                         <Setter Target="HeaderAddFolderButton.Padding" Value="11,0" />
                         <Setter Target="HeaderAddFolderButtonText.Visibility" Value="Collapsed" />
+                        <Setter Target="HeaderNewCategoryButton.Margin" Value="0,0,0,4" />
+                        <Setter Target="HeaderNewCategoryButton.Padding" Value="11,0" />
+                        <Setter Target="HeaderNewCategoryButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="NoVideosViewer.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="NoVideosPanelIcon.Margin" Value="0,0,0,0" />

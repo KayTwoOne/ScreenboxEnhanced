@@ -1471,4 +1471,75 @@
     <value>Browsing files</value>
     <comment>First line of the Discord activity while nothing is playing</comment>
   </data>
+  <data name="NewCategory" xml:space="preserve">
+    <value>New category</value>
+  </data>
+  <data name="EditCategory" xml:space="preserve">
+    <value>Edit category</value>
+  </data>
+  <data name="MoveToCategory" xml:space="preserve">
+    <value>Move to category</value>
+  </data>
+  <data name="TakeOutOfCategory" xml:space="preserve">
+    <value>Take out of {0}</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="DeleteCategory" xml:space="preserve">
+    <value>Delete category</value>
+  </data>
+  <data name="DeleteCategoryTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="DeleteCategoryMessage_One" xml:space="preserve">
+    <value>Its {0} folder goes back to Other folders. Nothing on your drive changes.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="DeleteCategoryMessage_Other" xml:space="preserve">
+    <value>Its {0} folders go back to Other folders. Nothing on your drive changes.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="OtherFolders" xml:space="preserve">
+    <value>Other folders</value>
+  </data>
+  <data name="CategoryName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CategoryFolders" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="CategoryTickedCount" xml:space="preserve">
+    <value>{0} ticked</value>
+    <comment>#Format[Int count]</comment>
+  </data>
+  <data name="CategoryMoveHint" xml:space="preserve">
+    <value>Ticking a folder from another category moves it here.</value>
+  </data>
+  <data name="CategoryNameInUse" xml:space="preserve">
+    <value>You already have a category called {0}.</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="InCategory" xml:space="preserve">
+    <value>In {0}</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="InCategoryMovesHere" xml:space="preserve">
+    <value>In {0}, moves here</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="CategoryOptions" xml:space="preserve">
+    <value>Options for {0}</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="CategoryEmpty" xml:space="preserve">
+    <value>No folders yet. Right-click a folder and choose Move to category.</value>
+  </data>
+  <data name="CategoryHeaderExpanded" xml:space="preserve">
+    <value>{0}, {1}, expanded</value>
+    <comment>#Format[String category, String count]</comment>
+  </data>
+  <data name="CategoryHeaderCollapsed" xml:space="preserve">
+    <value>{0}, {1}, collapsed</value>
+    <comment>#Format[String category, String count]</comment>
+  </data>
 </root>

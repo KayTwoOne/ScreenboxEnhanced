@@ -1,14 +1,21 @@
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 using Screenbox.Behaviors;
 using Screenbox.Core.Helpers;
+using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
 using Screenbox.Dialogs;
 using Windows.Storage;
 using Windows.UI.Xaml;
+using Windows.UI.Text;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Navigation;
 
 // The Blank Page item template is documented at https://go.microsoft.com/fwlink/?LinkId=234238
@@ -30,6 +37,7 @@ public sealed partial class FolderViewPage : Page
     private double _contentVerticalOffset;
     private ScrollViewer? _scrollViewer;
     private Windows.UI.Xaml.Controls.MenuFlyout? _folderFlyout;
+    private MenuFlyoutSubItem? _moveToCategoryItem;
 
     public FolderViewPage()
     {
@@ -38,6 +46,7 @@ public sealed partial class FolderViewPage : Page
         DataContext = Ioc.Default.GetRequiredService<FolderViewPageViewModel>();
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
         FolderView.ChoosingItemContainer += FolderViewOnChoosingItemContainer;
+        ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
     }
 
     private void FolderViewOnChoosingItemContainer(ListViewBase sender, ChoosingItemContainerEventArgs args)
@@ -119,10 +128,172 @@ public sealed partial class FolderViewPage : Page
         };
         editItem.Click += EditFolder_OnClick;
 
+        _moveToCategoryItem = new MenuFlyoutSubItem
+        {
+            Text = Strings.Resources.MoveToCategory,
+            Icon = new FontIcon { Glyph = "\uE8EC" }
+        };
+
         var flyout = new Windows.UI.Xaml.Controls.MenuFlyout();
         flyout.Items.Add(editItem);
+        flyout.Items.Add(_moveToCategoryItem);
+        flyout.Opening += FolderFlyout_OnOpening;
         return flyout;
     }
+
+    private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FolderViewPageViewModel.IsGrouped)) UpdateItemsSource();
+    }
+
+    /// <summary>
+    /// Shows sections while there are categories, and the plain list otherwise. With sections, Tab also stops at each
+    /// heading's buttons, which the grid's arrow keys cannot reach.
+    /// </summary>
+    private void UpdateItemsSource()
+    {
+        FolderView.ItemsSource = ViewModel.IsGrouped ? GroupedFolders.View : ViewModel.Items;
+        FolderView.TabNavigation = ViewModel.IsGrouped ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
+    }
+
+    /// <summary>Opens the dialog for a new category. The Videos page's header button calls this.</summary>
+    public Task ShowNewCategoryDialogAsync() => ShowCategoryDialogAsync(null, []);
+
+    private async Task ShowCategoryDialogAsync(string? categoryId, IEnumerable<string> tickedPaths)
+    {
+        try
+        {
+            FolderCategoryDto? category = ViewModel.Categories.FirstOrDefault(c => c.Id == categoryId);
+            var dialog = new FolderCategoryDialog(category?.Id, category?.Name ?? string.Empty,
+                ViewModel.Items.Where(item => item.IsFolder).ToList(), ViewModel.Categories, category?.FolderPaths ?? tickedPaths);
+            FolderCategoryDialogResult? result = await dialog.GetResultAsync();
+            if (result is null) return;
+            await ViewModel.SaveCategoryAsync(category?.Id, result.Name, result.FolderPaths);
+        }
+        catch (Exception ex)
+        {
+            // Opening a dialog while another is open throws; the categories must stay as they were.
+            _logger.LogError(ex, "Failed to make or edit a video category.");
+        }
+    }
+
+    private async void CategoryHeader_OnClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not FolderCategoryGroup group) return;
+        try
+        {
+            await ViewModel.ToggleCollapsedAsync(group);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to collapse or expand a video category.");
+        }
+    }
+
+    private void CategoryOptions_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: FolderCategoryGroup { Id: { } id } group } button) return;
+
+        var flyout = new Windows.UI.Xaml.Controls.MenuFlyout();
+        flyout.Items.Add(MenuItem(Strings.Resources.EditCategory, "", () => ShowCategoryDialogAsync(id, [])));
+        flyout.Items.Add(MenuItem(Strings.Resources.MoveUp, "", () => ViewModel.MoveCategoryAsync(id, -1), group.CanMoveUp));
+        flyout.Items.Add(MenuItem(Strings.Resources.MoveDown, "", () => ViewModel.MoveCategoryAsync(id, 1), group.CanMoveDown));
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(MenuItem(Strings.Resources.DeleteCategory, "", () => ConfirmDeleteCategoryAsync(group)));
+        flyout.ShowAt(button);
+    }
+
+    private async Task ConfirmDeleteCategoryAsync(FolderCategoryGroup group)
+    {
+        // Cancel is the default, so Enter cannot delete by accident.
+        var dialog = new ContentDialog
+        {
+            Title = Strings.Resources.DeleteCategoryTitle(group.Name),
+            Content = Strings.Resources.DeleteCategoryMessage(group.FolderCount),
+            PrimaryButtonText = Strings.Resources.Delete,
+            CloseButtonText = Strings.Resources.Cancel,
+            DefaultButton = ContentDialogButton.Close,
+            Style = (Style)Application.Current.Resources["EmberContentDialogStyle"],
+            Background = (Windows.UI.Xaml.Media.Brush)Application.Current.Resources["EmberSurfaceBrush"]
+        };
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary && group.Id is { } id)
+        {
+            await ViewModel.DeleteCategoryAsync(id);
+        }
+    }
+
+    /// <summary>Fills the folder menu's Move to category list for the folder it opened on.</summary>
+    private void FolderFlyout_OnOpening(object? sender, object e)
+    {
+        if (_moveToCategoryItem is null) return;
+        StorageItemViewModel? folder = ViewModel.ContextItem;
+        _moveToCategoryItem.Items.Clear();
+        _moveToCategoryItem.Visibility = ViewModel.IsCategoryRoot && folder is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (folder is null || !ViewModel.IsCategoryRoot) return;
+
+        string? currentId = ViewModel.GetCategoryId(folder);
+        foreach (FolderCategoryDto category in ViewModel.Categories)
+        {
+            bool isCurrent = category.Id == currentId;
+            // Checked and heavier, so the current one is never shown by the tick alone.
+            var item = new ToggleMenuFlyoutItem
+            {
+                Text = category.Name,
+                IsChecked = isCurrent,
+                FontWeight = isCurrent ? FontWeights.ExtraBold : FontWeights.Normal
+            };
+            string id = category.Id;
+            item.Click += async (_, _) =>
+            {
+                if (!isCurrent) await ViewModel.MoveFolderToCategoryAsync(folder, id);
+            };
+            _moveToCategoryItem.Items.Add(item);
+        }
+
+        if (ViewModel.Categories.Count > 0) _moveToCategoryItem.Items.Add(new MenuFlyoutSeparator());
+        _moveToCategoryItem.Items.Add(MenuItem(Strings.Resources.NewCategory, "", () => ShowCategoryDialogAsync(null, [folder.Path])));
+        if (ViewModel.Categories.FirstOrDefault(c => c.Id == currentId) is { } current)
+        {
+            _moveToCategoryItem.Items.Add(MenuItem(Strings.Resources.TakeOutOfCategory(current.Name), "",
+                () => ViewModel.MoveFolderToCategoryAsync(folder, null)));
+        }
+    }
+
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem MenuItem(string text, string glyph, Func<Task> action, bool isEnabled = true)
+    {
+        var item = new Windows.UI.Xaml.Controls.MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph }, IsEnabled = isEnabled };
+        item.Click += async (_, _) =>
+        {
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "A video category menu item failed.");
+            }
+        };
+        return item;
+    }
+
+    public static Thickness GetCategoryHeaderMargin(bool isFirst) => new(0, isFirst ? 28 : 56, 0, 20);
+
+    public static string GetCategoryName(string name) => name.Length == 0 ? Strings.Resources.OtherFolders : name;
+
+    public static string GetFolderCountLabel(int count) => Strings.Resources.FoldersCount(count);
+
+    public static string GetCategoryHeaderName(string name, int count, bool isCollapsed) => isCollapsed
+        ? Strings.Resources.CategoryHeaderCollapsed(GetCategoryName(name), GetFolderCountLabel(count))
+        : Strings.Resources.CategoryHeaderExpanded(GetCategoryName(name), GetFolderCountLabel(count));
+
+    public static string GetChevronGlyph(bool isCollapsed) => isCollapsed ? "" : "";
+
+    public static string GetCategoryOptionsName(string name) => Strings.Resources.CategoryOptions(name);
+
+    public static Visibility GetOptionsVisibility(bool isOther) => isOther ? Visibility.Collapsed : Visibility.Visible;
+
+    public static Visibility GetEmptyNoteVisibility(int count, bool isCollapsed) =>
+        count == 0 && !isCollapsed ? Visibility.Visible : Visibility.Collapsed;
 
     private string GetResumeLabel(string episodeNumber)
     {

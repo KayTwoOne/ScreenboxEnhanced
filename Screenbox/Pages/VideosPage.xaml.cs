@@ -153,6 +153,7 @@ public sealed partial class VideosPage : Page, IContentFrame
         }
 
         UpdateFolderCount();
+        UpdateNewCategoryButton();
     }
 
     private void StopObservingFolderCount()
@@ -169,6 +170,26 @@ public sealed partial class VideosPage : Page, IContentFrame
         if (e.PropertyName == nameof(FolderViewPageViewModel.FolderCount))
         {
             UpdateFolderCount();
+        }
+        else if (e.PropertyName == nameof(FolderViewPageViewModel.IsCategoryRoot))
+        {
+            UpdateNewCategoryButton();
+        }
+    }
+
+    /// <summary>Categories only sort the library's own folders, so the button shows only on that list.</summary>
+    private void UpdateNewCategoryButton()
+    {
+        HeaderNewCategoryButton.Visibility = _observedFolders?.IsCategoryRoot == true && ViewModel.HasVideos
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private async void HeaderNewCategoryButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (ContentFrame.Content is FolderViewPage page)
+        {
+            await page.ShowNewCategoryDialogAsync();
         }
     }
 
