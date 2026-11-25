@@ -319,7 +319,7 @@
     <value>Restore immersive view</value>
   </data>
   <data name="MinimizeImmersiveView" xml:space="preserve">
-    <value>Minimize immersive view</value>
+    <value>Minimise immersive view</value>
   </data>
   <data name="Cast" xml:space="preserve">
     <value>Cast</value>
@@ -738,7 +738,7 @@
     <value>On-screen controls</value>
   </data>
   <data name="SettingsOnScreenControlsDescription" xml:space="preserve">
-    <value>Choose which elements may appear in the controls, and adjust the auto-hide behavior</value>
+    <value>Choose which elements may appear in the controls, and adjust the auto-hide behaviour</value>
   </data>
   <data name="SettingsGesturesHeader" xml:space="preserve">
     <value>Gestures</value>
@@ -839,7 +839,7 @@
     <value>Advanced mode</value>
   </data>
   <data name="SettingsAdvancedModeDescription" xml:space="preserve">
-    <value>Advanced mode allows you to customize LibVLC's behavior using command line arguments</value>
+    <value>Advanced mode allows you to customise LibVLC's behaviour using command line arguments</value>
   </data>
   <data name="SettingsGlobalArgumentsHeader" xml:space="preserve">
     <value>Global arguments</value>
@@ -857,7 +857,7 @@
     <value>Relaunch the app for changes to take effect</value>
   </data>
   <data name="FailedToInitializeNotificationTitle" xml:space="preserve">
-    <value>Failed to initialize</value>
+    <value>Failed to initialise</value>
   </data>
   <data name="RelatedLinks" xml:space="preserve">
     <value>Related links</value>
@@ -866,7 +866,7 @@
     <value>Privacy policy</value>
   </data>
   <data name="License" xml:space="preserve">
-    <value>License</value>
+    <value>Licence</value>
   </data>
   <data name="ThirdPartyNotices" xml:space="preserve">
     <value>Third-party software acknowledgments</value>
@@ -1059,13 +1059,13 @@
     <value>Ultra dark</value>
   </data>
   <data name="SettingsThemeSelectionDescription" xml:space="preserve">
-    <value>Change the app's overall color scheme</value>
+    <value>Change the app's overall colour scheme</value>
   </data>
   <data name="SettingsThemeSelectionHeader" xml:space="preserve">
     <value>App theme</value>
   </data>
   <data name="SettingsCategoryPersonalization" xml:space="preserve">
-    <value>Personalization</value>
+    <value>Personalisation</value>
   </data>
   <data name="SettingsRestorePlaybackPositionHeader" xml:space="preserve">
     <value>Always resume previous session</value>
@@ -1247,7 +1247,7 @@
     <value>You don't have any playlists</value>
   </data>
   <data name="NoPlaylistsPanelSubtext" xml:space="preserve">
-    <value>Create your first playlist to organize your favorite videos and music.</value>
+    <value>Create your first playlist to organise your favourite videos and music.</value>
   </data>
   <data name="NoPlaylistItems" xml:space="preserve">
     <value>There are no items in this playlist.</value>
