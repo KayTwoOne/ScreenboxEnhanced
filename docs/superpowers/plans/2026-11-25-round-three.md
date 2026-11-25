@@ -88,14 +88,20 @@ QA build, generated test media (chapters named Opening, two audio and two subtit
 
 ---
 
-## Status at pause (2026-11-25, evening)
+## Status (2026-11-25, night)
 
-Code for Tasks 1 to 6 is written but **uncommitted** in the working tree. 845 Core tests pass. The app project has **not compiled yet**: the first Release build (QA 1.1.37) was stopped part way, and the manifest was restored afterwards.
+Tasks 1 to 6 are built, committed (47be49c4 to 8ec8b775) and on the dev install as 1.0.14.0. 847 Core tests pass. The QA copy is removed. Test media is in the session scratchpad `...\60df3226-...\scratchpad\media`.
 
-Resume in this order:
-1. Build with `qa_build.ps1 -Version 1.1.37` (old scratchpad `...\8b68dee6-...\scratchpad`). Fix any XAML or C# errors in the app project first: `CompositeTrackPicker`, `PlayerControls` badge binding, `PlayerPage` skip button, `FolderViewPage` drag (`Rect.Union`, `FindDescendants`).
-2. Make test media with ffmpeg and mkvmerge (both installed): an invented show with Season 1 (release A: audio Japanese and English, subtitles "Full Subs" and "Signs and Songs", chapters Opening 0:00 to 0:40 then Part A), Season 2 (release B: different track names), and a folder elsewhere titled "<show> S3" with only German subtitles. Open them with `open_in.ps1`; no library changes are needed.
-3. Check live: the skip button shows 0:00 to 0:20 and fades, moves with the controls, and jumps to 0:40; a middle-click sets a default, which matches closely in Season 2 and shows "!" for S3; the right-click menu; remembered audio; dragging between sections (outline, caption, own section does nothing); no accent error in `debug.log` when opening Settings; Discord song names.
-4. Commit in pieces (no AI attribution), deploy to the dev install with `deploy_dev.ps1`, then update boards 20 and 22 to match the build. Board 20's warning line still says "The file's own choice is on" and uses a possessive; the build says "the default for {show} could not be used".
+Seen working in the Release QA copy (1.1.37 to 1.1.39):
+- Skip opening: shows from 0:00, gone at 0:20 of a 0:40 opening, the press jumps to 0:40, and it moved 8 px right and 122 px down when the controls hid. Same accent fill as Play, with the dark ring.
+- Show defaults: the right-click menu, middle-click to set and to clear, the "Default for" line, the confirmation, an exact match in Season 1, a close match in Season 2 (Japanese 2.0 and Dialogue, not Signs), a name match for the S3 folder elsewhere, and the "!" with its reason in the button's name and the menu.
+- Remembered audio: English picked in one show was chosen in its next episode; a show default still wins.
+- Dragging: the highlight appeared over the target section and the drop moved the folder (Group A 3 to 2, Group B 2 to 3).
+- Accent: opening Settings on the dev install logs no error.
+
+Not seen:
+- Whether VLC itself switches audio: Release builds write no log, and the line added to show it only logs in Debug.
+- After the 1.1.39 fix, the highlight covering a section's tiles and the dragged tile dimming. Further drags were blocked by the desktop tool because Windows' drag image belongs to Explorer.
+- Dropping on its own section, on Other folders and on a collapsed heading. The drag caption, Narrator's announcement, High Contrast, and live Discord song names (unit tests only).
 
 Waiting on the owner: approval of board 23 (music Folders tab with categories). Also still pending from earlier: WPR traces (owner says "go"), and the on-screen accessibility phase.
