@@ -119,5 +119,18 @@ public sealed class SettingsServiceAppearanceTests
         await Assert.That(fake.CustomAccent).IsEqualTo(real.CustomAccent);
         await Assert.That(fake.TileSize).IsEqualTo(real.TileSize);
         await Assert.That(fake.BackgroundGlow).IsEqualTo(real.BackgroundGlow);
+        await Assert.That(fake.DiscordEnabled).IsEqualTo(real.DiscordEnabled);
+        await Assert.That(fake.DiscordShowArtwork).IsEqualTo(real.DiscordShowArtwork);
+        await Assert.That(fake.DiscordShowEpisodeTitle).IsEqualTo(real.DiscordShowEpisodeTitle);
+    }
+
+    [Test]
+    public async Task DiscordDefaults_AreOffWithArtworkAndEpisodeTitlesOn()
+    {
+        SettingsService settings = new(new PropertySet());
+
+        await Assert.That(settings.DiscordEnabled).IsFalse();
+        await Assert.That(settings.DiscordShowArtwork).IsTrue();
+        await Assert.That(settings.DiscordShowEpisodeTitle).IsTrue();
     }
 }

@@ -58,6 +58,9 @@ public sealed class SettingsService : ISettingsService
     private const string AppearanceCustomAccentKey = "Appearance/CustomAccent";
     private const string AppearanceTileSizeKey = "Appearance/TileSize";
     private const string AppearanceBackgroundGlowKey = "Appearance/BackgroundGlow";
+    private const string DiscordEnabledKey = "Discord/Enabled";
+    private const string DiscordShowArtworkKey = "Discord/ShowArtwork";
+    private const string DiscordShowEpisodeTitleKey = "Discord/ShowEpisodeTitle";
 
     public bool UseIndexer
     {
@@ -330,6 +333,24 @@ public sealed class SettingsService : ISettingsService
         set => SetValue(AppearanceBackgroundGlowKey, value);
     }
 
+    public bool DiscordEnabled
+    {
+        get => GetValue<bool>(DiscordEnabledKey);
+        set => SetValue(DiscordEnabledKey, value);
+    }
+
+    public bool DiscordShowArtwork
+    {
+        get => GetValue<bool>(DiscordShowArtworkKey);
+        set => SetValue(DiscordShowArtworkKey, value);
+    }
+
+    public bool DiscordShowEpisodeTitle
+    {
+        get => GetValue<bool>(DiscordShowEpisodeTitleKey);
+        set => SetValue(DiscordShowEpisodeTitleKey, value);
+    }
+
     public SettingsService() : this(ApplicationData.Current.LocalSettings.Values)
     {
     }
@@ -378,6 +399,9 @@ public sealed class SettingsService : ISettingsService
         SetDefault(AppearanceCustomAccentKey, string.Empty);
         SetDefault(AppearanceTileSizeKey, (int)TileSizeOption.Medium);
         SetDefault(AppearanceBackgroundGlowKey, true);
+        SetDefault(DiscordEnabledKey, false);         // opt-in, like online metadata
+        SetDefault(DiscordShowArtworkKey, true);
+        SetDefault(DiscordShowEpisodeTitleKey, true);
 
         // Device family specific overrides
         if (SystemInformation.IsXbox)

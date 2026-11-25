@@ -92,5 +92,9 @@ public static class ServiceHelpers
         // constructed at app startup. The factory constructs its single shared HttpClient lazily,
         // on first use, only after the coordinator has confirmed the user opted in.
         services.AddSingleton<IMetadataProviderFactory, MetadataProviderFactory>();
+
+        // Opt-in too. Constructing it subscribes to nothing; only turning it on starts the helper and follows playback.
+        // Its DiscordActivityLabels come from the app, which owns the strings.
+        services.AddSingleton<IDiscordPresenceService, DiscordPresenceService>();
     }
 }

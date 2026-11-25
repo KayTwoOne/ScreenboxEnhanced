@@ -56,4 +56,7 @@ public class TestSettingsService : ISettingsService
     public string CustomAccent { get; set; } = string.Empty;
     public TileSizeOption TileSize { get; set; } = TileSizeOption.Medium;
     public bool BackgroundGlow { get; set; } = true;
+    public bool DiscordEnabled { get; set; }
+    public bool DiscordShowArtwork { get; set; } = true;
+    public bool DiscordShowEpisodeTitle { get; set; } = true;
 }

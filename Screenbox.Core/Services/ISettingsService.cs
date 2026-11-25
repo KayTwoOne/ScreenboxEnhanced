@@ -205,4 +205,16 @@ public interface ISettingsService
 
     /// <summary>Gets or sets whether the accent glow is drawn behind each page. On by default.</summary>
     bool BackgroundGlow { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether Discord shows what is playing. Off by default, and while it is off the Discord helper is
+    /// never started and nothing listens to playback for it.
+    /// </summary>
+    bool DiscordEnabled { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows a poster that came from the web. On by default.</summary>
+    bool DiscordShowArtwork { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows the episode's own title. On by default.</summary>
+    bool DiscordShowEpisodeTitle { get; set; }
 }
