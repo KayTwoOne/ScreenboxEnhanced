@@ -25,7 +25,8 @@ using Windows.System;
 namespace Screenbox.Core.ViewModels;
 
 public sealed partial class SettingsPageViewModel : ObservableRecipient,
-    IRecipient<SettingsChangedMessage>
+    IRecipient<SettingsChangedMessage>,
+    IRecipient<DiscordStatusChangedMessage>
 {
     [ObservableProperty] public partial int PlayerAutoResize { get; set; }
     [ObservableProperty] public partial int PlayerRewindStep { get; set; }
@@ -93,6 +94,18 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     [ObservableProperty] public partial int MetadataScanProgress { get; set; }
 
+    /// <summary>Gets or sets whether Discord shows what is playing.</summary>
+    [ObservableProperty] public partial bool DiscordEnabled { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows a poster from the web.</summary>
+    [ObservableProperty] public partial bool DiscordShowArtwork { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows the episode's own title.</summary>
+    [ObservableProperty] public partial bool DiscordShowEpisodeTitle { get; set; }
+
+    /// <summary>Gets where the Discord activity stands.</summary>
+    [ObservableProperty] public partial DiscordStatus DiscordConnectionStatus { get; set; }
+
     public ObservableCollection<StorageFolder> MusicLocations { get; }
 
     public ObservableCollection<StorageFolder> VideoLocations { get; }
@@ -117,6 +130,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private readonly DispatcherQueueTimer _storageDeviceRefreshTimer;
     private readonly DeviceWatcher? _portableStorageDeviceWatcher;
     private readonly IPlaybackProgressTracker _playbackProgressTracker;
+    private readonly IDiscordPresenceService _discordPresenceService;
     private readonly ILogger<SettingsPageViewModel> _logger;
     private static InitialValues? _initialValues;
     private StorageLibrary? _videosLibrary;
@@ -142,6 +156,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         ILibraryCoordinator libraryCoordinator,
         IMetadataScrapeCoordinator metadataScrapeCoordinator,
         IPlaybackProgressTracker playbackProgressTracker,
+        IDiscordPresenceService discordPresenceService,
         ILogger<SettingsPageViewModel> logger)
     {
         _settingsService = settingsService;
@@ -151,6 +166,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         _libraryCoordinator = libraryCoordinator;
         _metadataScrapeCoordinator = metadataScrapeCoordinator;
         _playbackProgressTracker = playbackProgressTracker;
+        _discordPresenceService = discordPresenceService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _storageDeviceRefreshTimer = _dispatcherQueue.CreateTimer();
@@ -173,6 +189,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         }
 
         Messenger.Register<SettingsChangedMessage>(this);
+        Messenger.Register<DiscordStatusChangedMessage>(this);
 
         // Load values
         PlayerAutoResize = (int)_settingsService.PlayerAutoResize;
@@ -210,6 +227,10 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         MetadataUseJikan = _settingsService.MetadataUseJikan;
         MetadataUseTmdb = _settingsService.MetadataUseTmdb;
         TmdbApiKey = _settingsService.TmdbApiKey;
+        DiscordEnabled = _settingsService.DiscordEnabled;
+        DiscordShowArtwork = _settingsService.DiscordShowArtwork;
+        DiscordShowEpisodeTitle = _settingsService.DiscordShowEpisodeTitle;
+        DiscordConnectionStatus = _discordPresenceService.Status;
         int maxVolume = _settingsService.MaxVolume;
         VolumeBoost = maxVolume switch
         {
@@ -495,6 +516,34 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     {
         _settingsService.PersistPlaybackPosition = value;
         Messenger.Send(new SettingsChangedMessage(nameof(PersistPlaybackPosition), typeof(SettingsPageViewModel)));
+    }
+
+    // Each of these returns early while the constructor reads the setting in, which is not a change.
+    partial void OnDiscordEnabledChanged(bool value)
+    {
+        if (value == _settingsService.DiscordEnabled) return;
+        _settingsService.DiscordEnabled = value;
+        _discordPresenceService.SetEnabled(value);
+    }
+
+    partial void OnDiscordShowArtworkChanged(bool value)
+    {
+        if (value == _settingsService.DiscordShowArtwork) return;
+        _settingsService.DiscordShowArtwork = value;
+        _discordPresenceService.Refresh();
+    }
+
+    partial void OnDiscordShowEpisodeTitleChanged(bool value)
+    {
+        if (value == _settingsService.DiscordShowEpisodeTitle) return;
+        _settingsService.DiscordShowEpisodeTitle = value;
+        _discordPresenceService.Refresh();
+    }
+
+    /// <summary>Follows the Discord helper's status, which arrives on a background thread.</summary>
+    public void Receive(DiscordStatusChangedMessage message)
+    {
+        _dispatcherQueue.TryEnqueue(() => DiscordConnectionStatus = message.Value);
     }
 
     partial void OnMetadataEnabledChanged(bool value)

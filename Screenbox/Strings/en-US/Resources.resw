@@ -1410,4 +1410,57 @@
   <data name="ClearRecentConfirm" xml:space="preserve">
     <value>Clear list</value>
   </data>
+  <data name="SettingsCategoryDiscord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="SettingsDiscordOffByDefault" xml:space="preserve">
+    <value>off by default</value>
+  </data>
+  <data name="SettingsDiscordEnabledHeader" xml:space="preserve">
+    <value>Show what I'm watching on Discord</value>
+  </data>
+  <data name="SettingsDiscordEnabledDescription" xml:space="preserve">
+    <value>Your Discord friends see the show, episode, artwork and whether it is playing.</value>
+  </data>
+  <data name="SettingsDiscordShowArtworkHeader" xml:space="preserve">
+    <value>Show artwork</value>
+  </data>
+  <data name="SettingsDiscordShowArtworkDescription" xml:space="preserve">
+    <value>Only posters that came from AniList, Jikan, TMDB or an image link you pasted. Your own files are never uploaded. Otherwise the Screenbox icon shows.</value>
+  </data>
+  <data name="SettingsDiscordShowEpisodeTitleHeader" xml:space="preserve">
+    <value>Show the episode title</value>
+  </data>
+  <data name="SettingsDiscordShowEpisodeTitleDescription" xml:space="preserve">
+    <value>Hide it to share only the show and episode number.</value>
+  </data>
+  <data name="SettingsDiscordStatusConnected" xml:space="preserve">
+    <value>Connected to Discord on this PC</value>
+  </data>
+  <data name="SettingsDiscordStatusNotRunning" xml:space="preserve">
+    <value>Discord isn't running</value>
+  </data>
+  <data name="SettingsDiscordStatusHelperFailed" xml:space="preserve">
+    <value>Couldn't start the Discord helper</value>
+  </data>
+  <data name="DiscordActivityFilm" xml:space="preserve">
+    <value>Film</value>
+    <comment>Second line of the Discord activity while a film plays</comment>
+  </data>
+  <data name="DiscordActivityExtra" xml:space="preserve">
+    <value>Extra</value>
+    <comment>Second line of the Discord activity while an opening, ending, trailer or other extra plays</comment>
+  </data>
+  <data name="DiscordActivityPlaying" xml:space="preserve">
+    <value>Playing</value>
+    <comment>Text of the Discord activity's small play image</comment>
+  </data>
+  <data name="DiscordActivityPaused" xml:space="preserve">
+    <value>Paused</value>
+    <comment>Text of the Discord activity's small pause image</comment>
+  </data>
+  <data name="DiscordActivityPausedAt" xml:space="preserve">
+    <value>Paused at {0}</value>
+    <comment>#Format[String position]</comment>
+  </data>
 </root>

@@ -71,6 +71,20 @@ public sealed partial class SettingsPage : Page
 
     private bool IsOption(int value, int option) => value == option;
 
+    private Visibility DiscordStatusVisibility(bool isEnabled, DiscordStatus status) =>
+        isEnabled && status != DiscordStatus.None ? Visibility.Visible : Visibility.Collapsed;
+
+    private Visibility DiscordConnectedVisibility(DiscordStatus status) =>
+        status == DiscordStatus.Connected ? Visibility.Visible : Visibility.Collapsed;
+
+    private string DiscordStatusText(DiscordStatus status) => status switch
+    {
+        DiscordStatus.Connected => Strings.Resources.SettingsDiscordStatusConnected,
+        DiscordStatus.DiscordNotRunning => Strings.Resources.SettingsDiscordStatusNotRunning,
+        DiscordStatus.HelperFailed => Strings.Resources.SettingsDiscordStatusHelperFailed,
+        _ => string.Empty
+    };
+
     /// <summary>
     /// Shows the colours and figures for the accent in use and this page's theme: the swatches, the note when
     /// <see cref="AccentPalette"/> had to change the colour, and the two measured contrast ratios.
