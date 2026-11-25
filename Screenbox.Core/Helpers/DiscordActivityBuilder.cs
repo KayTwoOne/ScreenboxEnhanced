@@ -2,6 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -29,8 +30,10 @@ public sealed record DiscordActivityLabels(
 /// <param name="CustomTitle">The series folder's custom title, if it has one.</param>
 /// <param name="PosterUrl">The web address of the poster, when it came from the web.</param>
 /// <param name="IsMusic">True for music, which is described by its file name alone.</param>
+/// <param name="TitleTag">A song's title tag, used only when its file name is a dash name.</param>
 public sealed record DiscordMediaSource(
-    string FileName, IReadOnlyList<string> Folders, bool IsInLibrary, string? CustomTitle, string? PosterUrl, bool IsMusic = false);
+    string FileName, IReadOnlyList<string> Folders, bool IsInLibrary, string? CustomTitle, string? PosterUrl, bool IsMusic = false,
+    string? TitleTag = null);
 
 /// <summary>What is playing.</summary>
 /// <param name="IsPlaying">True while playing, false while paused.</param>
@@ -93,6 +96,18 @@ public static partial class DiscordActivityBuilder
     [GeneratedRegex(@"\(\s*\)|\[\s*\]", RegexOptions.CultureInvariant)]
     private static partial Regex EmptyBracketsRegex();
 
+    // Three or more words joined by dashes with no spaces: a download's address rather than a title. "Ada-Vale" is not one.
+    [GeneratedRegex(@"^[\p{L}\p{N}']+(?:-[\p{L}\p{N}']+){2,}$", RegexOptions.CultureInvariant)]
+    private static partial Regex DashSlugRegex();
+
+    // Effects added to a recording. Remix and acoustic are other recordings, so they are not here.
+    private const string Effects = @"slowed(?:\s*(?:\+|&|and)?\s*reverb(?:ed)?)?|reverb(?:ed)?|sped\s+up|speed\s+up|nightcore|bass\s*boosted|8d(?:\s+audio)?";
+
+    // An effect in brackets anywhere, or a run of them at the end after a space or a dash. "Speed Up" alone stays.
+    [GeneratedRegex(@"[(\[]\s*(?:" + Effects + @")\s*[)\]]|(?:\s*-\s*|\s+)(?:" + Effects + @")(?:\s+(?:" + Effects + @"))*\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TrackEffectRegex();
+
     // A track number: zero-padded ("03 "), dotted or dashed ("3. ", "3 - "), or disc-track ("1-07 "). "99 Luftballons" keeps its number.
     [GeneratedRegex(@"^\s*(?:\d{1,2}-\d{1,3}\s+|0\d{1,2}\s*(?:[.\-]\s*)?|\d{1,3}\s*(?:\.|\s-)\s*)", RegexOptions.CultureInvariant)]
     private static partial Regex TrackNumberRegex();
@@ -134,11 +149,12 @@ public static partial class DiscordActivityBuilder
     }
 
     /// <summary>Builds the Listening activity for a music file, named by its cleaned file name.</summary>
-    public static DiscordActivity BuildMusic(string fileName, DiscordPlayback playback, DiscordActivityLabels labels, DateTimeOffset now)
+    public static DiscordActivity BuildMusic(string fileName, DiscordPlayback playback, DiscordActivityLabels labels, DateTimeOffset now,
+        string? titleTag = null)
     {
         (long? start, long? end) = Timestamps(playback, now);
         return new DiscordActivity(
-            FitText(CleanTrackName(fileName)) ?? new string(Padding, 2),
+            FitText(CleanTrackName(fileName, titleTag)) ?? new string(Padding, 2),
             FitText(playback.IsPlaying ? labels.Music : labels.PausedAt(Humanizer.ToDuration(playback.Position))),
             start,
             end,
@@ -165,13 +181,32 @@ public static partial class DiscordActivityBuilder
 
     /// <summary>
     /// A music file's name without its track number, bracketed tags, release notes such as (Official Audio), years,
-    /// formats or bitrates. An artist written in the name stays. Falls back to the plain name if nothing is left.
+    /// formats, bitrates or effects such as (Slowed + Reverb). An artist written in the name stays. A dash name such as
+    /// <c>glass-weather-northfold</c> gives way to the title tag, or else becomes words. Falls back to the plain name if
+    /// nothing is left.
     /// </summary>
-    public static string CleanTrackName(string fileName)
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="titleTag">The song's title tag, used only for a dash name.</param>
+    public static string CleanTrackName(string fileName, string? titleTag = null)
     {
         string name = System.IO.Path.GetFileNameWithoutExtension(fileName).Replace('_', ' ');
+        if (DashSlugRegex().IsMatch(name))
+        {
+            // A tag that repeats the dash name says nothing new.
+            string tag = titleTag?.Trim() ?? string.Empty;
+            if (tag.Length > 0 && !string.Equals(tag, name, StringComparison.OrdinalIgnoreCase)) return CleanName(tag);
+
+            name = string.Join(' ', name.Split('-').Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+        }
+
+        return CleanName(name);
+    }
+
+    private static string CleanName(string name)
+    {
         string clean = TrackNumberRegex().Replace(name, string.Empty);
         clean = TrackTagRegex().Replace(clean, " ");
+        clean = TrackEffectRegex().Replace(clean, " ");
         clean = TrackFormatRegex().Replace(clean, " ");
         clean = EmptyBracketsRegex().Replace(clean, " ");
         clean = string.Join(' ', clean.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '-', '–');

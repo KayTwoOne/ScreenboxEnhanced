@@ -253,6 +253,46 @@ public sealed class DiscordActivityBuilderTests
     }
 
     [Test]
+    [Arguments("glass-weather-northfold.mp3", "Glass Weather", "Glass Weather")]
+    [Arguments("glass-weather-northfold.mp3", "Glass Weather (Slowed)", "Glass Weather")]
+    [Arguments("paper-kites-acoustic.mp3", null, "Paper Kites Acoustic")]
+    [Arguments("paper-kites-acoustic.mp3", "paper-kites-acoustic", "Paper Kites Acoustic")]
+    [Arguments("03-lantern-song-live.mp3", null, "Lantern Song Live")]
+    [Arguments("Ada-Vale.flac", "Something Else", "Ada-Vale")]
+    [Arguments("Northfold - Glass Weather (Official Audio).m4a", "Glass Weather", "Northfold - Glass Weather")]
+    public async Task CleanTrackName_UsesTheTitleTagOnlyForDashNames(string fileName, string? titleTag, string expected)
+    {
+        await Assert.That(DiscordActivityBuilder.CleanTrackName(fileName, titleTag)).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments("Harbour Lights (Slowed + Reverb).mp3", "Harbour Lights")]
+    [Arguments("Lantern Song (Slowed and Reverb).mp3", "Lantern Song")]
+    [Arguments("harbour-lights-slowed-reverb.mp3", "Harbour Lights")]
+    [Arguments("glass-weather-sped-up.mp3", "Glass Weather")]
+    [Arguments("Paper Kites - Nightcore.mp3", "Paper Kites")]
+    [Arguments("Paper Kites (sped up).mp3", "Paper Kites")]
+    [Arguments("Lantern Song [Bass Boosted].mp3", "Lantern Song")]
+    [Arguments("Lantern Song 8D Audio.mp3", "Lantern Song")]
+    [Arguments("Lantern Song (Remix).mp3", "Lantern Song (Remix)")]
+    [Arguments("Never Give Up.mp3", "Never Give Up")]
+    [Arguments("Speed Up the Night.mp3", "Speed Up the Night")]
+    [Arguments("Speed Up.mp3", "Speed Up")]
+    [Arguments("Reverb.mp3", "Reverb")]
+    public async Task CleanTrackName_DropsEffects_AndKeepsOtherVersions(string fileName, string expected)
+    {
+        await Assert.That(DiscordActivityBuilder.CleanTrackName(fileName)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Music_UsesTheTitleTag_ForADashName()
+    {
+        DiscordActivity activity = DiscordActivityBuilder.BuildMusic("glass-weather-northfold.mp3", Playing, Labels, Now, "Glass Weather");
+
+        await Assert.That(activity.Details).IsEqualTo("Glass Weather");
+    }
+
+    [Test]
     public async Task Music_IsListening_WithTheCleanNameAndTheIcon()
     {
         DiscordActivity activity = DiscordActivityBuilder.BuildMusic("03. Harbour Lights [320kbps].mp3", Playing, Labels, Now);
