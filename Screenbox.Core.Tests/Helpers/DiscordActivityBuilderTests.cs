@@ -61,12 +61,30 @@ public sealed class DiscordActivityBuilderTests
     }
 
     [Test]
-    public async Task FilmInItsOwnFolder_KeepsTheFileTitle_AsTheHomeHeroDoes()
+    public async Task FilmInItsOwnFolder_TakesTheFolderName()
     {
+        // A film alone in a folder of the library's own is named by that folder, which the owner chose.
         DiscordActivity activity = Build("[Grp]Kami no Kaze_-_(Dual Audio_10bit_BD1080p_x265).mkv", ["Wind of the Gods"]);
 
-        await Assert.That(activity.Details).IsEqualTo("Kami no Kaze");
+        await Assert.That(activity.Details).IsEqualTo("Wind of the Gods");
         await Assert.That(activity.State).IsEqualTo("Film");
+    }
+
+    [Test]
+    public async Task FilmsGroupedInAFolder_KeepTheirFileTitles()
+    {
+        DiscordActivity activity = Build("[Grp] Wall Story Movie 02 - Wings.mkv", ["Wall Story Movies", "Wall Story"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Wall Story Movie 02 - Wings");
+    }
+
+    [Test]
+    public async Task NumberedSpecial_IsAnEpisodeOfSeasonZero()
+    {
+        DiscordActivity activity = Build("Blade Hunter Full Name - S00E02 - Blade Hunter Movie Night Train.mkv", ["Specials", "Blade Hunter"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Blade Hunter - S00E02");
+        await Assert.That(activity.State).IsEqualTo("Blade Hunter Movie Night Train");
     }
 
     [Test]

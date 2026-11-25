@@ -174,7 +174,9 @@ public static partial class DiscordActivityBuilder
 
         // An extra is never numbered as an episode of its series: "Mini - S01E01" in Extras is not episode 1.
         // An OVA numbered in a folder of its own, such as Show OVA\Show OVA - 01, is an episode of that folder.
-        if (inExtrasFolder || (episode.IsSpecial && episode.Episode is null))
+        // A file numbered S00E02 is a numbered special of the series, wherever it sits, so it keeps its number.
+        bool isNumberedSpecial = episode.Season == 0 && episode.Episode is not null;
+        if (!isNumberedSpecial && (inExtrasFolder || (episode.IsSpecial && episode.Episode is null)))
         {
             string? series = source.IsInLibrary ? folderSeries : null;
             string label = series is null ? clean : WithoutSeriesName(clean, series);
@@ -184,9 +186,11 @@ public static partial class DiscordActivityBuilder
 
         if (episode.Episode is not { } number)
         {
-            // As on the Home hero: a film takes its folder's custom title, but never the folder's name, which is
-            // as likely to be "Downloads" or "Movies" as the film's own.
-            string film = (source.IsInLibrary ? NonEmpty(source.CustomTitle) : null) ?? clean;
+            // A custom title wins. A film alone in a folder directly inside a library folder takes that folder's name,
+            // which the owner chose: a file title is often romaji or a release name. Deeper folders, such as
+            // Show\Movies, hold several films, so those keep their file titles.
+            string? ownFolder = source.IsInLibrary && folders.Count == 1 && seriesIndex == 0 ? folderSeries : null;
+            string film = (source.IsInLibrary ? NonEmpty(source.CustomTitle) : null) ?? ownFolder ?? clean;
             return new Description(MediaKind.Film, film, film, null);
         }
 
