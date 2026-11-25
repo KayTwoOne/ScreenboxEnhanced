@@ -16,6 +16,7 @@ public static class ServiceHelpers
         services.AddTransient<PropertyViewModel>();
         services.AddTransient<ChapterViewModel>();
         services.AddTransient<CompositeTrackPickerViewModel>();
+        services.AddTransient<SkipOpeningViewModel>();
         services.AddTransient<SeekBarViewModel>();
         services.AddTransient<VideosPageViewModel>();
         services.AddTransient<NetworkPageViewModel>();
@@ -73,6 +74,7 @@ public static class ServiceHelpers
         // Services
         services.AddSingleton<IDatabaseService, DatabaseService>();
         services.AddSingleton<IFolderCategoryStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
+        services.AddSingleton<IShowTrackDefaultsStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<IFilesService, FilesService>();
         services.AddSingleton<IArtworkService, ArtworkService>();

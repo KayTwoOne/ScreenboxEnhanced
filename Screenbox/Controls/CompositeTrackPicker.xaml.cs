@@ -1,11 +1,19 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
 using Screenbox.Core.Helpers;
+using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
+using Windows.Foundation;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
 
 // The User Control item template is documented at https://go.microsoft.com/fwlink/?LinkId=234236
 
@@ -21,12 +29,12 @@ public sealed partial class CompositeTrackPicker : UserControl
     /// <see cref="CompositeTrackPickerViewModel.SubtitleTracks"/> and applies "Track N"
     /// fallback labels for unlabeled tracks. The subtitle ListView binds to this list.
     /// </summary>
-    public ObservableCollection<string> SubtitleDisplayList { get; } = new();
+    public ObservableCollection<TrackRow> SubtitleDisplayList { get; } = new();
 
     /// <summary>
     /// View-level audio track list with "Track N" fallback labels for unlabeled tracks.
     /// </summary>
-    public ObservableCollection<string> AudioDisplayList { get; } = new();
+    public ObservableCollection<TrackRow> AudioDisplayList { get; } = new();
 
     /// <summary>
     /// View-level video track list with "Track N" fallback labels for unlabeled tracks.
@@ -43,6 +51,32 @@ public sealed partial class CompositeTrackPicker : UserControl
         ViewModel.SubtitleTracks.CollectionChanged += (_, _) => RebuildSubtitleDisplayList();
         ViewModel.AudioTracks.CollectionChanged += (_, _) => RebuildAudioDisplayList();
         ViewModel.VideoTracks.CollectionChanged += (_, _) => RebuildVideoDisplayList();
+        ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
+
+        // A middle-click makes a track the show's default. ListView marks pointer presses handled, so this asks to see them anyway.
+        AudioTrackListView.AddHandler(PointerPressedEvent, new PointerEventHandler(TrackList_OnPointerPressed), true);
+        SubtitleTrackListView.AddHandler(PointerPressedEvent, new PointerEventHandler(TrackList_OnPointerPressed), true);
+    }
+
+    /// <summary>Why the show's default could not be used for this episode, or empty.</summary>
+    public static string GetWarningText(TrackPreference? missingAudio, TrackPreference? missingSubtitle, bool failed, string? showName)
+    {
+        string show = showName ?? string.Empty;
+        if (failed) return Strings.Resources.TrackDefaultsFailed(show);
+
+        List<string> lines = [];
+        if (missingSubtitle is not null) lines.Add(Strings.Resources.NoSubtitlesForDefault(Describe(missingSubtitle), show));
+        if (missingAudio is not null) lines.Add(Strings.Resources.NoAudioForDefault(Describe(missingAudio), show));
+        return string.Join(Environment.NewLine, lines);
+
+        static string Describe(TrackPreference preference) => preference.Language.Length > 0 ? preference.Language : preference.Label;
+    }
+
+    /// <summary>The Audio and captions button's name, with the reason for its "!" when it has one.</summary>
+    public static string GetButtonName(string name, TrackPreference? missingAudio, TrackPreference? missingSubtitle, bool failed, string? showName)
+    {
+        string warning = GetWarningText(missingAudio, missingSubtitle, failed, showName);
+        return warning.Length == 0 ? name : Strings.Resources.AudioAndCaptionWarning(warning);
     }
 
     /// <summary>Formats a track's display name, falling back to "Track N" when the label is empty.</summary>
@@ -54,23 +88,25 @@ public sealed partial class CompositeTrackPicker : UserControl
     private void RebuildSubtitleDisplayList()
     {
         // Index 0 = "Disable" in the display list (maps to VM SubtitleTrackIndex = -1)
-        var newList = new List<string>();
-        newList.Add(Screenbox.Strings.Resources.Disable);
+        var newList = new List<TrackRow>();
+        newList.Add(new TrackRow(Screenbox.Strings.Resources.Disable));
         for (int i = 0; i < ViewModel.SubtitleTracks.Count; i++)
         {
-            newList.Add(GetTrackDisplayName(ViewModel.SubtitleTracks[i], i + 1));
+            newList.Add(new TrackRow(GetTrackDisplayName(ViewModel.SubtitleTracks[i], i + 1)));
         }
 
         // Avoid clearing and repopulating the existing ObservableCollection to prevent unexpected SelectedIndex change.
         SubtitleDisplayList.SyncItems(newList);
+        UpdateDefaultNotes();
     }
 
     private void RebuildAudioDisplayList()
     {
-        var newList = ViewModel.AudioTracks.Select((label, index) => GetTrackDisplayName(label, index + 1)).ToList();
+        var newList = ViewModel.AudioTracks.Select((label, index) => new TrackRow(GetTrackDisplayName(label, index + 1))).ToList();
 
         // Avoid clearing and repopulating the existing ObservableCollection to prevent unexpected SelectedIndex change.
         AudioDisplayList.SyncItems(newList);
+        UpdateDefaultNotes();
     }
 
     private void RebuildVideoDisplayList()
@@ -79,5 +115,79 @@ public sealed partial class CompositeTrackPicker : UserControl
 
         // Avoid clearing and repopulating the existing ObservableCollection to prevent unexpected SelectedIndex change.
         VideoDisplayList.SyncItems(newList);
+    }
+
+    private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(CompositeTrackPickerViewModel.ShowName)
+            or nameof(CompositeTrackPickerViewModel.AudioDefaultIndex)
+            or nameof(CompositeTrackPickerViewModel.SubtitleDefaultIndex))
+        {
+            UpdateDefaultNotes();
+        }
+    }
+
+    /// <summary>Puts "Default for" the show under the rows its defaults chose, and takes it off the others.</summary>
+    private void UpdateDefaultNotes()
+    {
+        string? note = ViewModel.ShowName is { } show ? Strings.Resources.DefaultForShow(show) : null;
+        for (int i = 0; i < AudioDisplayList.Count; i++)
+        {
+            AudioDisplayList[i].Note = i == ViewModel.AudioDefaultIndex ? note : null;
+        }
+
+        for (int i = 0; i < SubtitleDisplayList.Count; i++)
+        {
+            SubtitleDisplayList[i].Note = i == ViewModel.SubtitleDefaultIndex ? note : null;
+        }
+    }
+
+    private async void TrackList_OnPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(null).Properties.IsMiddleButtonPressed || ViewModel.ShowName is null) return;
+        if (sender is not ListView list || FindContainer(e.OriginalSource) is not { } container) return;
+
+        int index = list.IndexFromContainer(container);
+        if (index < 0) return;
+        e.Handled = true;
+        await ToggleDefaultAsync(list, index, container);
+    }
+
+    /// <summary>Right-click, Shift+F10 and the menu key: the same choice as a middle-click, for any mouse or none.</summary>
+    private void TrackList_OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (ViewModel.ShowName is not { } show || sender is not ListView list) return;
+        if (FindContainer(args.OriginalSource) is not { } container) return;
+
+        int index = list.IndexFromContainer(container);
+        if (index < 0) return;
+
+        bool isDefault = index == (list == AudioTrackListView ? ViewModel.AudioDefaultIndex : ViewModel.SubtitleDefaultIndex);
+        var item = new MenuFlyoutItem
+        {
+            Text = isDefault ? Strings.Resources.StopUsingForShow(show) : Strings.Resources.UseForEveryEpisode(show),
+            Icon = new FontIcon { Glyph = isDefault ? "" : "" }
+        };
+        item.Click += async (_, _) => await ToggleDefaultAsync(list, index, container);
+
+        var flyout = new MenuFlyout();
+        flyout.Items.Add(item);
+        if (args.TryGetPosition(container, out Point point)) flyout.ShowAt(container, point);
+        else flyout.ShowAt(container);
+        args.Handled = true;
+    }
+
+    private Task ToggleDefaultAsync(ListView list, int index, ListViewItem container) =>
+        ViewModel.ToggleShowDefaultAsync(list == AudioTrackListView ? TrackKind.Audio : TrackKind.Subtitle, index,
+            (container.Content as TrackRow)?.Label ?? string.Empty);
+
+    private static ListViewItem? FindContainer(object? source)
+    {
+        for (DependencyObject? element = source as DependencyObject; element is not null; element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is ListViewItem container) return container;
+        }
+
+        return null;
     }
 }

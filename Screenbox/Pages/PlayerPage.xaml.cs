@@ -17,6 +17,7 @@ using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Automation.Peers;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
@@ -34,6 +35,8 @@ public sealed partial class PlayerPage : Page
 {
     internal PlayerPageViewModel ViewModel => (PlayerPageViewModel)DataContext;
 
+    internal SkipOpeningViewModel SkipOpeningViewModel { get; } = Ioc.Default.GetRequiredService<SkipOpeningViewModel>();
+
     private static readonly bool _isArabicLanguage = CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "ar";
 
     private readonly DispatcherQueueTimer _delayFlyoutOpenTimer;
@@ -44,6 +47,7 @@ public sealed partial class PlayerPage : Page
     {
         this.InitializeComponent();
         DataContext = Ioc.Default.GetRequiredService<PlayerPageViewModel>();
+        SkipOpeningViewModel.PropertyChanged += SkipOpeningViewModel_OnPropertyChanged;
         _delayFlyoutOpenTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
 
         RegisterSeekBarPointerHandlers();
@@ -191,6 +195,7 @@ public sealed partial class PlayerPage : Page
                     PlayerControls.FocusFirstButton();
                 }
 
+                MoveSkipOpening(new UISettings().AnimationsEnabled);
                 break;
             case nameof(PlayerPageViewModel.ViewMode):
                 switch (ViewModel.ViewMode)
@@ -434,6 +439,62 @@ public sealed partial class PlayerPage : Page
         // Must be queued in Dispatcher or risk losing focus right after
         await Dispatcher.RunAsync(CoreDispatcherPriority.Low,
             () => PlayerControls.FocusFirstButton(FocusState.Programmatic));
+    }
+
+    private void SkipOpeningViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SkipOpeningViewModel.IsVisible)) return;
+
+        // Fading in stops it flashing up; fading out says it is going rather than vanishing. Both are instant with
+        // animations off in Windows.
+        bool animate = new UISettings().AnimationsEnabled;
+        if (SkipOpeningViewModel.IsVisible)
+        {
+            SkipOpeningRing.Visibility = Visibility.Visible;
+            MoveSkipOpening(false);
+            Animate(SkipOpeningRing, "Opacity", 1, animate ? 150 : 0, true);
+            if ((FrameworkElementAutomationPeer.FromElement(SkipOpeningButton) ?? FrameworkElementAutomationPeer.CreatePeerForElement(SkipOpeningButton)) is { } peer)
+            {
+                peer.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent,
+                    Strings.Resources.SkipOpening, nameof(SkipOpeningButton));
+            }
+        }
+        else
+        {
+            if (FocusManager.GetFocusedElement(XamlRoot) == SkipOpeningButton) PlayerControls.FocusFirstButton();
+            Animate(SkipOpeningRing, "Opacity", 0, animate ? 300 : 0, false, () =>
+            {
+                if (!SkipOpeningViewModel.IsVisible) SkipOpeningRing.Visibility = Visibility.Collapsed;
+            });
+        }
+    }
+
+    /// <summary>
+    /// Keeps Skip opening above the controls while they show, and drops it to 24 px from the corner when they hide,
+    /// in the 150 ms the controls take to fade, so it never floats where they were.
+    /// </summary>
+    private void MoveSkipOpening(bool animate)
+    {
+        bool hidden = ViewModel.ControlsHidden;
+        int duration = animate ? 150 : 0;
+        Animate(SkipOpeningTranslate, "X", hidden ? 8 : 0, duration, !hidden);
+        Animate(SkipOpeningTranslate, "Y", hidden ? PlayerControls.ActualHeight + 30 - 24 : 0, duration, !hidden);
+    }
+
+    private static void Animate(DependencyObject target, string property, double to, int milliseconds, bool easeOut, Action? completed = null)
+    {
+        var animation = new DoubleAnimation
+        {
+            To = to,
+            Duration = TimeSpan.FromMilliseconds(milliseconds),
+            EasingFunction = new QuadraticEase { EasingMode = easeOut ? EasingMode.EaseOut : EasingMode.EaseIn }
+        };
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, property);
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(animation);
+        if (completed is not null) storyboard.Completed += (_, _) => completed();
+        storyboard.Begin();
     }
 
     private void ControlsVisibilityStates_OnCurrentStateChanged(object sender, VisualStateChangedEventArgs e)

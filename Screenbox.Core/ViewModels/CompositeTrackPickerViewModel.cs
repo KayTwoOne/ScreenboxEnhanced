@@ -12,10 +12,13 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Events;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
+using Screenbox.Core.Models;
 using Screenbox.Core.Playback;
 using Screenbox.Core.Services;
+using Windows.Media.Playback;
 using Windows.Storage;
 using Windows.Storage.Search;
 
@@ -58,22 +61,63 @@ public sealed partial class CompositeTrackPickerViewModel : ObservableRecipient,
     /// </summary>
     [ObservableProperty] public partial int VideoTrackIndex { get; set; }
 
+    /// <summary>The show playing now, or null when the file has no show folder.</summary>
+    [ObservableProperty] public partial string? ShowName { get; set; }
+
+    /// <summary>The audio track the show's default chose, as the menu counts it, or <c>-1</c>.</summary>
+    [ObservableProperty] public partial int AudioDefaultIndex { get; set; }
+
+    /// <summary>The subtitle row the show's default chose, as the menu counts it with Disable at <c>0</c>, or <c>-1</c>.</summary>
+    [ObservableProperty] public partial int SubtitleDefaultIndex { get; set; }
+
+    /// <summary>The show's audio default when this episode has nothing close to it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTrackWarning))]
+    public partial TrackPreference? MissingAudio { get; set; }
+
+    /// <summary>The show's subtitle default when this episode has nothing close to it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTrackWarning))]
+    public partial TrackPreference? MissingSubtitle { get; set; }
+
+    /// <summary>True when the show's defaults could not be read or saved.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTrackWarning))]
+    public partial bool DefaultsFailed { get; set; }
+
+    /// <summary>True when a show default could not be used for this episode, which the "!" on the button shows.</summary>
+    public bool HasTrackWarning => MissingAudio is not null || MissingSubtitle is not null || DefaultsFailed;
+
+    // The folders searched above a file for its show, as on Discord.
+    private const int MaxFolderDepth = 32;
+
     private readonly IFilesService _filesService;
     private readonly ISettingsService _settingsService;
     private readonly PlayerContext _playerContext;
     private readonly ILogger<CompositeTrackPickerViewModel> _logger;
+    private readonly IShowTrackDefaultsStore _trackDefaultsStore;
+    private readonly LibraryContext _libraryContext;
+    private const int NoTrack = int.MinValue;
+    private ShowLocation? _show;
+    private IReadOnlyList<ShowTrackDefaultsDto> _defaults = [];
+    private int _defaultsGeneration;
+    private int _wantedAudioTrackId = NoTrack;
     private bool _flyoutOpened;
     private bool _isRebuildingTrackLists;
     private CancellationTokenSource? _cts;
 
     public CompositeTrackPickerViewModel(PlayerContext playerContext, IFilesService filesService,
-        ISettingsService settingsService,
+        ISettingsService settingsService, IShowTrackDefaultsStore trackDefaultsStore, LibraryContext libraryContext,
         ILogger<CompositeTrackPickerViewModel> logger)
     {
         _filesService = filesService;
         _settingsService = settingsService;
+        _trackDefaultsStore = trackDefaultsStore;
+        _libraryContext = libraryContext;
         _playerContext = playerContext;
         _logger = logger;
+        AudioDefaultIndex = -1;
+        SubtitleDefaultIndex = -1;
         SubtitleTracks = new ObservableCollection<string>();
         AudioTracks = new ObservableCollection<string>();
         VideoTracks = new ObservableCollection<string>();
@@ -88,6 +132,7 @@ public sealed partial class CompositeTrackPickerViewModel : ObservableRecipient,
     public async void Receive(QueueCurrentItemChangedMessage message)
     {
         _cts?.Cancel();
+        ResetShowDefaults();
         if (MediaPlayer is not VlcMediaPlayer player) return;
         if (message.Value is not { Source: StorageFile file, MediaType: MediaPlaybackType.Video } media)
             return;
@@ -125,7 +170,205 @@ public sealed partial class CompositeTrackPickerViewModel : ObservableRecipient,
             }
         }
 
-        TrySetSubtitleFromLanguage(playbackSubtitleTrackList, _settingsService.PersistentSubtitleLanguage);
+        if (media.Item.Value is { } item)
+        {
+            await ApplyTrackDefaultsAsync(player, item, file);
+        }
+    }
+
+    /// <summary>
+    /// Starts the episode with its show's default tracks, or the closest ones another release has, then the languages
+    /// last picked. A default with nothing close in this episode is reported for the "!" on the button.
+    /// </summary>
+    private async Task ApplyTrackDefaultsAsync(VlcMediaPlayer player, PlaybackItem item, StorageFile file)
+    {
+        int generation = _defaultsGeneration;
+        HashSet<string> roots = new(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            StorageLibrary library = _libraryContext.VideosStorageLibrary ?? await StorageLibrary.GetLibraryAsync(KnownLibraryId.Videos);
+            roots.UnionWith(library.Folders.Select(folder => folder.Path));
+        }
+        catch (Exception e)
+        {
+            // Without the library the show is still found by walking up from the file.
+            _logger.LogInformation(e, "Could not read the video library's folders.");
+        }
+
+        ShowLocation? show = ShowFolders.Locate(file.Path, roots, MaxFolderDepth);
+        IReadOnlyList<ShowTrackDefaultsDto> defaults = [];
+        bool failed = false;
+        if (show is not null)
+        {
+            try
+            {
+                defaults = await _trackDefaultsStore.ListShowTrackDefaultsAsync();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Could not read the audio and subtitle defaults for '{Show}'.", show.ShowPath);
+                failed = true;
+            }
+        }
+
+        // The next episode has started meanwhile.
+        if (generation != _defaultsGeneration) return;
+
+        _show = show;
+        _defaults = defaults;
+        ShowName = show?.ShowName;
+        DefaultsFailed = failed;
+        RefreshShowDefaults(item);
+
+        int audioIndex = AudioDefaultIndex >= 0 ? AudioDefaultIndex : FindLanguage(item.AudioTracks, _settingsService.PersistentAudioLanguage);
+        if (audioIndex >= 0 && audioIndex < item.AudioTracks.Count)
+        {
+            item.AudioTracks.SelectedIndex = audioIndex;
+            _wantedAudioTrackId = item.AudioTracks[audioIndex].VlcTrackId;
+
+            // VLC can still choose the file's own track when it starts, so the choice is made again once it plays.
+            player.PlaybackStateChanged -= OnPlaybackStateChanged;
+            player.PlaybackStateChanged += OnPlaybackStateChanged;
+        }
+
+        if (SubtitleDefaultIndex >= 0)
+        {
+            item.SubtitleTracks.SelectedIndex = SubtitleDefaultIndex - 1;
+        }
+        else
+        {
+            TrySetSubtitleFromLanguage(item.SubtitleTracks, _settingsService.PersistentSubtitleLanguage);
+        }
+    }
+
+    private void OnPlaybackStateChanged(IMediaPlayer sender, ValueChangedEventArgs<MediaPlaybackState> args)
+    {
+        if (args.NewValue != MediaPlaybackState.Playing || sender is not VlcMediaPlayer player) return;
+        sender.PlaybackStateChanged -= OnPlaybackStateChanged;
+        int id = _wantedAudioTrackId;
+        if (id == NoTrack) return;
+
+        // LibVLC must not be called from inside one of its own events.
+        _ = Task.Run(() =>
+        {
+            int playing = player.VlcPlayer.AudioTrack;
+            if (playing != id) player.VlcPlayer.SetAudioTrack(id);
+            _logger.LogInformation("Audio track {Chosen} chosen; VLC started on {Playing} and is now on {Now}.", id, playing, player.VlcPlayer.AudioTrack);
+        });
+    }
+
+    /// <summary>Works out which rows the show's defaults point at in this episode, without changing the selection.</summary>
+    private void RefreshShowDefaults(PlaybackItem item)
+    {
+        AudioDefaultIndex = -1;
+        SubtitleDefaultIndex = -1;
+        MissingAudio = null;
+        MissingSubtitle = null;
+        if (_show is null) return;
+
+        if (TrackDefaults.Find(_show, _defaults, TrackKind.Audio)?.Preference is { } audio)
+        {
+            (int index, TrackMatchQuality quality) = TrackDefaults.Match(Describe(item.AudioTracks), audio);
+            if (quality == TrackMatchQuality.None) MissingAudio = audio;
+            else AudioDefaultIndex = index;
+        }
+
+        if (TrackDefaults.Find(_show, _defaults, TrackKind.Subtitle)?.Preference is { } subtitle)
+        {
+            (int index, TrackMatchQuality quality) = TrackDefaults.Match(Describe(item.SubtitleTracks), subtitle);
+            if (quality == TrackMatchQuality.None) MissingSubtitle = subtitle;
+            else SubtitleDefaultIndex = index + 1;
+        }
+    }
+
+    private void ResetShowDefaults()
+    {
+        _defaultsGeneration++;
+        _show = null;
+        _defaults = [];
+        _wantedAudioTrackId = NoTrack;
+        ShowName = null;
+        DefaultsFailed = false;
+        AudioDefaultIndex = -1;
+        SubtitleDefaultIndex = -1;
+        MissingAudio = null;
+        MissingSubtitle = null;
+    }
+
+    /// <summary>
+    /// Makes a track this show's default and plays it, or, when it already is the default, stops using it. The index is
+    /// the menu's: for subtitles, <c>0</c> is Disable.
+    /// </summary>
+    /// <param name="kind">Audio or subtitles.</param>
+    /// <param name="menuIndex">The row.</param>
+    /// <param name="displayLabel">The row's name as the menu shows it, for the notification.</param>
+    public async Task ToggleShowDefaultAsync(TrackKind kind, int menuIndex, string displayLabel)
+    {
+        if (_show is not { } show || MediaPlayer?.PlaybackItem is not { } item) return;
+
+        bool isDefault = menuIndex >= 0 && menuIndex == (kind == TrackKind.Audio ? AudioDefaultIndex : SubtitleDefaultIndex);
+        ShowTrackDefaultsDto updated;
+        if (isDefault && TrackDefaults.Find(show, _defaults, kind) is { } current)
+        {
+            updated = kind == TrackKind.Audio ? current.Row with { Audio = null } : current.Row with { Subtitle = null };
+        }
+        else
+        {
+            if (PreferenceAt(item, kind, menuIndex) is not { } preference) return;
+            ShowTrackDefaultsDto row = _defaults.FirstOrDefault(r => string.Equals(r.ShowPath, show.ShowPath, StringComparison.OrdinalIgnoreCase))
+                                       ?? new ShowTrackDefaultsDto(show.ShowPath, show.ShowName, null, null);
+            updated = kind == TrackKind.Audio ? row with { Audio = preference } : row with { Subtitle = preference };
+            if (kind == TrackKind.Audio) AudioTrackIndex = menuIndex;
+            else SubtitleTrackIndex = menuIndex;
+        }
+
+        int generation = _defaultsGeneration;
+        try
+        {
+            await _trackDefaultsStore.SaveShowTrackDefaultsAsync(updated);
+            List<ShowTrackDefaultsDto> defaults = await _trackDefaultsStore.ListShowTrackDefaultsAsync();
+            if (generation != _defaultsGeneration) return;
+            _defaults = defaults;
+            DefaultsFailed = false;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Could not save the {Kind} default for '{Show}'.", kind, show.ShowPath);
+            if (generation == _defaultsGeneration) DefaultsFailed = true;
+            return;
+        }
+
+        RefreshShowDefaults(item);
+        Messenger.Send(new ShowDefaultChangedNotificationMessage(displayLabel, show.ShowName, isDefault));
+    }
+
+    private static TrackPreference? PreferenceAt(PlaybackItem item, TrackKind kind, int menuIndex)
+    {
+        if (kind == TrackKind.Subtitle && menuIndex == 0) return new TrackPreference(string.Empty, string.Empty, string.Empty, IsOff: true);
+
+        int index = kind == TrackKind.Audio ? menuIndex : menuIndex - 1;
+        IReadOnlyList<TrackInfo> tracks = kind == TrackKind.Audio ? Describe(item.AudioTracks) : Describe(item.SubtitleTracks);
+        if (index < 0 || index >= tracks.Count) return null;
+        TrackInfo track = tracks[index];
+        return new TrackPreference(track.Label, track.Language, track.LanguageTag);
+    }
+
+    // A track with no name is known by its place, so two unnamed tracks stay apart.
+    private static List<TrackInfo> Describe<T>(IEnumerable<T> tracks) where T : MediaTrack =>
+        tracks.Select((track, i) => new TrackInfo(string.IsNullOrEmpty(track.Label) ? $"#{i + 1}" : track.Label, track.Language, track.LanguageTag)).ToList();
+
+    /// <summary>The first track in a remembered language, written as "tag,name", or <c>-1</c>.</summary>
+    private static int FindLanguage<T>(IReadOnlyList<T> tracks, string remembered) where T : MediaTrack
+    {
+        foreach (string language in remembered.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            for (int i = 0; i < tracks.Count; i++)
+            {
+                if (language == tracks[i].LanguageTag || language.Equals(tracks[i].Language, StringComparison.CurrentCultureIgnoreCase)) return i;
+            }
+        }
+
+        return -1;
     }
 
     private static void TrySetSubtitleFromLanguage(PlaybackSubtitleTrackList subtitleTrackList, string persistentLanguage)
@@ -256,8 +499,14 @@ public sealed partial class CompositeTrackPickerViewModel : ObservableRecipient,
 
     partial void OnAudioTrackIndexChanged(int value)
     {
-        if (ItemAudioTrackList != null && !_isRebuildingTrackLists && value >= 0 && value < ItemAudioTrackList.Count)
-            ItemAudioTrackList.SelectedIndex = value;
+        if (ItemAudioTrackList == null || _isRebuildingTrackLists || value < 0 || value >= ItemAudioTrackList.Count) return;
+        ItemAudioTrackList.SelectedIndex = value;
+        _wantedAudioTrackId = ItemAudioTrackList[value].VlcTrackId;
+
+        // A track picked in the menu is remembered for every video, as subtitles are.
+        if (!_flyoutOpened) return;
+        AudioTrack track = ItemAudioTrackList[value];
+        _settingsService.PersistentAudioLanguage = $"{track.LanguageTag},{track.Language}";
     }
 
     partial void OnVideoTrackIndexChanged(int value)

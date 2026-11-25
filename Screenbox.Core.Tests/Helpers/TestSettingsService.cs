@@ -15,6 +15,7 @@ public class TestSettingsService : ISettingsService
     public int PlayerControlsHideDelay { get; set; } = 3;
     public int PersistentVolume { get; set; } = 100;
     public string PersistentSubtitleLanguage { get; set; } = string.Empty;
+    public string PersistentAudioLanguage { get; set; } = string.Empty;
     public bool ShowRecent { get; set; } = true;
     public ThemeOption Theme { get; set; } = ThemeOption.Auto;
     public bool EnqueueAllFilesInFolder { get; set; }

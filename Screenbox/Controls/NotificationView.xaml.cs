@@ -45,7 +45,7 @@ public sealed partial class NotificationView : UserControl
         };
     }
 
-    private string? GetDisplayTitle(NotificationKind kind, string? title, int count)
+    private string? GetDisplayTitle(NotificationKind kind, string? title, string? message, int count)
     {
         return kind switch
         {
@@ -66,6 +66,8 @@ public sealed partial class NotificationView : UserControl
             NotificationKind.PlaylistRenamed => Strings.Resources.PlaylistRenamedNotificationTitle(title ?? string.Empty),
             NotificationKind.PlaylistItemsAdded => Strings.Resources.PlaylistItemsAddedNotificationTitle(count, title ?? string.Empty),
             NotificationKind.ResumePosition => Strings.Resources.ResumePositionNotificationTitle,
+            NotificationKind.ShowDefaultSet => Strings.Resources.ShowDefaultSetNotification(message ?? string.Empty, title ?? string.Empty),
+            NotificationKind.ShowDefaultCleared => Strings.Resources.ShowDefaultClearedNotification(message ?? string.Empty, title ?? string.Empty),
             _ => null,
         };
     }

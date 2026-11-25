@@ -1542,4 +1542,47 @@
     <value>{0}, {1}, collapsed</value>
     <comment>#Format[String category, String count]</comment>
   </data>
+  <data name="ShowDefaultSetNotification" xml:space="preserve">
+    <value>{0} is now the default for {1}.</value>
+    <comment>#Format[String track, String show]</comment>
+  </data>
+  <data name="ShowDefaultClearedNotification" xml:space="preserve">
+    <value>{0} is no longer the default for {1}.</value>
+    <comment>#Format[String track, String show]</comment>
+  </data>
+  <data name="DefaultForShow" xml:space="preserve">
+    <value>Default for {0}</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="UseForEveryEpisode" xml:space="preserve">
+    <value>Use for every episode of {0}</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="StopUsingForShow" xml:space="preserve">
+    <value>Stop using for {0}</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="NoSubtitlesForDefault" xml:space="preserve">
+    <value>This episode has no {0} subtitles, so the default for {1} could not be used.</value>
+    <comment>#Format[String language, String show]</comment>
+  </data>
+  <data name="NoAudioForDefault" xml:space="preserve">
+    <value>This episode has no {0} audio, so the default for {1} could not be used.</value>
+    <comment>#Format[String language, String show]</comment>
+  </data>
+  <data name="TrackDefaultsFailed" xml:space="preserve">
+    <value>The audio and subtitle defaults for {0} could not be read or saved.</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="AudioAndCaptionWarning" xml:space="preserve">
+    <value>Audio and captions. {0}</value>
+    <comment>#Format[String warning]</comment>
+  </data>
+  <data name="SkipOpening" xml:space="preserve">
+    <value>Skip opening</value>
+  </data>
+  <data name="MoveToCategoryCaption" xml:space="preserve">
+    <value>Move to {0}</value>
+    <comment>#Format[String category]</comment>
+  </data>
 </root>

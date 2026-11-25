@@ -468,6 +468,47 @@
             VerticalAlignment="Bottom"
             Canvas.ZIndex="4" />
 
+        <!--  Skip opening: bottom right above the controls, during the first half of a chapter named as an opening.
+              Shown and moved from code, which fades it and drops it to the corner when the controls hide.  -->
+        <Grid
+            x:Name="SkipOpeningHost"
+            Grid.Row="1"
+            Grid.Column="0"
+            Margin="0,0,32,30"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Canvas.ZIndex="5">
+            <Border
+                x:Name="SkipOpeningRing"
+                Padding="1"
+                CornerRadius="5"
+                Opacity="0"
+                Visibility="Collapsed">
+                <!--  A dark ring keeps the button's edge on a white frame.  -->
+                <Border.Background>
+                    <SolidColorBrush Opacity="0.6" Color="{Binding Color, Source={ThemeResource EmberInkBrush}}" />
+                </Border.Background>
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="SkipOpeningTranslate" />
+                </Border.RenderTransform>
+                <Button
+                    x:Name="SkipOpeningButton"
+                    MinHeight="44"
+                    Padding="14,0,18,0"
+                    AutomationProperties.Name="{x:Bind strings:Resources.SkipOpening}"
+                    Command="{x:Bind SkipOpeningViewModel.SkipCommand}"
+                    Style="{StaticResource AccentButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon
+                            FontSize="16"
+                            Glyph="&#xE893;"
+                            MirroredWhenRightToLeft="True" />
+                        <TextBlock FontWeight="ExtraBold" Text="{x:Bind strings:Resources.SkipOpening}" />
+                    </StackPanel>
+                </Button>
+            </Border>
+        </Grid>
+
         <!--  The scrim reaches 160 px above the controls, which keeps its 72% point above them. Only the controls' own row takes taps.  -->
         <Border
             x:Name="PlayerControlsBackground"
@@ -864,6 +905,7 @@
                         <Setter Target="StatusBadgeBorder.Margin" Value="12,0" />
                         <Setter Target="StatusBadgeBorderIcon.FontSize" Value="{StaticResource SubtitleTextBlockFontSize}" />
                         <Setter Target="NotificationView.Margin" Value="4" />
+                        <Setter Target="SkipOpeningHost.Visibility" Value="Collapsed" />
                         <Setter Target="PlayerControls.Padding" Value="0,4,0,0" />
                         <!--  Shorter fades for the small window, still clear of the title and the controls  -->
                         <Setter Target="PlayerTitleBarScrim.Margin" Value="0,0,0,-24" />
@@ -909,6 +951,7 @@
                         <Setter Target="StatusBadgeBorder.Margin" Value="0" />
                         <Setter Target="StatusBadgeBorderIcon.FontSize" Value="{StaticResource SubtitleTextBlockFontSize}" />
                         <Setter Target="NotificationView.Visibility" Value="Collapsed" />
+                        <Setter Target="SkipOpeningHost.Visibility" Value="Collapsed" />
                         <Setter Target="PlayerControlsBackground.Visibility" Value="Collapsed" />
                         <Setter Target="PlayerControls.(Grid.Column)" Value="1" />
                         <Setter Target="PlayerControls.Margin" Value="6,0,0,0" />
@@ -940,6 +983,7 @@
                         <Setter Target="StatusMessage.Visibility" Value="Collapsed" />
                         <Setter Target="StatusBadgeBorder.Visibility" Value="Collapsed" />
                         <Setter Target="NotificationView.Visibility" Value="Collapsed" />
+                        <Setter Target="SkipOpeningHost.Visibility" Value="Collapsed" />
                         <Setter Target="PlayerControlsBackground.Visibility" Value="Collapsed" />
                         <Setter Target="PlayerControls.(Grid.Column)" Value="1" />
                         <Setter Target="PlayerControls.IsEnabled" Value="False" />

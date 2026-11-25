@@ -28,7 +28,8 @@ public sealed partial class NotificationViewModel : ObservableRecipient,
     IRecipient<PlaylistCreatedNotificationMessage>,
     IRecipient<PlaylistDeletedNotificationMessage>,
     IRecipient<PlaylistRenamedNotificationMessage>,
-    IRecipient<PlaylistItemsAddedNotificationMessage>
+    IRecipient<PlaylistItemsAddedNotificationMessage>,
+    IRecipient<ShowDefaultChangedNotificationMessage>
 {
     private const double NotificationDurationShort = 5.0;
     private const double NotificationDurationMedium = 8.0;
@@ -74,6 +75,7 @@ public sealed partial class NotificationViewModel : ObservableRecipient,
         Messenger.Register<MediaLoadFailedNotificationMessage>(this);
         Messenger.Register<CloseNotificationMessage>(this);
         Messenger.Register<SubtitleAddedNotificationMessage>(this);
+        Messenger.Register<ShowDefaultChangedNotificationMessage>(this);
         Messenger.Register<ErrorMessage>(this);
         Messenger.Register<FailedToSaveFrameNotificationMessage>(this);
         Messenger.Register<FailedToLoadSubtitleNotificationMessage>(this);
@@ -290,6 +292,15 @@ public sealed partial class NotificationViewModel : ObservableRecipient,
     public void Receive(PlaylistItemsAddedNotificationMessage message)
     {
         ShowSuccessNotification(NotificationKind.PlaylistItemsAdded, title: message.PlaylistName, count: message.ItemCount);
+    }
+
+    /// <summary>
+    /// Confirms a show default set or taken off with a middle-click or the track menu, which give no other sign.
+    /// </summary>
+    public void Receive(ShowDefaultChangedNotificationMessage message)
+    {
+        ShowSuccessNotification(message.Cleared ? NotificationKind.ShowDefaultCleared : NotificationKind.ShowDefaultSet,
+            title: message.ShowName, message: message.TrackLabel);
     }
 
     private void ShowSuccessNotification(NotificationKind kind, string? title = null, string? message = null, int count = 0)

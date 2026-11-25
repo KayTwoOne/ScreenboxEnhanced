@@ -72,6 +72,7 @@ public sealed partial class DatabaseService
         EnsureDurableTable(connection, WatchStateTableName, WatchStateColumns);
         EnsureDurableTable(connection, FolderCategoriesTableName, FolderCategoriesColumns);
         EnsureDurableTable(connection, FolderCategoryMembersTableName, FolderCategoryMembersColumns);
+        EnsureDurableTable(connection, ShowTrackDefaultsTableName, ShowTrackDefaultsColumns);
         migrationComplete = await TryImportLegacyPlaylistsAsync(connection);
         transaction.Commit();
         ExecuteNonQuery(connection, "PRAGMA foreign_keys=ON;");
@@ -111,6 +112,7 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, CreateWatchStateSql);
         ExecuteNonQuery(connection, BuildCreateTableSql(FolderCategoriesTableName, FolderCategoriesColumns));
         ExecuteNonQuery(connection, BuildCreateTableSql(FolderCategoryMembersTableName, FolderCategoryMembersColumns));
+        ExecuteNonQuery(connection, BuildCreateTableSql(ShowTrackDefaultsTableName, ShowTrackDefaultsColumns));
         transaction.Commit();
         ExecuteNonQuery(connection, "PRAGMA foreign_keys=ON;");
     }
@@ -575,5 +577,25 @@ public sealed partial class DatabaseService
     [
         ("folder_path", "TEXT PRIMARY KEY NOT NULL"),
         ("category_id", "TEXT NOT NULL DEFAULT ''")
+    ];
+
+    private const string ShowTrackDefaultsTableName = "show_track_defaults";
+
+    /// <summary>
+    /// The single source of truth for the <c>show_track_defaults</c> shape: the audio and subtitle tracks the owner chose
+    /// for each show. <c>subtitle_state</c> is 0 for none, 1 for a track and 2 for subtitles off.
+    /// </summary>
+    private static readonly (string Name, string Definition)[] ShowTrackDefaultsColumns =
+    [
+        ("show_path", "TEXT PRIMARY KEY NOT NULL"),
+        ("show_name", "TEXT NOT NULL DEFAULT ''"),
+        ("has_audio", "INTEGER NOT NULL DEFAULT 0"),
+        ("audio_label", "TEXT NOT NULL DEFAULT ''"),
+        ("audio_language", "TEXT NOT NULL DEFAULT ''"),
+        ("audio_tag", "TEXT NOT NULL DEFAULT ''"),
+        ("subtitle_state", "INTEGER NOT NULL DEFAULT 0"),
+        ("subtitle_label", "TEXT NOT NULL DEFAULT ''"),
+        ("subtitle_language", "TEXT NOT NULL DEFAULT ''"),
+        ("subtitle_tag", "TEXT NOT NULL DEFAULT ''")
     ];
 }

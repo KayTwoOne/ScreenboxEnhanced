@@ -21,6 +21,8 @@ public enum NotificationKind
     PlaylistDeleted,
     PlaylistRenamed,
     PlaylistItemsAdded,
+    ShowDefaultSet,
+    ShowDefaultCleared,
 
     ResumePosition,
 }

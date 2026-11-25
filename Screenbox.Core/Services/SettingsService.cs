@@ -31,6 +31,7 @@ public sealed class SettingsService : ISettingsService
     private const string MaxVolumeKey = "Values/MaxVolume";
     private const string PersistentRepeatModeKey = "Values/RepeatMode";
     private const string PersistentSubtitleLanguageKey = "Values/SubtitleLanguage";
+    private const string PersistentAudioLanguageKey = "Values/AudioLanguage";
     private const string PersistentShowRemainingTimeKey = "Values/ShowRemainingTime";
     private const string PersistentSongsSortOrderKey = "Values/Songs/SortOrder";
     private const string PersistentAlbumsSortOrderKey = "Values/Albums/SortOrder";
@@ -91,6 +92,12 @@ public sealed class SettingsService : ISettingsService
     {
         get => GetValue<string>(PersistentSubtitleLanguageKey) ?? string.Empty;
         set => SetValue(PersistentSubtitleLanguageKey, value);
+    }
+
+    public string PersistentAudioLanguage
+    {
+        get => GetValue<string>(PersistentAudioLanguageKey) ?? string.Empty;
+        set => SetValue(PersistentAudioLanguageKey, value);
     }
 
     public int MaxVolume

@@ -277,7 +277,11 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
     private async Task<DiscordMediaSource?> DescribeAsync(MediaViewModel item)
     {
         // Music is named by its file alone, so its folders are not read.
-        if (item.MediaType == MediaPlaybackType.Music) return new DiscordMediaSource((item.Source as StorageFile)?.Name ?? item.Name, [], false, null, null, IsMusic: true);
+        if (item.MediaType == MediaPlaybackType.Music)
+        {
+            return new DiscordMediaSource((item.Source as StorageFile)?.Name ?? item.Name, [], false, null, null, IsMusic: true,
+                TitleTag: item.MediaInfo.MusicProperties.Title);
+        }
         if (item.Source is not StorageFile file) return new DiscordMediaSource(item.Name, [], false, null, null);
 
         try
@@ -285,21 +289,8 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
             StorageLibrary library = _libraryContext.VideosStorageLibrary ?? await StorageLibrary.GetLibraryAsync(KnownLibraryId.Videos);
             HashSet<string> roots = new(library.Folders.Select(folder => folder.Path), StringComparer.OrdinalIgnoreCase);
 
-            List<string> paths = [];
-            bool inLibrary = false;
-            for (string? dir = Path.GetDirectoryName(file.Path);
-                 dir is not null && Path.GetDirectoryName(dir) is not null && paths.Count < MaxFolderDepth;
-                 dir = Path.GetDirectoryName(dir))
-            {
-                if (roots.Contains(dir))
-                {
-                    inLibrary = true;
-                    break;
-                }
-
-                paths.Add(dir);
-            }
-
+            (IReadOnlyList<string> walked, bool inLibrary) = ShowFolders.Walk(file.Path, roots, MaxFolderDepth);
+            List<string> paths = [.. walked];
             List<string> folders = paths.Select(path => Path.GetFileName(path)).ToList();
             int seriesIndex = DiscordActivityBuilder.FindSeriesFolder(folders);
             FolderMetadataDto? series = seriesIndex >= 0 ? await _database.LoadFolderMetadataAsync(paths[seriesIndex]) : null;
@@ -412,7 +403,7 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
                 TimeSpan position = player.Position;
                 DiscordPlayback playback = new(playing, position, player.NaturalDuration);
                 DiscordActivity activity = _source.IsMusic
-                    ? DiscordActivityBuilder.BuildMusic(_source.FileName, playback, _labels, now)
+                    ? DiscordActivityBuilder.BuildMusic(_source.FileName, playback, _labels, now, _source.TitleTag)
                     : DiscordActivityBuilder.Build(
                         _source, playback, _settings.DiscordShowArtwork, _settings.DiscordShowEpisodeTitle, _labels, now);
                 state = DiscordActivityBuilder.ToJson(activity);

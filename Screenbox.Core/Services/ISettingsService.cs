@@ -25,6 +25,9 @@ public interface ISettingsService
     int PersistentVolume { get; set; }
     string PersistentSubtitleLanguage { get; set; }
 
+    /// <summary>The audio language last picked in the player, as "tag,name", tried for every video.</summary>
+    string PersistentAudioLanguage { get; set; }
+
     /// <summary>
     /// Gets or sets the size of text subtitles, as a percentage of their original size.
     /// Applies to every video and can be changed while one is playing.
