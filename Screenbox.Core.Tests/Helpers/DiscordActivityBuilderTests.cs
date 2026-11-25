@@ -1,0 +1,219 @@
+using Screenbox.Core.Helpers;
+
+namespace Screenbox.Core.Tests.Helpers;
+
+// Every file and folder name here is invented. The patterns are the ones a real library showed.
+public sealed class DiscordActivityBuilderTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 25, 20, 0, 0, TimeSpan.Zero);
+    private static readonly DiscordActivityLabels Labels = new("Film", "Extra", "Playing", "Paused", p => "Paused at " + p);
+    private static readonly DiscordPlayback Playing = new(true, TimeSpan.FromMinutes(11) + TimeSpan.FromSeconds(20), TimeSpan.FromMinutes(23));
+
+    private static DiscordActivity Build(
+        string fileName, string[]? folders = null, string? customTitle = null, string? posterUrl = null,
+        DiscordPlayback? playback = null, bool showArtwork = true, bool showEpisodeTitle = true, bool inLibrary = true) =>
+        DiscordActivityBuilder.Build(
+            new DiscordMediaSource(fileName, folders ?? [], inLibrary, customTitle, posterUrl),
+            playback ?? Playing, showArtwork, showEpisodeTitle, Labels, Now);
+
+    [Test]
+    public async Task ReleaseGroupAndTags_AreDropped()
+    {
+        DiscordActivity activity = Build(
+            "[Grp] Lantern Hours - S01E01 (BD 1080p HEVC Opus) [Dual Audio] [64178EF5].mkv", inLibrary: false);
+
+        await Assert.That(activity.Details).IsEqualTo("Lantern Hours - S01E01");
+    }
+
+    [Test]
+    public async Task AbsoluteNumber_HasNoSeason_AndItsTitleIsTheState()
+    {
+        DiscordActivity activity = Build("Paper Moon - 056 - Harbour Lights, Part 3.mkv", inLibrary: false);
+
+        await Assert.That(activity.Details).IsEqualTo("Paper Moon - E56");
+        await Assert.That(activity.State).IsEqualTo("Harbour Lights, Part 3");
+    }
+
+    [Test]
+    public async Task LibraryFolder_NamesTheSeries_OverTheFileName()
+    {
+        DiscordActivity activity = Build("[Grp] Edge - S02E06.mkv", ["Edge Runners Story"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Edge Runners Story - S02E06");
+        await Assert.That(activity.LargeText).IsEqualTo("Edge Runners Story");
+    }
+
+    [Test]
+    public async Task CustomTitle_WinsOverTheFolderName()
+    {
+        DiscordActivity activity = Build("[Grp] Edge - S02E06.mkv", ["Season 2", "Edge"], customTitle: "Edge Runners Story");
+
+        await Assert.That(activity.Details).IsEqualTo("Edge Runners Story - S02E06");
+    }
+
+    [Test]
+    public async Task SceneStyleFilm_IsCleanedToItsTitle()
+    {
+        DiscordActivity activity = Build("Paper.Lanterns.2016.1080p.BluRay.x264-[YTS].mkv", inLibrary: false);
+
+        await Assert.That(activity.Details).IsEqualTo("Paper Lanterns");
+        await Assert.That(activity.State).IsEqualTo("Film");
+    }
+
+    [Test]
+    public async Task FilmInItsOwnFolder_KeepsTheFileTitle_AsTheHomeHeroDoes()
+    {
+        DiscordActivity activity = Build("[Grp]Kami no Kaze_-_(Dual Audio_10bit_BD1080p_x265).mkv", ["Wind of the Gods"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Kami no Kaze");
+        await Assert.That(activity.State).IsEqualTo("Film");
+    }
+
+    [Test]
+    public async Task Playing_SendsStartAndEndFromThePosition()
+    {
+        DiscordActivity activity = Build("Show - 01.mkv");
+
+        long start = (Now - Playing.Position).ToUnixTimeMilliseconds();
+        await Assert.That(activity.Start).IsEqualTo(start);
+        await Assert.That(activity.End).IsEqualTo(start + (long)Playing.Length.TotalMilliseconds);
+        await Assert.That(activity.SmallImage).IsEqualTo("play");
+        await Assert.That(activity.SmallText).IsEqualTo("Playing");
+    }
+
+    [Test]
+    public async Task Paused_SaysWhere_AndSendsNoTimes()
+    {
+        DiscordActivity activity = Build("Show - 01 - The Title.mkv", playback: Playing with { IsPlaying = false });
+
+        await Assert.That(activity.State).IsEqualTo("Paused at 11:20");
+        await Assert.That(activity.Start).IsNull();
+        await Assert.That(activity.End).IsNull();
+        await Assert.That(activity.SmallImage).IsEqualTo("pause");
+        await Assert.That(activity.SmallText).IsEqualTo("Paused");
+    }
+
+    [Test]
+    public async Task NoPosterAddress_ShowsTheScreenboxImage()
+    {
+        await Assert.That(Build("Show - 01.mkv").LargeImage).IsEqualTo("screenbox");
+        await Assert.That(Build("Show - 01.mkv", posterUrl: "http://img.example/plain-http.jpg").LargeImage).IsEqualTo("screenbox");
+    }
+
+    [Test]
+    public async Task PosterAddress_IsSentOnlyWhileShowArtworkIsOn()
+    {
+        const string poster = "https://img.example/poster.jpg";
+
+        await Assert.That(Build("Show - 01.mkv", posterUrl: poster).LargeImage).IsEqualTo(poster);
+        await Assert.That(Build("Show - 01.mkv", posterUrl: poster, showArtwork: false).LargeImage).IsEqualTo("screenbox");
+    }
+
+    [Test]
+    public async Task EpisodeTitleOff_SendsOnlyTheShowAndNumber()
+    {
+        DiscordActivity activity = Build("Show - 03 - The Title.mkv", ["Show"], showEpisodeTitle: false);
+
+        await Assert.That(activity.Details).IsEqualTo("Show - E03");
+        await Assert.That(activity.State).IsNull();
+    }
+
+    [Test]
+    public async Task LongName_IsTrimmedTo128Characters()
+    {
+        string name = new('a', 300);
+
+        DiscordActivity activity = Build(name + ".mkv", inLibrary: false);
+
+        await Assert.That(activity.Details.Length).IsEqualTo(128);
+        await Assert.That(activity.LargeText!.Length).IsEqualTo(128);
+    }
+
+    [Test]
+    public async Task JapaneseName_IsKept()
+    {
+        DiscordActivity activity = Build("[Grp] 月の庭 - 05 [1080p].mkv", inLibrary: false);
+
+        await Assert.That(activity.Details).IsEqualTo("月の庭 - E05");
+        await Assert.That(DiscordActivityBuilder.ToJson(activity)).Contains("月の庭");
+    }
+
+    [Test]
+    public async Task SeasonAndExtrasFolders_TakeTheSeriesFromTheFolderAbove()
+    {
+        DiscordActivity episode = Build("Show - S01E04.mkv", ["Season 1", "Show"]);
+        DiscordActivity extra = Build("Creditless Ending 2.mkv", ["Extras", "Season 1", "Show"]);
+        DiscordActivity opening = Build("Show - OP1 - A Song.mkv", ["Season 2", "NCOP & NCED", "Show"]);
+
+        await Assert.That(episode.LargeText).IsEqualTo("Show");
+        await Assert.That(extra.Details).IsEqualTo("Show - Creditless Ending 2");
+        await Assert.That(opening.Details).IsEqualTo("Show - OP1 - A Song");
+    }
+
+    [Test]
+    public async Task SeasonSuffix_IsDroppedFromTheFolderName()
+    {
+        DiscordActivity activity = Build("[Grp] Show - 38.mkv", ["Show Season 3", "Show"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Show - E38");
+    }
+
+    [Test]
+    public async Task Extras_AreNeverNumberedAsEpisodesOfTheSeries()
+    {
+        DiscordActivity mini = Build("[Grp] Show Mini - S01E01.mkv", ["Extras", "Season 1", "Show"]);
+        DiscordActivity trailer = Build("Show - Season 2 - Trailer 2.mkv", ["Trailers", "Show"]);
+        DiscordActivity other = Build("Show - (S1) NCED - A Song.mkv", ["Other", "Show"]);
+
+        await Assert.That(mini.Details).IsEqualTo("Show - Show Mini - S01E01");
+        await Assert.That(mini.State).IsEqualTo("Extra");
+        await Assert.That(trailer.Details).IsEqualTo("Show - Season 2 - Trailer 2");
+        await Assert.That(trailer.State).IsEqualTo("Extra");
+        await Assert.That(other.Details).IsEqualTo("Show - NCED - A Song");
+    }
+
+    [Test]
+    public async Task ExtraNamedAfterAnotherSpellingOfTheSeries_DropsThatName()
+    {
+        DiscordActivity activity = Build("[Grp]Showname 2nd Season_-_NCED_(10bit_BD1080p_x265).mkv", ["Extras", "Season 2", "Show Name"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Show Name - NCED");
+    }
+
+    [Test]
+    public async Task FileWithNoNameOfItsOwn_TakesItsSeasonFromItsFolder()
+    {
+        DiscordActivity activity = Build("Episode 3.mkv", ["Season 2", "Show"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Show - S02E03");
+    }
+
+    [Test]
+    public async Task FileThatNamesItsShow_KeepsItsOwnNumbering()
+    {
+        DiscordActivity activity = Build("Show - 025 - A Title.mkv", ["Season 2", "Show"]);
+
+        await Assert.That(activity.Details).IsEqualTo("Show - E25");
+    }
+
+    [Test]
+    public async Task OutsideTheLibrary_TheFileNamesTheSeries()
+    {
+        DiscordActivity activity = Build("[Grp] Edge - S02E06.mkv", ["Downloads"], customTitle: "Ignored", inLibrary: false);
+
+        await Assert.That(activity.Details).IsEqualTo("Edge - S02E06");
+    }
+
+    [Test]
+    public async Task ToCommand_WrapsTheActivityForDiscord()
+    {
+        string json = DiscordActivityBuilder.ToJson(Build("Show - 01.mkv", ["Show"], playback: Playing with { IsPlaying = false }));
+
+        string set = DiscordActivityBuilder.ToCommand(json, 42, "n1");
+        string clear = DiscordActivityBuilder.ToCommand(null, 42, "n2");
+
+        await Assert.That(set).StartsWith("{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":42,\"activity\":{\"type\":3,\"details\":\"Show - E01\"");
+        await Assert.That(set).EndsWith("},\"nonce\":\"n1\"}");
+        await Assert.That(clear).IsEqualTo("{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":42},\"nonce\":\"n2\"}");
+    }
+}
