@@ -68,8 +68,10 @@ public sealed partial class DatabaseService
             "path", "provider", "provider_id", "synopsis", "year", "scraped_poster", "last_scraped");
         EnsurePlaylistsTable(connection);
         EnsurePlaylistItemsTable(connection);
-        EnsureFolderMetadataTable(connection);
-        EnsureWatchStateTable(connection);
+        EnsureDurableTable(connection, FolderMetadataTableName, FolderMetadataColumns);
+        EnsureDurableTable(connection, WatchStateTableName, WatchStateColumns);
+        EnsureDurableTable(connection, FolderCategoriesTableName, FolderCategoriesColumns);
+        EnsureDurableTable(connection, FolderCategoryMembersTableName, FolderCategoryMembersColumns);
         migrationComplete = await TryImportLegacyPlaylistsAsync(connection);
         transaction.Commit();
         ExecuteNonQuery(connection, "PRAGMA foreign_keys=ON;");
@@ -84,7 +86,7 @@ public sealed partial class DatabaseService
     /// Last-resort recovery for a database file that cannot be opened or migrated at all. This
     /// deletes the file, which destroys durable user-authored data in <c>folder_metadata</c> and
     /// <c>playlists</c> along with the rebuildable cache tables. Per-table migration
-    /// (see <see cref="EnsureFolderMetadataTable"/>) is what keeps that data safe from routine
+    /// (see <see cref="EnsureDurableTable"/>) is what keeps that data safe from routine
     /// schema changes; nothing protects it from genuine file corruption.
     /// </summary>
     private void RecreateDatabaseFile(string dbPath, string connectionString)
@@ -107,6 +109,8 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, CreatePlaylistItemsSql);
         ExecuteNonQuery(connection, BuildCreateTableSql(FolderMetadataTableName, FolderMetadataColumns));
         ExecuteNonQuery(connection, CreateWatchStateSql);
+        ExecuteNonQuery(connection, BuildCreateTableSql(FolderCategoriesTableName, FolderCategoriesColumns));
+        ExecuteNonQuery(connection, BuildCreateTableSql(FolderCategoryMembersTableName, FolderCategoryMembersColumns));
         transaction.Commit();
         ExecuteNonQuery(connection, "PRAGMA foreign_keys=ON;");
     }
@@ -165,23 +169,23 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, CreatePlaylistItemsSql);
     }
 
-    // `folder_metadata` holds durable, user-authored data: custom folder titles and manual poster
-    // choices that nothing else in the app can reconstruct. It is therefore the one table here that
-    // is NEVER dropped on column drift. Missing columns are added with ALTER TABLE, and a shape that
-    // cannot be reached additively is rebuilt by copying the existing rows into the new table.
-    // Registering it with EnsureReplaceableTable - or copying the drop-and-recreate shape of
-    // EnsurePlaylistsTable and EnsurePlaylistItemsTable, which do destroy their rows on drift -
-    // would wipe every custom title and poster choice the first time a column is added.
-    private static void EnsureFolderMetadataTable(SqliteConnection connection)
+    // `folder_metadata`, `watch_state`, `folder_categories` and `folder_category_members` hold durable,
+    // user-authored data: custom folder titles, manual posters, watch history and video categories that
+    // nothing else in the app can reconstruct. They are therefore NEVER dropped on column drift. Missing
+    // columns are added with ALTER TABLE, and a shape that cannot be reached additively is rebuilt by
+    // copying the existing rows into the new table. Registering one with EnsureReplaceableTable - or
+    // copying the drop-and-recreate shape of EnsurePlaylistsTable and EnsurePlaylistItemsTable, which do
+    // destroy their rows on drift - would wipe that data the first time a column is added.
+    private static void EnsureDurableTable(SqliteConnection connection, string tableName, (string Name, string Definition)[] columns)
     {
-        HashSet<string> actualColumns = ReadTableColumns(connection, FolderMetadataTableName);
+        HashSet<string> actualColumns = ReadTableColumns(connection, tableName);
         if (actualColumns.Count is 0)
         {
-            ExecuteNonQuery(connection, BuildCreateTableSql(FolderMetadataTableName, FolderMetadataColumns));
+            ExecuteNonQuery(connection, BuildCreateTableSql(tableName, columns));
             return;
         }
 
-        string[] expectedColumns = FolderMetadataColumns.Select(column => column.Name).ToArray();
+        string[] expectedColumns = columns.Select(column => column.Name).ToArray();
         if (!HasSchemaDrift(actualColumns, expectedColumns))
         {
             return;
@@ -193,19 +197,19 @@ public sealed partial class DatabaseService
         var expectedNames = new HashSet<string>(expectedColumns, StringComparer.OrdinalIgnoreCase);
         bool hasUnknownColumns = actualColumns.Any(column => !expectedNames.Contains(column));
         (string Name, string Definition)[] missingColumns =
-            FolderMetadataColumns.Where(column => !actualColumns.Contains(column.Name)).ToArray();
+            columns.Where(column => !actualColumns.Contains(column.Name)).ToArray();
 
         if (!hasUnknownColumns && missingColumns.All(column => CanAddColumnInPlace(column.Definition)))
         {
             foreach ((string name, string definition) in missingColumns)
             {
-                ExecuteNonQuery(connection, $"ALTER TABLE {FolderMetadataTableName} ADD COLUMN {name} {definition};");
+                ExecuteNonQuery(connection, $"ALTER TABLE {tableName} ADD COLUMN {name} {definition};");
             }
 
             return;
         }
 
-        RebuildFolderMetadataTable(connection, actualColumns);
+        RebuildDurableTable(connection, tableName, columns, actualColumns);
     }
 
     /// <summary>
@@ -213,13 +217,14 @@ public sealed partial class DatabaseService
     /// <c>ALTER TABLE ... ADD COLUMN</c> cannot express (a removed or retyped column). Columns that
     /// exist in both shapes carry their values across; anything else falls back to its default.
     /// </summary>
-    private static void RebuildFolderMetadataTable(SqliteConnection connection, HashSet<string> actualColumns)
+    private static void RebuildDurableTable(SqliteConnection connection, string tableName,
+        (string Name, string Definition)[] columns, HashSet<string> actualColumns)
     {
-        const string stagingTableName = "folder_metadata_migrating";
+        string stagingTableName = tableName + "_migrating";
         ExecuteNonQuery(connection, $"DROP TABLE IF EXISTS {stagingTableName};");
-        ExecuteNonQuery(connection, BuildCreateTableSql(stagingTableName, FolderMetadataColumns));
+        ExecuteNonQuery(connection, BuildCreateTableSql(stagingTableName, columns));
 
-        string[] sharedColumns = FolderMetadataColumns
+        string[] sharedColumns = columns
             .Where(column => actualColumns.Contains(column.Name))
             .Select(column => column.Name)
             .ToArray();
@@ -228,77 +233,11 @@ public sealed partial class DatabaseService
         {
             string columnList = string.Join(", ", sharedColumns);
             ExecuteNonQuery(connection,
-                $"INSERT OR REPLACE INTO {stagingTableName} ({columnList}) SELECT {columnList} FROM {FolderMetadataTableName};");
+                $"INSERT OR REPLACE INTO {stagingTableName} ({columnList}) SELECT {columnList} FROM {tableName};");
         }
 
-        ExecuteNonQuery(connection, $"DROP TABLE {FolderMetadataTableName};");
-        ExecuteNonQuery(connection, $"ALTER TABLE {stagingTableName} RENAME TO {FolderMetadataTableName};");
-    }
-
-    // `watch_state` holds durable, unbounded watched-history data: whether each media item has been
-    // watched to completion. Unlike `playback_progress` (a capped 64-entry LRU that is rebuilt by
-    // deleting and reinserting the whole table), watch_state must never be dropped on column drift,
-    // or a user's entire watch history would be silently lost the first time a column is added.
-    // Missing columns are added with ALTER TABLE, and a shape that cannot be reached additively is
-    // rebuilt by copying the existing rows into the new table, exactly like EnsureFolderMetadataTable.
-    private static void EnsureWatchStateTable(SqliteConnection connection)
-    {
-        HashSet<string> actualColumns = ReadTableColumns(connection, WatchStateTableName);
-        if (actualColumns.Count is 0)
-        {
-            ExecuteNonQuery(connection, BuildCreateTableSql(WatchStateTableName, WatchStateColumns));
-            return;
-        }
-
-        string[] expectedColumns = WatchStateColumns.Select(column => column.Name).ToArray();
-        if (!HasSchemaDrift(actualColumns, expectedColumns))
-        {
-            return;
-        }
-
-        var expectedNames = new HashSet<string>(expectedColumns, StringComparer.OrdinalIgnoreCase);
-        bool hasUnknownColumns = actualColumns.Any(column => !expectedNames.Contains(column));
-        (string Name, string Definition)[] missingColumns =
-            WatchStateColumns.Where(column => !actualColumns.Contains(column.Name)).ToArray();
-
-        if (!hasUnknownColumns && missingColumns.All(column => CanAddColumnInPlace(column.Definition)))
-        {
-            foreach ((string name, string definition) in missingColumns)
-            {
-                ExecuteNonQuery(connection, $"ALTER TABLE {WatchStateTableName} ADD COLUMN {name} {definition};");
-            }
-
-            return;
-        }
-
-        RebuildWatchStateTable(connection, actualColumns);
-    }
-
-    /// <summary>
-    /// Copies every stored row into a table with the current shape, for drift that
-    /// <c>ALTER TABLE ... ADD COLUMN</c> cannot express (a removed or retyped column). Columns that
-    /// exist in both shapes carry their values across; anything else falls back to its default.
-    /// </summary>
-    private static void RebuildWatchStateTable(SqliteConnection connection, HashSet<string> actualColumns)
-    {
-        const string stagingTableName = "watch_state_migrating";
-        ExecuteNonQuery(connection, $"DROP TABLE IF EXISTS {stagingTableName};");
-        ExecuteNonQuery(connection, BuildCreateTableSql(stagingTableName, WatchStateColumns));
-
-        string[] sharedColumns = WatchStateColumns
-            .Where(column => actualColumns.Contains(column.Name))
-            .Select(column => column.Name)
-            .ToArray();
-
-        if (sharedColumns.Length > 0)
-        {
-            string columnList = string.Join(", ", sharedColumns);
-            ExecuteNonQuery(connection,
-                $"INSERT OR REPLACE INTO {stagingTableName} ({columnList}) SELECT {columnList} FROM {WatchStateTableName};");
-        }
-
-        ExecuteNonQuery(connection, $"DROP TABLE {WatchStateTableName};");
-        ExecuteNonQuery(connection, $"ALTER TABLE {stagingTableName} RENAME TO {WatchStateTableName};");
+        ExecuteNonQuery(connection, $"DROP TABLE {tableName};");
+        ExecuteNonQuery(connection, $"ALTER TABLE {stagingTableName} RENAME TO {tableName};");
     }
 
     /// <summary>
@@ -613,5 +552,28 @@ public sealed partial class DatabaseService
         ("duration_ticks", "INTEGER"),
         ("last_position_ticks", "INTEGER NOT NULL DEFAULT 0"),
         ("original_location", "TEXT")
+    ];
+
+    private const string FolderCategoriesTableName = "folder_categories";
+
+    /// <summary>The single source of truth for the <c>folder_categories</c> shape: the owner's video categories.</summary>
+    private static readonly (string Name, string Definition)[] FolderCategoriesColumns =
+    [
+        ("id", "TEXT PRIMARY KEY NOT NULL"),
+        ("name", "TEXT NOT NULL DEFAULT ''"),
+        ("position", "INTEGER NOT NULL DEFAULT 0"),
+        ("is_collapsed", "INTEGER NOT NULL DEFAULT 0")
+    ];
+
+    private const string FolderCategoryMembersTableName = "folder_category_members";
+
+    /// <summary>
+    /// The single source of truth for the <c>folder_category_members</c> shape: which category each folder is in.
+    /// Its own table, because <see cref="SaveFolderMetadataAsync"/> rewrites whole <c>folder_metadata</c> rows.
+    /// </summary>
+    private static readonly (string Name, string Definition)[] FolderCategoryMembersColumns =
+    [
+        ("folder_path", "TEXT PRIMARY KEY NOT NULL"),
+        ("category_id", "TEXT NOT NULL DEFAULT ''")
     ];
 }

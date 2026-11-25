@@ -72,6 +72,7 @@ public static class ServiceHelpers
 
         // Services
         services.AddSingleton<IDatabaseService, DatabaseService>();
+        services.AddSingleton<IFolderCategoryStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<IFilesService, FilesService>();
         services.AddSingleton<IArtworkService, ArtworkService>();
