@@ -28,8 +28,11 @@ internal static unsafe partial class Program
         {
             string family = GetPackageFamilyName();
             _log = OpenLog(family);
-            using NamedPipeClientStream app = new(".", GetAppPipePath(family), PipeDirection.InOut, PipeOptions.Asynchronous);
+            string appPipe = GetAppPipePath(family);
+            Log("app", 0, 0, appPipe);
+            using NamedPipeClientStream app = new(".", appPipe, PipeDirection.InOut, PipeOptions.Asynchronous);
             app.Connect(10_000);
+            Log("app", 0, 0, "connected");
             _app = new StreamWriter(app, Utf8) { AutoFlush = true, NewLine = "\n" };
             new Thread(RunDiscord) { IsBackground = true }.Start();
 
@@ -48,7 +51,8 @@ internal static unsafe partial class Program
         }
         catch (Exception e)
         {
-            Log("exit", 0, 0, e.GetType().Name);
+            // The whole exception, so a failure on someone's PC says where it happened.
+            Log("exit", 0, 0, e.ToString());
         }
 
         // Returning ends the process, which closes Discord's pipe, and Discord clears the activity with it.
@@ -216,28 +220,14 @@ internal static unsafe partial class Program
         return new string(name);
     }
 
-    /// <summary>
-    /// The app's <c>LOCAL\</c> pipe lives in its app container's namespace. Outside the container that prefix is not
-    /// redirected, so the full name is built: <c>Sessions\N\AppContainerNamedObjects\SID\screenbox-discord</c>.
-    /// </summary>
     private static string GetAppPipePath(string family)
     {
-        Marshal.ThrowExceptionForHR(DeriveAppContainerSidFromAppContainerName(family, out nint sid));
-        char* path = stackalloc char[256];
-        if (!GetAppContainerNamedObjectPath(0, sid, 256, path, out _)) throw new InvalidOperationException("No app container path.");
         if (!ProcessIdToSessionId((uint)Environment.ProcessId, out uint session)) throw new InvalidOperationException("No session.");
-        return $@"Sessions\{session}\{new string(path)}\{DiscordBridgeProtocol.AppPipeName}";
+        return DiscordBridgeProtocol.GetAppPipePath(family, session);
     }
 
     [LibraryImport("kernel32.dll")]
     private static partial int GetCurrentPackageFamilyName(ref uint length, char* name);
-
-    [LibraryImport("userenv.dll", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int DeriveAppContainerSidFromAppContainerName(string name, out nint sid);
-
-    [LibraryImport("kernel32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool GetAppContainerNamedObjectPath(nint token, nint sid, uint length, char* path, out uint returned);
 
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

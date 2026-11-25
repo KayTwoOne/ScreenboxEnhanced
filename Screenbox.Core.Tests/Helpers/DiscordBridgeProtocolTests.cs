@@ -60,4 +60,22 @@ public sealed class DiscordBridgeProtocolTests
         await Assert.That(DiscordBridgeProtocol.TryGetPayload(DiscordBridgeProtocol.Quit, out _)).IsFalse();
         await Assert.That(DiscordBridgeProtocol.TryGetPayload("{\"type\":\"set\",\"payload\":", out _)).IsFalse();
     }
+
+    [Test]
+    public async Task AppContainerSid_MatchesWhatWindowsGaveTheApp()
+    {
+        // Read from the token of the test build's running process, so this is Windows' own answer.
+        string sid = DiscordBridgeProtocol.GetAppContainerSid("KayTwoOne.ScreenboxEnhancedQA_pyt7307981cqp");
+
+        await Assert.That(sid).IsEqualTo("S-1-15-2-914211191-754362091-1836609341-43874459-2677919493-2908941270-559878299");
+    }
+
+    [Test]
+    public async Task AppPipePath_IsInTheContainersNamespace()
+    {
+        string path = DiscordBridgeProtocol.GetAppPipePath("KayTwoOne.ScreenboxEnhancedQA_pyt7307981cqp", 1);
+
+        await Assert.That(path).IsEqualTo(
+            @"Sessions\1\AppContainerNamedObjects\S-1-15-2-914211191-754362091-1836609341-43874459-2677919493-2908941270-559878299\screenbox-discord");
+    }
 }

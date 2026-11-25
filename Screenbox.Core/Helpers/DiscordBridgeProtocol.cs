@@ -37,6 +37,32 @@ public static class DiscordBridgeProtocol
     /// <summary>The handshake body.</summary>
     public const string Handshake = "{\"v\":1,\"client_id\":\"" + ClientId + "\"}";
 
+    /// <summary>
+    /// Where the helper finds the app's pipe. Outside the app container <c>LOCAL\</c> is not redirected, so the full name is
+    /// built: <c>Sessions\N\AppContainerNamedObjects\SID\screenbox-discord</c>.
+    /// </summary>
+    /// <param name="packageFamilyName">The package family name, which is also the app container's name.</param>
+    /// <param name="session">The Windows session both processes run in.</param>
+    public static string GetAppPipePath(string packageFamilyName, uint session) =>
+        $@"Sessions\{session}\AppContainerNamedObjects\{GetAppContainerSid(packageFamilyName)}\{AppPipeName}";
+
+    /// <summary>
+    /// Works out an app container's SID the way Windows does: the first seven 32-bit words of the SHA-256 of its name in
+    /// lower case. DeriveAppContainerSidFromAppContainerName would do this, but from inside the package it returns
+    /// success with no SID.
+    /// </summary>
+    public static string GetAppContainerSid(string appContainerName)
+    {
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(Encoding.Unicode.GetBytes(appContainerName.ToLowerInvariant()));
+        StringBuilder sid = new("S-1-15-2");
+        for (int i = 0; i < 7; i++)
+        {
+            sid.Append('-').Append(BinaryPrimitives.ReadUInt32LittleEndian(hash.AsSpan(i * 4)));
+        }
+
+        return sid.ToString();
+    }
+
     /// <summary>The line that tells the helper to exit.</summary>
     public const string Quit = "{\"type\":\"quit\"}";
 
