@@ -229,9 +229,35 @@
                 </ScrollViewer>
             </Grid>
 
+            <!--  Lights up the section a dragged folder would land in. Behind the grid, so the tiles stay on top.  -->
+            <Canvas
+                x:Name="DropHighlightCanvas"
+                Grid.Column="1"
+                IsHitTestVisible="False">
+                <Border
+                    x:Name="DropHighlight"
+                    BorderBrush="{ThemeResource EmberAccentBrush}"
+                    BorderThickness="2"
+                    CornerRadius="8"
+                    Visibility="Collapsed">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Offset="0" Color="{Binding Color, Source={ThemeResource EmberSurfaceHoverBrush}}" />
+                            <GradientStop Offset="1" Color="{Binding Color, Source={ThemeResource EmberSurfaceBrush}}" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Canvas>
+
             <GridView
                 x:Name="FolderView"
                 Grid.Column="1"
+                AllowDrop="True"
+                DragItemsCompleted="FolderView_OnDragItemsCompleted"
+                DragItemsStarting="FolderView_OnDragItemsStarting"
+                DragLeave="FolderView_OnDragLeave"
+                DragOver="FolderView_OnDragOver"
+                Drop="FolderView_OnDrop"
                 Margin="{StaticResource TopLargeMargin}"
                 Padding="{StaticResource GridViewContentPagePadding}"
                 ui:ListViewExtensions.Command="{x:Bind ViewModel.ClickCommand}"

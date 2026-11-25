@@ -11,11 +11,14 @@ using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
 using Screenbox.Dialogs;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.Storage;
 using Windows.UI.Xaml;
 using Windows.UI.Text;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Navigation;
 
 // The Blank Page item template is documented at https://go.microsoft.com/fwlink/?LinkId=234238
@@ -38,6 +41,11 @@ public sealed partial class FolderViewPage : Page
     private ScrollViewer? _scrollViewer;
     private Windows.UI.Xaml.Controls.MenuFlyout? _folderFlyout;
     private MenuFlyoutSubItem? _moveToCategoryItem;
+
+    // Marks a drag as a folder being moved between categories, so drops from outside the app are left alone.
+    private const string FolderDragKey = "ScreenboxFolderCategoryDrag";
+    private StorageItemViewModel? _draggedFolder;
+    private GridViewItem? _draggedContainer;
 
     public FolderViewPage()
     {
@@ -154,6 +162,157 @@ public sealed partial class FolderViewPage : Page
     {
         FolderView.ItemsSource = ViewModel.IsGrouped ? GroupedFolders.View : ViewModel.Items;
         FolderView.TabNavigation = ViewModel.IsGrouped ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
+        FolderView.CanDragItems = ViewModel.IsGrouped;
+    }
+
+    private void FolderView_OnDragItemsStarting(object sender, DragItemsStartingEventArgs e)
+    {
+        // Only folders have categories; a file in Other folders stays where it is.
+        if (!ViewModel.IsGrouped || e.Items.FirstOrDefault() is not StorageItemViewModel { IsFolder: true } folder)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        _draggedFolder = folder;
+        e.Data.Properties[FolderDragKey] = true;
+        e.Data.RequestedOperation = DataPackageOperation.Move;
+
+        // The folder stays dimmed in place until it lands.
+        _draggedContainer = RealisedTiles().FirstOrDefault(tile => ReferenceEquals(tile.Content, folder));
+        if (_draggedContainer is not null) _draggedContainer.Opacity = 0.4;
+    }
+
+    // ContainerFromItem finds nothing while the grid is grouped, so tiles are found among those on screen.
+    private IEnumerable<GridViewItem> RealisedTiles() =>
+        FolderView.FindDescendants().OfType<GridViewItem>().Where(tile => tile.ActualHeight > 0);
+
+    private void FolderView_OnDragOver(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Properties.ContainsKey(FolderDragKey) || _draggedFolder is not { } folder) return;
+        e.Handled = true;
+
+        FolderCategoryGroup? source = ViewModel.Groups.FirstOrDefault(g => g.Folders.Contains(folder));
+        FolderCategoryGroup? target = FindDropGroup(e.GetPosition(FolderView));
+        if (target is null || ReferenceEquals(target, source))
+        {
+            // Its own section: nothing lights up and nothing happens.
+            e.AcceptedOperation = DataPackageOperation.None;
+            e.DragUIOverride.IsCaptionVisible = false;
+            DropHighlight.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        e.AcceptedOperation = DataPackageOperation.Move;
+        e.DragUIOverride.Caption = target.IsOther
+            ? Strings.Resources.TakeOutOfCategory(source?.Name ?? string.Empty)
+            : Strings.Resources.MoveToCategoryCaption(target.Name);
+        e.DragUIOverride.IsCaptionVisible = true;
+        e.DragUIOverride.IsGlyphVisible = true;
+        ShowDropHighlight(target);
+    }
+
+    private void FolderView_OnDragLeave(object sender, DragEventArgs e)
+    {
+        DropHighlight.Visibility = Visibility.Collapsed;
+    }
+
+    private async void FolderView_OnDrop(object sender, DragEventArgs e)
+    {
+        DropHighlight.Visibility = Visibility.Collapsed;
+        if (!e.DataView.Properties.ContainsKey(FolderDragKey) || _draggedFolder is not { } folder) return;
+        e.Handled = true;
+
+        FolderCategoryGroup? target = FindDropGroup(e.GetPosition(FolderView));
+        if (target is null || target.Folders.Contains(folder)) return;
+        try
+        {
+            await ViewModel.MoveFolderToCategoryAsync(folder, target.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to move a dragged folder to another category.");
+        }
+    }
+
+    private void FolderView_OnDragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
+    {
+        DropHighlight.Visibility = Visibility.Collapsed;
+        if (_draggedContainer is not null) _draggedContainer.Opacity = 1;
+        _draggedContainer = null;
+        _draggedFolder = null;
+    }
+
+    /// <summary>
+    /// The section under a point: the last heading at or above it. A section's tiles and the gaps between them all
+    /// belong to the heading above, and a heading scrolled out of view belongs to the section before the first one shown.
+    /// </summary>
+    private FolderCategoryGroup? FindDropGroup(Point point)
+    {
+        List<(FolderCategoryGroup Group, double Top)> headers = RealisedHeaders();
+        if (headers.Count == 0) return null;
+
+        FolderCategoryGroup? found = null;
+        foreach ((FolderCategoryGroup group, double top) in headers)
+        {
+            if (top <= point.Y) found = group;
+        }
+
+        if (found is not null) return found;
+        int first = ViewModel.Groups.IndexOf(headers[0].Group);
+        return first > 0 ? ViewModel.Groups[first - 1] : headers[0].Group;
+    }
+
+    private List<(FolderCategoryGroup Group, double Top)> RealisedHeaders() =>
+        FolderView.FindDescendants().OfType<GridViewHeaderItem>()
+            .Where(header => header.Content is FolderCategoryGroup && header.ActualHeight > 0)
+            .Select(header => ((FolderCategoryGroup)header.Content, header.TransformToVisual(FolderView).TransformPoint(new Point(0, 0)).Y))
+            .OrderBy(entry => entry.Item2)
+            .ToList();
+
+    /// <summary>Draws the outline around a section's heading and its tiles, kept inside the grid's own area.</summary>
+    private void ShowDropHighlight(FolderCategoryGroup group)
+    {
+        GeneralTransform toCanvas = FolderView.TransformToVisual(DropHighlightCanvas);
+        Rect bounds = Rect.Empty;
+        foreach (GridViewHeaderItem header in FolderView.FindDescendants().OfType<GridViewHeaderItem>())
+        {
+            if (!ReferenceEquals(header.Content, group) || header.ActualHeight <= 0) continue;
+
+            // The heading's own top margin is space above it, not part of the section.
+            double margin = (header.ContentTemplateRoot as FrameworkElement)?.Margin.Top ?? 0;
+            Rect rect = header.TransformToVisual(FolderView).TransformBounds(new Rect(0, margin, header.ActualWidth, header.ActualHeight - margin));
+            bounds.Union(rect);
+        }
+
+        foreach (GridViewItem tile in RealisedTiles())
+        {
+            if (tile.Content is StorageItemViewModel item && group.Contains(item))
+            {
+                bounds.Union(tile.TransformToVisual(FolderView).TransformBounds(new Rect(0, 0, tile.ActualWidth, tile.ActualHeight)));
+            }
+        }
+
+        if (bounds.IsEmpty)
+        {
+            DropHighlight.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        double top = Math.Max(bounds.Top - 12, 0);
+        double bottom = Math.Min(bounds.Bottom + 12, FolderView.ActualHeight);
+        if (bottom <= top)
+        {
+            DropHighlight.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        Point origin = toCanvas.TransformPoint(new Point(bounds.Left - 16, top));
+        Canvas.SetLeft(DropHighlight, origin.X);
+        Canvas.SetTop(DropHighlight, origin.Y);
+        DropHighlight.Width = bounds.Width + 32;
+        DropHighlight.Height = bottom - top;
+        DropHighlight.Visibility = Visibility.Visible;
     }
 
     /// <summary>Opens the dialog for a new category. The Videos page's header button calls this.</summary>
