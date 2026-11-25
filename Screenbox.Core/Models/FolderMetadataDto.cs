@@ -19,6 +19,12 @@ public sealed class FolderMetadataDto
     /// <summary>Where <see cref="PosterFile"/> came from.</summary>
     public PosterSource PosterSource { get; set; } = PosterSource.None;
 
+    /// <summary>
+    /// The web address <see cref="PosterFile"/> was downloaded from, when it came from online metadata or a pasted image
+    /// link. Null for a poster from a local file. Discord can only show an image it can fetch itself.
+    /// </summary>
+    public string? PosterUrl { get; set; }
+
     /// <summary>Confirmed external provider match, for example "anilist:171018".</summary>
     public string? ProviderPin { get; set; }
 

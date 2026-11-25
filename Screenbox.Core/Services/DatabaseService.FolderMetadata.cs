@@ -22,9 +22,9 @@ public sealed partial class DatabaseService
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             INSERT OR REPLACE INTO folder_metadata
-                (path, custom_title, poster_file, poster_source, provider_pin, sort_order)
+                (path, custom_title, poster_file, poster_source, provider_pin, sort_order, poster_url)
             VALUES
-                (@path, @title, @poster, @source, @pin, @order);
+                (@path, @title, @poster, @source, @pin, @order, @url);
             """;
         cmd.Parameters.AddWithValue("@path", metadata.Path);
         cmd.Parameters.AddWithValue("@title", (object?)metadata.CustomTitle ?? DBNull.Value);
@@ -32,6 +32,7 @@ public sealed partial class DatabaseService
         cmd.Parameters.AddWithValue("@source", (int)metadata.PosterSource);
         cmd.Parameters.AddWithValue("@pin", (object?)metadata.ProviderPin ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@order", (object?)metadata.SortOrder ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@url", (object?)metadata.PosterUrl ?? DBNull.Value);
         cmd.ExecuteNonQuery();
     }
 
@@ -42,7 +43,7 @@ public sealed partial class DatabaseService
         using var connection = CreateConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT path, custom_title, poster_file, poster_source, provider_pin, sort_order
+            SELECT path, custom_title, poster_file, poster_source, provider_pin, sort_order, poster_url
             FROM folder_metadata WHERE path = @path;
             """;
         cmd.Parameters.AddWithValue("@path", path);
@@ -57,7 +58,8 @@ public sealed partial class DatabaseService
             PosterFile = reader.IsDBNull(2) ? null : reader.GetString(2),
             PosterSource = (PosterSource)reader.GetInt32(3),
             ProviderPin = reader.IsDBNull(4) ? null : reader.GetString(4),
-            SortOrder = reader.IsDBNull(5) ? null : reader.GetInt32(5)
+            SortOrder = reader.IsDBNull(5) ? null : reader.GetInt32(5),
+            PosterUrl = reader.IsDBNull(6) ? null : reader.GetString(6)
         };
     }
 
@@ -68,7 +70,7 @@ public sealed partial class DatabaseService
         using var connection = CreateConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT path, custom_title, poster_file, poster_source, provider_pin, sort_order
+            SELECT path, custom_title, poster_file, poster_source, provider_pin, sort_order, poster_url
             FROM folder_metadata;
             """;
 
@@ -83,7 +85,8 @@ public sealed partial class DatabaseService
                 PosterFile = reader.IsDBNull(2) ? null : reader.GetString(2),
                 PosterSource = (PosterSource)reader.GetInt32(3),
                 ProviderPin = reader.IsDBNull(4) ? null : reader.GetString(4),
-                SortOrder = reader.IsDBNull(5) ? null : reader.GetInt32(5)
+                SortOrder = reader.IsDBNull(5) ? null : reader.GetInt32(5),
+                PosterUrl = reader.IsDBNull(6) ? null : reader.GetString(6)
             });
         }
 
@@ -91,7 +94,7 @@ public sealed partial class DatabaseService
     }
 
     /// <inheritdoc/>
-    public async Task<string?> SetFolderPosterAsync(string path, string posterFile, PosterSource source)
+    public async Task<string?> SetFolderPosterAsync(string path, string posterFile, PosterSource source, string? posterUrl = null)
     {
         await EnsureInitializedAsync();
         using var connection = CreateConnection();
@@ -114,15 +117,17 @@ public sealed partial class DatabaseService
         {
             write.Transaction = transaction;
             write.CommandText = """
-                INSERT INTO folder_metadata (path, poster_file, poster_source)
-                VALUES (@path, @poster, @source)
+                INSERT INTO folder_metadata (path, poster_file, poster_source, poster_url)
+                VALUES (@path, @poster, @source, @url)
                 ON CONFLICT(path) DO UPDATE SET
                     poster_file = excluded.poster_file,
-                    poster_source = excluded.poster_source;
+                    poster_source = excluded.poster_source,
+                    poster_url = excluded.poster_url;
                 """;
             write.Parameters.AddWithValue("@path", path);
             write.Parameters.AddWithValue("@poster", posterFile);
             write.Parameters.AddWithValue("@source", (int)source);
+            write.Parameters.AddWithValue("@url", (object?)posterUrl ?? DBNull.Value);
             write.ExecuteNonQuery();
         }
 
@@ -180,7 +185,7 @@ public sealed partial class DatabaseService
             // belong to other writers.
             write.CommandText = """
                 UPDATE folder_metadata
-                SET poster_file = NULL, poster_source = @none
+                SET poster_file = NULL, poster_source = @none, poster_url = NULL
                 WHERE path = @path AND poster_source = @manual;
                 """;
             write.Parameters.AddWithValue("@path", path);

@@ -583,7 +583,8 @@ public sealed partial class DatabaseService
         ("poster_file", "TEXT"),
         ("poster_source", "INTEGER NOT NULL DEFAULT 0"),
         ("provider_pin", "TEXT"),
-        ("sort_order", "INTEGER")
+        ("sort_order", "INTEGER"),
+        ("poster_url", "TEXT")
     ];
 
     private const string WatchStateTableName = "watch_state";

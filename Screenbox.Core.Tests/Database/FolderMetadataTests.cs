@@ -43,7 +43,8 @@ public sealed class FolderMetadataTests
             PosterFile = "a1b2c3.jpg",
             PosterSource = PosterSource.Manual,
             ProviderPin = "anilist:171018",
-            SortOrder = 3
+            SortOrder = 3,
+            PosterUrl = "https://img.example/poster.jpg"
         };
 
         await db.SaveFolderMetadataAsync(record);
@@ -55,6 +56,7 @@ public sealed class FolderMetadataTests
         await Assert.That(loaded.PosterSource).IsEqualTo(PosterSource.Manual);
         await Assert.That(loaded.ProviderPin).IsEqualTo("anilist:171018");
         await Assert.That(loaded.SortOrder).IsEqualTo(3);
+        await Assert.That(loaded.PosterUrl).IsEqualTo("https://img.example/poster.jpg");
     }
 
     [Test]
@@ -186,6 +188,65 @@ public sealed class FolderMetadataTests
         await Assert.That(loaded!.CustomTitle).IsEqualTo("Ranma 1/2");
         await Assert.That(loaded.PosterFile).IsEqualTo("m_1111_bb.png");
         await Assert.That(loaded.PosterSource).IsEqualTo(PosterSource.Manual);
+    }
+
+    [Test]
+    public async Task SetFolderPosterAsync_KeepsAWebAddressUntilALocalPosterReplacesIt()
+    {
+        // Discord can only show a poster it can fetch, so the address must never outlive its poster.
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateServiceAsync(fixture.DirectoryPath);
+        const string path = @"D:\Media\Anime\Lantern Hours";
+
+        await db.SetFolderPosterAsync(path, "g_5555_aa.jpg", PosterSource.Scraped, "https://img.example/lantern.jpg");
+        FolderMetadataDto? scraped = await db.LoadFolderMetadataAsync(path);
+        await db.SetFolderPosterAsync(path, "m_5555_bb.png", PosterSource.Manual);
+        FolderMetadataDto? local = await db.LoadFolderMetadataAsync(path);
+
+        await Assert.That(scraped!.PosterUrl).IsEqualTo("https://img.example/lantern.jpg");
+        await Assert.That(local!.PosterUrl).IsNull();
+    }
+
+    [Test]
+    public async Task ClearManualFolderPosterAsync_ClearsThePostersWebAddress()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateServiceAsync(fixture.DirectoryPath);
+        const string path = @"D:\Media\Anime\Lantern Hours";
+        await db.SetFolderPosterAsync(path, "m_6666_aa.jpg", PosterSource.Manual, "https://img.example/pasted.jpg");
+
+        await db.ClearManualFolderPosterAsync(path);
+
+        FolderMetadataDto? row = await db.LoadFolderMetadataAsync(path);
+        await Assert.That(row!.PosterUrl).IsNull();
+    }
+
+    [Test]
+    public async Task FolderMetadata_GainsPosterUrlWithoutLosingRows()
+    {
+        // A database from before poster_url existed: the column is added in place, around the user's own titles.
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateServiceAsync(fixture.DirectoryPath);
+        await db.SaveFolderMetadataAsync(new FolderMetadataDto
+        {
+            Path = @"D:\Media\Anime\Lantern Hours",
+            CustomTitle = "The Lantern Hours",
+            PosterFile = "m_7777_aa.jpg",
+            PosterSource = PosterSource.Manual,
+            PosterUrl = "https://img.example/lantern.jpg"
+        });
+        using (SqliteConnection connection = OpenRaw(fixture.DirectoryPath))
+        {
+            Execute(connection, "ALTER TABLE folder_metadata DROP COLUMN poster_url;");
+        }
+
+        DatabaseService migrated = await CreateServiceAsync(fixture.DirectoryPath);
+        FolderMetadataDto? loaded = await migrated.LoadFolderMetadataAsync(@"D:\Media\Anime\Lantern Hours");
+
+        await Assert.That(loaded).IsNotNull();
+        await Assert.That(loaded!.CustomTitle).IsEqualTo("The Lantern Hours");
+        await Assert.That(loaded.PosterFile).IsEqualTo("m_7777_aa.jpg");
+        await Assert.That(loaded.PosterUrl).IsNull();
     }
 
     [Test]

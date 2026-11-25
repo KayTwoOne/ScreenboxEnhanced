@@ -248,7 +248,10 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         try
         {
             _foldersWithoutArtwork.TryRemove(folder.Path, out _);
-            return await CopyIntoArtworkFolderAsync(folder, image, PosterSource.Manual);
+
+            // An image fetched from a pasted link keeps its address; one the user picked from disk has none.
+            _imageLinkUrls.TryRemove(image.Path, out string? posterUrl);
+            return await CopyIntoArtworkFolderAsync(folder, image, PosterSource.Manual, posterUrl);
         }
         catch (Exception e)
         {
@@ -333,7 +336,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             StorageFile target = await artworkFolder.CreateFileAsync(fileName, CreationCollisionOption.ReplaceExisting);
             await FileIO.WriteBytesAsync(target, bytes);
 
-            if (!await TryWriteScrapedPosterRowAsync(folderPath, fileName))
+            if (!await TryWriteScrapedPosterRowAsync(folderPath, fileName, posterUrl))
             {
                 // Lost a race against a manual poster set while the download was in flight -
                 // discard the file just written rather than leaving an orphaned image behind.
@@ -368,7 +371,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
     /// case (no prior poster) never touches it at all.
     /// </para>
     /// </summary>
-    internal async Task<bool> TryWriteScrapedPosterRowAsync(string folderPath, string fileName)
+    internal async Task<bool> TryWriteScrapedPosterRowAsync(string folderPath, string fileName, string? posterUrl = null)
     {
         FolderMetadataDto? existing = await _databaseService.LoadFolderMetadataAsync(folderPath);
         if (IsProtectedByManualPoster(existing))
@@ -376,7 +379,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             return false;
         }
 
-        string? previousPosterFile = await _databaseService.SetFolderPosterAsync(folderPath, fileName, PosterSource.Scraped);
+        string? previousPosterFile = await _databaseService.SetFolderPosterAsync(folderPath, fileName, PosterSource.Scraped, posterUrl);
         if (previousPosterFile is { Length: > 0 }
             && !string.Equals(previousPosterFile, fileName, StringComparison.OrdinalIgnoreCase))
         {
@@ -611,13 +614,13 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         return fileName;
     }
 
-    private async Task<string> CopyIntoArtworkFolderAsync(StorageFolder folder, StorageFile source, PosterSource kind)
+    private async Task<string> CopyIntoArtworkFolderAsync(StorageFolder folder, StorageFile source, PosterSource kind, string? posterUrl = null)
     {
         StorageFolder artworkFolder = await GetArtworkFolderAsync();
         string extension = System.IO.Path.GetExtension(source.Name);
         string fileName = BuildFileName(folder.Path, kind, extension);
         await source.CopyAsync(artworkFolder, fileName, NameCollisionOption.ReplaceExisting);
-        await RecordPosterAsync(folder.Path, fileName, kind, artworkFolder);
+        await RecordPosterAsync(folder.Path, fileName, kind, artworkFolder, posterUrl);
         return fileName;
     }
 
@@ -626,9 +629,10 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
     /// The write touches only the poster columns, so it cannot roll back a custom title saved
     /// between resolving the artwork and storing it.
     /// </summary>
-    private async Task RecordPosterAsync(string folderPath, string fileName, PosterSource source, StorageFolder artworkFolder)
+    private async Task RecordPosterAsync(
+        string folderPath, string fileName, PosterSource source, StorageFolder artworkFolder, string? posterUrl = null)
     {
-        string? supersededFileName = await _databaseService.SetFolderPosterAsync(folderPath, fileName, source);
+        string? supersededFileName = await _databaseService.SetFolderPosterAsync(folderPath, fileName, source, posterUrl);
         if (supersededFileName is not { Length: > 0 }
             || string.Equals(supersededFileName, fileName, StringComparison.OrdinalIgnoreCase))
         {

@@ -31,7 +31,7 @@ public sealed class ThrowingDatabaseService : IDatabaseService
     public Task SaveFolderMetadataAsync(FolderMetadataDto metadata) => throw Fail();
     public Task<FolderMetadataDto?> LoadFolderMetadataAsync(string path) => throw Fail();
     public Task<List<FolderMetadataDto>> ListFolderMetadataAsync() => throw Fail();
-    public Task<string?> SetFolderPosterAsync(string path, string posterFile, PosterSource source) => throw Fail();
+    public Task<string?> SetFolderPosterAsync(string path, string posterFile, PosterSource source, string? posterUrl = null) => throw Fail();
     public Task SetFolderCustomTitleAsync(string path, string? customTitle) => throw Fail();
     public Task<string?> ClearManualFolderPosterAsync(string path) => throw Fail();
     public Task DeleteFolderMetadataAsync(string path) => throw Fail();
