@@ -43,6 +43,10 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
 
     private readonly ISettingsService _settings;
     private readonly IDatabaseService _database;
+    private readonly IMetadataProviderFactory _metadataProviders;
+
+    // Covers looked up by AniList id, once per show per run, so nothing is asked for twice.
+    private readonly Dictionary<string, string> _onlineCovers = [];
     private readonly LibraryContext _libraryContext;
     private readonly PlayerContext _playerContext;
     private readonly PlayQueueContext _playQueueContext;
@@ -70,6 +74,7 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
     public DiscordPresenceService(
         ISettingsService settings,
         IDatabaseService database,
+        IMetadataProviderFactory metadataProviders,
         LibraryContext libraryContext,
         PlayerContext playerContext,
         PlayQueueContext playQueueContext,
@@ -78,6 +83,7 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
     {
         _settings = settings;
         _database = database;
+        _metadataProviders = metadataProviders;
         _libraryContext = libraryContext;
         _playerContext = playerContext;
         _playQueueContext = playQueueContext;
@@ -296,14 +302,47 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
                 : seriesIndex == 0 ? series
                 : await _database.LoadFolderMetadataAsync(paths[0]);
 
-            // A season's own poster, then its series' poster, as on the Home hero.
-            return new DiscordMediaSource(file.Name, folders, inLibrary, series?.CustomTitle, parent?.PosterUrl ?? series?.PosterUrl);
+            // A season's own poster, then its series' poster, as on the Home hero, then the show's cover online.
+            string? posterUrl = parent?.PosterUrl ?? series?.PosterUrl ?? await FindOnlineCoverAsync(paths);
+            return new DiscordMediaSource(file.Name, folders, inLibrary, series?.CustomTitle, posterUrl);
         }
         catch (Exception e)
         {
             _logger.LogInformation(e, "Could not read the folders above '{Path}'. Its name alone is used.", file.Path);
             return new DiscordMediaSource(file.Name, [], false, null, null);
         }
+    }
+
+    /// <summary>
+    /// The AniList cover of the nearest folder matched online, for a poster with no web address: one the user chose from
+    /// a file, or one scraped before addresses were kept. Asks only while online metadata and Show artwork are both on.
+    /// </summary>
+    /// <param name="paths">The folders above the file, nearest first.</param>
+    private async Task<string?> FindOnlineCoverAsync(IReadOnlyList<string> paths)
+    {
+        if (!_settings.DiscordShowArtwork || !_settings.MetadataEnabled) return null;
+
+        foreach (string path in paths)
+        {
+            FolderScrapeCacheDto? match = await _database.LoadScrapeCacheAsync(path);
+            // shortcut: only AniList matches are looked up, which is 33 of the owner's 34; add Jikan and TMDB if needed.
+            if (match is not { Provider: "anilist", ProviderId: { Length: > 0 } id }) continue;
+
+            lock (_onlineCovers)
+            {
+                if (_onlineCovers.TryGetValue(id, out string? known)) return known;
+            }
+
+            AniListMetadataProvider? aniList = _metadataProviders.GetEnabledProviders().OfType<AniListMetadataProvider>().FirstOrDefault();
+            if (aniList is null) return null;
+
+            string? url = await aniList.GetPosterUrlAsync(id, CancellationToken.None);
+            // Only a found cover is kept: a failed request is tried again on the next episode.
+            if (url is not null) lock (_onlineCovers) _onlineCovers[id] = url;
+            return url;
+        }
+
+        return null;
     }
 
     /// <summary>Attaches to the player's events, and detaches from the previous one. The caller holds <see cref="_gate"/>.</summary>

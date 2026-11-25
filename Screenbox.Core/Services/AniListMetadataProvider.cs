@@ -66,7 +66,23 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct)
+    public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct) => QueryAsync(SearchQuery, query, ct);
+
+    /// <summary>
+    /// Finds an entry's cover by its AniList id, for a show whose poster has no web address of its own: one scraped
+    /// before addresses were kept, or one the user chose from a file. Null when the id is unknown or the request fails.
+    /// </summary>
+    public async Task<string?> GetPosterUrlAsync(string id, CancellationToken ct)
+    {
+        if (!int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int number)) return null;
+
+        // The id is a number from the app's own cache, so it goes into the query text and the search's models are reused.
+        string byId = $$"""query { Page(perPage: 1) { media(id: {{number}}, type: ANIME) { id title { romaji english } coverImage { extraLarge large } } } }""";
+        IReadOnlyList<MetadataMatch> found = await QueryAsync(byId, "id " + id, ct).ConfigureAwait(false);
+        return found.Count > 0 ? found[0].PosterUrl : null;
+    }
+
+    private async Task<IReadOnlyList<MetadataMatch>> QueryAsync(string graphQuery, string query, CancellationToken ct)
     {
         using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_requestTimeout);
@@ -75,7 +91,7 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
         {
             AniListRequest requestBody = new()
             {
-                Query = SearchQuery,
+                Query = graphQuery,
                 Variables = new AniListVariables { Q = query }
             };
 
