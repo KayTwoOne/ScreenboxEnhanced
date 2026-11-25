@@ -39,4 +39,16 @@ if ($Version -match '^(\d+.\d+.\d+)$') {
   $xmlDoc.Package.Identity.Version = $Version
 }
 
+# The Discord helper needs both of these. Saving keeps them; this stops a release build if anything ever drops them.
+$ns = New-Object System.Xml.XmlNamespaceManager($xmlDoc.NameTable)
+$ns.AddNamespace('desktop', 'http://schemas.microsoft.com/appx/manifest/desktop/windows10')
+$ns.AddNamespace('rescap', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities')
+foreach ($xpath in @(
+    "//desktop:Extension[@Category='windows.fullTrustProcess'][@Executable='DiscordBridge\Screenbox.DiscordBridge.exe']",
+    "//rescap:Capability[@Name='runFullTrust']")) {
+  if (-not $xmlDoc.SelectSingleNode($xpath, $ns)) {
+    throw "Package.appxmanifest is missing $xpath, which the Discord helper needs."
+  }
+}
+
 $xmlDoc.Save($ManifestPath)
