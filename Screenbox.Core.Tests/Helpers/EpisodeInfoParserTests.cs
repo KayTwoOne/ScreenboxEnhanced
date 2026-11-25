@@ -157,4 +157,91 @@ public sealed class EpisodeInfoParserTests
         await Assert.That(info.Episode).IsEqualTo(23);
         await Assert.That(info.Title).IsEqualTo("The Origin of Blind Obedience -2");
     }
+
+    // The names below are invented. Each one carries a pattern a real library showed.
+
+    [Test]
+    public async Task Parse_SeasonWithEpisodeInBrackets_ReadsBoth()
+    {
+        EpisodeInfo info = EpisodeInfoParser.Parse("Neon Harbour - Season 1 (10).mkv");
+
+        await Assert.That(info.Season).IsEqualTo(1);
+        await Assert.That(info.Episode).IsEqualTo(10);
+    }
+
+    [Test]
+    public async Task Parse_EpisodeWord_ReadsTheNumber()
+    {
+        await Assert.That(EpisodeInfoParser.Parse("Neon Harbour - Second Tide Episode (4).mkv").Episode).IsEqualTo(4);
+        await Assert.That(EpisodeInfoParser.Parse("Episode 5.mkv").Episode).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task Parse_MergedSuffix_IsNotATitle()
+    {
+        EpisodeInfo info = EpisodeInfoParser.Parse("[Grp] Neon Harbour - 60_Merged.mkv");
+
+        await Assert.That(info.Episode).IsEqualTo(60);
+        await Assert.That(info.Title).IsNull();
+    }
+
+    [Test]
+    public async Task Parse_TitleAfterSeasonAndEpisode_IsRead()
+    {
+        EpisodeInfo info = EpisodeInfoParser.Parse("Neon Harbour - S01E02 - The Lighthouse.mkv");
+
+        await Assert.That(info.Title).IsEqualTo("The Lighthouse");
+    }
+
+    [Test]
+    public async Task Parse_SceneTagsAfterSeasonAndEpisode_AreNotATitle()
+    {
+        await Assert.That(EpisodeInfoParser.Parse("Neon.Harbour.S01E02.1080p.WEB-DL.x264.mkv").Title).IsNull();
+        await Assert.That(EpisodeInfoParser.Parse("[Grp] Neon Harbour - S02E06..mkv").Title).IsNull();
+    }
+
+    [Test]
+    public async Task Parse_OpeningsEndingsCreditlessAndTrailers_AreSpecials()
+    {
+        foreach (string name in new[]
+        {
+            "Neon Harbour - OP1 - A Song.mkv",
+            "Neon Harbour - ED2 - A Song.mkv",
+            "[Grp] Neon Harbour - S01 OP.mkv",
+            "[Grp] Creditless Ending 2.mkv",
+            "Neon Harbour - Season 1 - Trailer 1.mkv"
+        })
+        {
+            await Assert.That(EpisodeInfoParser.Parse(name).IsSpecial).IsTrue().Because(name);
+        }
+    }
+
+    [Test]
+    public async Task Parse_NameEd_IsNotAnEnding()
+    {
+        await Assert.That(EpisodeInfoParser.Parse("Neon Harbour - 03 - Ed Returns.mkv").IsSpecial).IsFalse();
+    }
+
+    [Test]
+    public async Task CleanTitle_DropsGroupTagsAndSceneDots()
+    {
+        await Assert.That(EpisodeInfoParser.CleanTitle("[Grp]Kami no Kaze._-_(Dual Audio_10bit_BD1080p_x265).mkv")).IsEqualTo("Kami no Kaze");
+        await Assert.That(EpisodeInfoParser.CleanTitle("Paper.Lanterns.2016.1080p.BluRay.x264-[YTS].mkv")).IsEqualTo("Paper Lanterns");
+    }
+
+    [Test]
+    public async Task CleanTitle_KeepsAYearThatIsPartOfTheTitle()
+    {
+        await Assert.That(EpisodeInfoParser.CleanTitle("Orbit 2049.mkv")).IsEqualTo("Orbit 2049");
+        await Assert.That(EpisodeInfoParser.CleanTitle("Orbit.2049.2017.1080p.WEB-DL.mkv")).IsEqualTo("Orbit 2049");
+    }
+
+    [Test]
+    public async Task ParseShowName_IsTheTitleBeforeTheEpisode()
+    {
+        await Assert.That(EpisodeInfoParser.ParseShowName("Neon.Harbour.At.Night.S01E01.mkv")).IsEqualTo("Neon Harbour At Night");
+        await Assert.That(EpisodeInfoParser.ParseShowName("[Grp] Neon Harbour - 056 - A Title.mkv")).IsEqualTo("Neon Harbour");
+        await Assert.That(EpisodeInfoParser.ParseShowName("Neon Harbour - Season 1 (3).mkv")).IsEqualTo("Neon Harbour");
+        await Assert.That(EpisodeInfoParser.ParseShowName("Episode 3.mkv")).IsEqualTo(string.Empty);
+    }
 }
