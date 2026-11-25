@@ -8,6 +8,7 @@
     xmlns:controls="using:Screenbox.Controls"
     xmlns:converters="using:Screenbox.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:extensions="using:Screenbox.Extensions"
     xmlns:helpers="using:Screenbox.Helpers"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -154,26 +155,27 @@
                 <ScrollViewer
                     Width="328"
                     Margin="0,0,-52,0"
-                    Padding="56,16,32,0"
                     HorizontalScrollBarVisibility="Disabled"
                     HorizontalScrollMode="Disabled"
                     VerticalScrollBarVisibility="Hidden"
                     Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay}">
-                    <StackPanel>
-                        <Border
+                    <!--  A margin, not the viewer's padding: the viewer clips to its padding, which would cut off the poster's shadow.  -->
+                    <StackPanel Margin="56,16,32,0">
+                        <Grid
                             Width="240"
                             Height="339"
-                            AutomationProperties.AccessibilityView="Raw"
-                            BorderBrush="{ThemeResource EmberStrokeSubtleBrush}"
-                            BorderThickness="1"
-                            CornerRadius="6"
-                            FlowDirection="LeftToRight"
-                            Shadow="{StaticResource ElevationThemeShadow}"
-                            Translation="0,0,32">
-                            <Border.Background>
-                                <ImageBrush ImageSource="{x:Bind ViewModel.Poster, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
-                            </Border.Background>
-                        </Border>
+                            FlowDirection="LeftToRight">
+                            <Border extensions:ShadowExtensions.IsPosterShadow="True" />
+                            <Border
+                                AutomationProperties.AccessibilityView="Raw"
+                                BorderBrush="{ThemeResource EmberStrokeSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{x:Bind ViewModel.Poster, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                        </Grid>
                         <Button
                             Height="44"
                             Margin="0,24,0,0"

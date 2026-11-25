@@ -268,24 +268,25 @@
                         Background="{ThemeResource EmberHeroScrimTopBrush}" />
                     <!--  A card above the scrims, as on season pages, sitting low enough to clear the Open file(s) button.  -->
                     <Grid x:Name="HeroPosterLayer">
-                        <Border
+                        <Grid
                             Width="240"
                             Height="339"
                             Margin="56,0,56,40"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
-                            AutomationProperties.AccessibilityView="Raw"
-                            BorderBrush="{ThemeResource EmberStrokeSubtleBrush}"
-                            BorderThickness="1"
-                            CornerRadius="6"
                             FlowDirection="LeftToRight"
-                            Shadow="{StaticResource ElevationThemeShadow}"
-                            Translation="0,0,32"
                             Visibility="{x:Bind ViewModel.Hero.Poster, Converter={StaticResource EmptyObjectToVisibilityConverter}, Mode=OneWay}">
-                            <Border.Background>
-                                <ImageBrush ImageSource="{x:Bind ViewModel.Hero.Poster, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
-                            </Border.Background>
-                        </Border>
+                            <Border extensions:ShadowExtensions.IsPosterShadow="True" />
+                            <Border
+                                AutomationProperties.AccessibilityView="Raw"
+                                BorderBrush="{ThemeResource EmberStrokeSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{x:Bind ViewModel.Hero.Poster, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                        </Grid>
                     </Grid>
 
                     <!--  Its width is set in code to keep the text on the part of the scrim that is at least 92% opaque.  -->
