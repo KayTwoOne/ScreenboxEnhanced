@@ -6,7 +6,7 @@ namespace Screenbox.Core.Tests.Helpers;
 public sealed class DiscordActivityBuilderTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 25, 20, 0, 0, TimeSpan.Zero);
-    private static readonly DiscordActivityLabels Labels = new("Film", "Extra", "Playing", "Paused", p => "Paused at " + p);
+    private static readonly DiscordActivityLabels Labels = new("Film", "Extra", "Playing", "Paused", p => "Paused at " + p, "Music", "Browsing files");
     private static readonly DiscordPlayback Playing = new(true, TimeSpan.FromMinutes(11) + TimeSpan.FromSeconds(20), TimeSpan.FromMinutes(23));
 
     private static DiscordActivity Build(
@@ -233,5 +233,74 @@ public sealed class DiscordActivityBuilderTests
         await Assert.That(set).StartsWith("{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":42,\"activity\":{\"type\":3,\"details\":\"Show - E01\"");
         await Assert.That(set).EndsWith("},\"nonce\":\"n1\"}");
         await Assert.That(clear).IsEqualTo("{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":42},\"nonce\":\"n2\"}");
+    }
+
+    [Test]
+    [Arguments("03. Harbour Lights [320kbps].mp3", "Harbour Lights")]
+    [Arguments("Northfold - Glass Weather (Official Audio).m4a", "Northfold - Glass Weather")]
+    [Arguments("1-07 Paper_Kites_(2019)_WEB_FLAC.flac", "Paper Kites")]
+    [Arguments("Placeholder Choir - Lantern Song (feat. Ada Vale).ogg", "Placeholder Choir - Lantern Song (feat. Ada Vale)")]
+    [Arguments("07 - Quiet Harbour (Official Music Video).mp3", "Quiet Harbour")]
+    [Arguments("99 Lanterns.mp3", "99 Lanterns")]
+    [Arguments("1984 - Paper Moon.mp3", "1984 - Paper Moon")]
+    [Arguments("Web of Lanterns.flac", "Web of Lanterns")]
+    [Arguments("Lantern Song 24-bit 96kHz.flac", "Lantern Song")]
+    [Arguments("Lantern Song (24bit 44.1 kHz).flac", "Lantern Song")]
+    [Arguments("[FLAC].flac", "[FLAC]")]
+    public async Task CleanTrackName_DropsNumbersTagsAndFormats_AndKeepsTheTitle(string fileName, string expected)
+    {
+        await Assert.That(DiscordActivityBuilder.CleanTrackName(fileName)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Music_IsListening_WithTheCleanNameAndTheIcon()
+    {
+        DiscordActivity activity = DiscordActivityBuilder.BuildMusic("03. Harbour Lights [320kbps].mp3", Playing, Labels, Now);
+
+        await Assert.That(activity.Type).IsEqualTo(DiscordActivityBuilder.ListeningType);
+        await Assert.That(activity.Details).IsEqualTo("Harbour Lights");
+        await Assert.That(activity.State).IsEqualTo("Music");
+        await Assert.That(activity.LargeImage).IsEqualTo(DiscordActivityBuilder.FallbackImage);
+        await Assert.That(activity.SmallImage).IsEqualTo("play");
+        await Assert.That(activity.Start).IsEqualTo((Now - Playing.Position).ToUnixTimeSeconds() * 1000);
+        await Assert.That(activity.End).IsEqualTo(activity.Start + (long)Playing.Length.TotalMilliseconds);
+        await Assert.That(DiscordActivityBuilder.ToJson(activity)).StartsWith("{\"type\":2,");
+    }
+
+    [Test]
+    public async Task PausedMusic_SaysWhere_AndStopsTheTime()
+    {
+        DiscordActivity activity = DiscordActivityBuilder.BuildMusic("Harbour Lights.mp3", Playing with { IsPlaying = false }, Labels, Now);
+
+        await Assert.That(activity.State).IsEqualTo("Paused at 11:20");
+        await Assert.That(activity.SmallImage).IsEqualTo("pause");
+        await Assert.That(activity.Start).IsNull();
+        await Assert.That(activity.End).IsNull();
+    }
+
+    [Test]
+    public async Task Browsing_IsPlaying_CountsFromWhenItBegan_WithNoSmallImage()
+    {
+        DateTimeOffset since = Now.AddMinutes(-4).AddMilliseconds(-310);
+        DiscordActivity activity = DiscordActivityBuilder.BuildBrowsing(Labels, since);
+        string json = DiscordActivityBuilder.ToJson(activity);
+
+        await Assert.That(activity.Type).IsEqualTo(DiscordActivityBuilder.PlayingType);
+        await Assert.That(activity.Details).IsEqualTo("Browsing files");
+        await Assert.That(activity.Start).IsEqualTo(since.ToUnixTimeSeconds() * 1000);
+        await Assert.That(activity.End).IsNull();
+        await Assert.That(json).StartsWith("{\"type\":0,\"details\":\"Browsing files\"");
+        await Assert.That(json).DoesNotContain("small_image");
+        await Assert.That(json).DoesNotContain("\"end\"");
+    }
+
+    [Test]
+    public async Task Browsing_DescribedTwice_IsTheSameText()
+    {
+        DateTimeOffset since = Now.AddSeconds(-30);
+
+        await Assert.That(DiscordActivityBuilder.ToJson(DiscordActivityBuilder.BuildBrowsing(Labels, since)))
+            .IsEqualTo(DiscordActivityBuilder.ToJson(DiscordActivityBuilder.BuildBrowsing(Labels, since)))
+            .Because("The throttle drops a repeat, so an idle app sends Browsing once.");
     }
 }

@@ -1417,10 +1417,10 @@
     <value>off by default</value>
   </data>
   <data name="SettingsDiscordEnabledHeader" xml:space="preserve">
-    <value>Show what I'm watching on Discord</value>
+    <value>Show what I'm playing on Discord</value>
   </data>
   <data name="SettingsDiscordEnabledDescription" xml:space="preserve">
-    <value>Your Discord friends see the show, episode, artwork and whether it is playing.</value>
+    <value>Your Discord friends see what you watch or listen to, its artwork and whether it is playing. When nothing is playing, it says you are browsing.</value>
   </data>
   <data name="SettingsDiscordShowArtworkHeader" xml:space="preserve">
     <value>Show artwork</value>
@@ -1462,5 +1462,13 @@
   <data name="DiscordActivityPausedAt" xml:space="preserve">
     <value>Paused at {0}</value>
     <comment>#Format[String position]</comment>
+  </data>
+  <data name="DiscordActivityMusic" xml:space="preserve">
+    <value>Music</value>
+    <comment>Second line of the Discord activity while music plays</comment>
+  </data>
+  <data name="DiscordActivityBrowsing" xml:space="preserve">
+    <value>Browsing files</value>
+    <comment>First line of the Discord activity while nothing is playing</comment>
   </data>
 </root>

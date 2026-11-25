@@ -17,7 +17,10 @@ namespace Screenbox.Core.Helpers;
 /// <param name="Playing">The small image's text while playing.</param>
 /// <param name="Paused">The small image's text while paused.</param>
 /// <param name="PausedAt">Turns a position such as 11:20 into the second line while paused.</param>
-public sealed record DiscordActivityLabels(string Film, string Extra, string Playing, string Paused, Func<string, string> PausedAt);
+/// <param name="Music">The second line while music plays.</param>
+/// <param name="Browsing">The first line while nothing is playing.</param>
+public sealed record DiscordActivityLabels(
+    string Film, string Extra, string Playing, string Paused, Func<string, string> PausedAt, string Music, string Browsing);
 
 /// <summary>Where a file sits, and what the user has said about its folders.</summary>
 /// <param name="FileName">The file's name, with its extension.</param>
@@ -25,8 +28,9 @@ public sealed record DiscordActivityLabels(string Film, string Extra, string Pla
 /// <param name="IsInLibrary">True when the file is inside a library folder.</param>
 /// <param name="CustomTitle">The series folder's custom title, if it has one.</param>
 /// <param name="PosterUrl">The web address of the poster, when it came from the web.</param>
+/// <param name="IsMusic">True for music, which is described by its file name alone.</param>
 public sealed record DiscordMediaSource(
-    string FileName, IReadOnlyList<string> Folders, bool IsInLibrary, string? CustomTitle, string? PosterUrl);
+    string FileName, IReadOnlyList<string> Folders, bool IsInLibrary, string? CustomTitle, string? PosterUrl, bool IsMusic = false);
 
 /// <summary>What is playing.</summary>
 /// <param name="IsPlaying">True while playing, false while paused.</param>
@@ -41,10 +45,12 @@ public readonly record struct DiscordPlayback(bool IsPlaying, TimeSpan Position,
 /// <param name="End">When playback will end, in Unix milliseconds, while playing and the length is known.</param>
 /// <param name="LargeImage">The poster's web address, or the Discord application's own image key.</param>
 /// <param name="LargeText">The large image's text.</param>
-/// <param name="SmallImage">The play or pause image key.</param>
+/// <param name="SmallImage">The play or pause image key, or none while browsing.</param>
 /// <param name="SmallText">The small image's text.</param>
+/// <param name="Type">Discord's activity type: 3 Watching, 2 Listening, 0 Playing.</param>
 public sealed record DiscordActivity(
-    string Details, string? State, long? Start, long? End, string LargeImage, string? LargeText, string SmallImage, string SmallText);
+    string Details, string? State, long? Start, long? End, string LargeImage, string? LargeText, string? SmallImage, string? SmallText,
+    int Type = DiscordActivityBuilder.WatchingType);
 
 /// <summary>
 /// Decides what Discord shows for a file. Pure logic with no I/O, so every rule can be checked without Discord.
@@ -63,10 +69,33 @@ public static partial class DiscordActivityBuilder
     // Discord refuses a text shorter than 2 characters. A blank Braille cell pads one without showing.
     private const char Padding = '⠀';
 
-    private const int WatchingType = 3;
+    /// <summary>Discord's Watching activity type.</summary>
+    public const int WatchingType = 3;
+
+    /// <summary>Discord's Listening activity type.</summary>
+    public const int ListeningType = 2;
+
+    /// <summary>Discord's general activity type, shown as Playing, used while browsing.</summary>
+    public const int PlayingType = 0;
 
     [GeneratedRegex(@"^\s*Season\s*(\d{1,2})\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BareSeasonFolderRegex();
+
+    // Bracketed tags, and parentheses holding only a year or a release note. "(feat. ...)" and the like stay.
+    [GeneratedRegex(@"\[[^\]]*\]|\{[^}]*\}|\(\s*(?:\d{4}|official(?:\s+music)?\s+(?:audio|video)|lyrics?(?:\s+video)?|audio|visuali[sz]er|hd|hq)\s*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TrackTagRegex();
+
+    // Formats in capitals only, so a title word such as "Web" stays; bitrates, bit depths and sample rates in any case.
+    [GeneratedRegex(@"\b(?:FLAC|MP3|AAC|ALAC|OPUS|OGG|WAV|WEB|CD|V0|Hi-Res)\b|(?i:\b\d{2,4}\s?kbps\b|\b\d{2}[\s-]?bit\b|\b\d{2,3}(?:\.\d)?\s?khz\b)", RegexOptions.CultureInvariant)]
+    private static partial Regex TrackFormatRegex();
+
+    // Parentheses or brackets left empty once the formats inside them are gone.
+    [GeneratedRegex(@"\(\s*\)|\[\s*\]", RegexOptions.CultureInvariant)]
+    private static partial Regex EmptyBracketsRegex();
+
+    // A track number: zero-padded ("03 "), dotted or dashed ("3. ", "3 - "), or disc-track ("1-07 "). "99 Luftballons" keeps its number.
+    [GeneratedRegex(@"^\s*(?:\d{1,2}-\d{1,3}\s+|0\d{1,2}\s*(?:[.\-]\s*)?|\d{1,3}\s*(?:\.|\s-)\s*)", RegexOptions.CultureInvariant)]
+    private static partial Regex TrackNumberRegex();
 
     /// <summary>Builds the activity for a file.</summary>
     /// <param name="source">The file and its folders.</param>
@@ -90,16 +119,7 @@ public static partial class DiscordActivityBuilder
             }
             : labels.PausedAt(Humanizer.ToDuration(playback.Position));
 
-        long? start = null;
-        long? end = null;
-        if (playback.IsPlaying)
-        {
-            // Whole seconds, so the same moment described twice compares equal and is not sent again.
-            long startSeconds = (now - playback.Position).ToUnixTimeSeconds();
-            start = startSeconds * 1000;
-            end = playback.Length > TimeSpan.Zero ? (startSeconds + (long)playback.Length.TotalSeconds) * 1000 : null;
-        }
-
+        (long? start, long? end) = Timestamps(playback, now);
         string largeImage = showArtwork && IsUsableImage(source.PosterUrl) ? source.PosterUrl! : FallbackImage;
 
         return new DiscordActivity(
@@ -111,6 +131,51 @@ public static partial class DiscordActivityBuilder
             FitText(description.Series),
             playback.IsPlaying ? "play" : "pause",
             FitText(playback.IsPlaying ? labels.Playing : labels.Paused) ?? string.Empty);
+    }
+
+    /// <summary>Builds the Listening activity for a music file, named by its cleaned file name.</summary>
+    public static DiscordActivity BuildMusic(string fileName, DiscordPlayback playback, DiscordActivityLabels labels, DateTimeOffset now)
+    {
+        (long? start, long? end) = Timestamps(playback, now);
+        return new DiscordActivity(
+            FitText(CleanTrackName(fileName)) ?? new string(Padding, 2),
+            FitText(playback.IsPlaying ? labels.Music : labels.PausedAt(Humanizer.ToDuration(playback.Position))),
+            start,
+            end,
+            FallbackImage,
+            null,
+            playback.IsPlaying ? "play" : "pause",
+            FitText(playback.IsPlaying ? labels.Playing : labels.Paused),
+            ListeningType);
+    }
+
+    /// <summary>Builds the resting activity shown while nothing is playing or paused.</summary>
+    /// <param name="labels">The app's words.</param>
+    /// <param name="since">When browsing began, which Discord counts the time from.</param>
+    public static DiscordActivity BuildBrowsing(DiscordActivityLabels labels, DateTimeOffset since) => new(
+        FitText(labels.Browsing) ?? new string(Padding, 2),
+        null,
+        since.ToUnixTimeSeconds() * 1000,
+        null,
+        FallbackImage,
+        null,
+        null,
+        null,
+        PlayingType);
+
+    /// <summary>
+    /// A music file's name without its track number, bracketed tags, release notes such as (Official Audio), years,
+    /// formats or bitrates. An artist written in the name stays. Falls back to the plain name if nothing is left.
+    /// </summary>
+    public static string CleanTrackName(string fileName)
+    {
+        string name = System.IO.Path.GetFileNameWithoutExtension(fileName).Replace('_', ' ');
+        string clean = TrackNumberRegex().Replace(name, string.Empty);
+        clean = TrackTagRegex().Replace(clean, " ");
+        clean = TrackFormatRegex().Replace(clean, " ");
+        clean = EmptyBracketsRegex().Replace(clean, " ");
+        clean = string.Join(' ', clean.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim(' ', '-', '–');
+        return clean.Length > 0 ? clean : name.Trim();
     }
 
     /// <summary>Writes the activity as Discord's activity object, on one line.</summary>
@@ -258,10 +323,21 @@ public static partial class DiscordActivityBuilder
 
     private static string? NonEmpty(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
+    /// <summary>Start and end in Unix milliseconds while playing; none while paused.</summary>
+    private static (long? Start, long? End) Timestamps(DiscordPlayback playback, DateTimeOffset now)
+    {
+        if (!playback.IsPlaying) return (null, null);
+
+        // Whole seconds, so the same moment described twice compares equal and is not sent again.
+        long startSeconds = (now - playback.Position).ToUnixTimeSeconds();
+        long? end = playback.Length > TimeSpan.Zero ? (startSeconds + (long)playback.Length.TotalSeconds) * 1000 : null;
+        return (startSeconds * 1000, end);
+    }
+
     private static void WriteActivity(Utf8JsonWriter writer, DiscordActivity activity)
     {
         writer.WriteStartObject();
-        writer.WriteNumber("type", WatchingType);
+        writer.WriteNumber("type", activity.Type);
         writer.WriteString("details", activity.Details);
         if (activity.State is not null) writer.WriteString("state", activity.State);
         if (activity.Start is { } start)
@@ -275,8 +351,8 @@ public static partial class DiscordActivityBuilder
         writer.WriteStartObject("assets");
         writer.WriteString("large_image", activity.LargeImage);
         if (activity.LargeText is not null) writer.WriteString("large_text", activity.LargeText);
-        writer.WriteString("small_image", activity.SmallImage);
-        writer.WriteString("small_text", activity.SmallText);
+        if (activity.SmallImage is not null) writer.WriteString("small_image", activity.SmallImage);
+        if (activity.SmallText is not null) writer.WriteString("small_text", activity.SmallText);
         writer.WriteEndObject();
         writer.WriteEndObject();
     }

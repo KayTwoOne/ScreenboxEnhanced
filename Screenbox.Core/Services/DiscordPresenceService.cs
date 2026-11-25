@@ -71,6 +71,9 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
     private DateTimeOffset _anchorTime;
     private double _anchorRate;
 
+    // When the app last had nothing playing, which the Browsing activity counts from. Null while something plays.
+    private DateTimeOffset? _browsingSince;
+
     public DiscordPresenceService(
         ISettingsService settings,
         IDatabaseService database,
@@ -204,6 +207,7 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
                 _item = null;
                 _describedItem = null;
                 _source = null;
+                _browsingSince = null;
                 if (_writer is not null)
                 {
                     Write(DiscordBridgeProtocol.Clear(DiscordActivityBuilder.ToCommand(null, Environment.ProcessId, NewNonce())));
@@ -267,12 +271,13 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
 
     /// <summary>
     /// Reads what the builder needs about a file: its folders up to the library folder, the series folder's custom
-    /// title, and the poster's web address. Null for music, which is not watched.
+    /// title, and the poster's web address. Music is named by its file alone.
     /// </summary>
     [DynamicWindowsRuntimeCast(typeof(StorageFile))]
     private async Task<DiscordMediaSource?> DescribeAsync(MediaViewModel item)
     {
-        if (item.MediaType == MediaPlaybackType.Music) return null;
+        // Music is named by its file alone, so its folders are not read.
+        if (item.MediaType == MediaPlaybackType.Music) return new DiscordMediaSource((item.Source as StorageFile)?.Name ?? item.Name, [], false, null, null, IsMusic: true);
         if (item.Source is not StorageFile file) return new DiscordMediaSource(item.Name, [], false, null, null);
 
         try
@@ -405,16 +410,25 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
             {
                 bool playing = player.PlaybackState == MediaPlaybackState.Playing;
                 TimeSpan position = player.Position;
-                DiscordActivity activity = DiscordActivityBuilder.Build(
-                    _source, new DiscordPlayback(playing, position, player.NaturalDuration),
-                    _settings.DiscordShowArtwork, _settings.DiscordShowEpisodeTitle, _labels, now);
+                DiscordPlayback playback = new(playing, position, player.NaturalDuration);
+                DiscordActivity activity = _source.IsMusic
+                    ? DiscordActivityBuilder.BuildMusic(_source.FileName, playback, _labels, now)
+                    : DiscordActivityBuilder.Build(
+                        _source, playback, _settings.DiscordShowArtwork, _settings.DiscordShowEpisodeTitle, _labels, now);
                 state = DiscordActivityBuilder.ToJson(activity);
                 _anchorPosition = position;
                 _anchorTime = now;
                 _anchorRate = playing ? player.PlaybackRate : 0;
+                _browsingSince = null;
+            }
+            else
+            {
+                // Nothing playing or paused. The start stays put while idle, so the same text repeats and the throttle drops it.
+                _browsingSince ??= now;
+                state = DiscordActivityBuilder.ToJson(DiscordActivityBuilder.BuildBrowsing(_labels, _browsingSince.Value));
             }
 
-            // An empty state clears the activity: nothing is playing, or it is music.
+            // An empty state would clear the activity; while connected there is always something to show.
             if (_throttle.Offer(state, now) is { } due)
             {
                 _sendTimer.Change(due - now, Timeout.InfiniteTimeSpan);

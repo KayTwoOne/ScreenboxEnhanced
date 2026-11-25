@@ -168,7 +168,9 @@ sealed partial class App : Application
             Strings.Resources.DiscordActivityExtra,
             Strings.Resources.DiscordActivityPlaying,
             Strings.Resources.DiscordActivityPaused,
-            Strings.Resources.DiscordActivityPausedAt));
+            Strings.Resources.DiscordActivityPausedAt,
+            Strings.Resources.DiscordActivityMusic,
+            Strings.Resources.DiscordActivityBrowsing));
         services.AddLogging(builder =>
         {
 #if DEBUG
