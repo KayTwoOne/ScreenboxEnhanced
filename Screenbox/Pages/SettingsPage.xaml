@@ -127,78 +127,6 @@
             </Setter>
         </Style>
 
-        <!--  One segment of a segmented control. Each segment sets its own corners and edges, so the three share one outline.  -->
-        <Style x:Key="SegmentRadioButtonStyle" TargetType="RadioButton">
-            <Setter Property="MinHeight" Value="36" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{ThemeResource EmberStrokeControlBrush}" />
-            <Setter Property="BorderThickness" Value="1,1,0,1" />
-            <Setter Property="Foreground" Value="{ThemeResource EmberTextBrush}" />
-            <Setter Property="UseSystemFocusVisuals" Value="True" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Grid
-                            x:Name="RootGrid"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}">
-                            <Border
-                                x:Name="CheckedFill"
-                                Background="{ThemeResource EmberAccentBrush}"
-                                CornerRadius="{TemplateBinding CornerRadius}"
-                                Visibility="Collapsed" />
-                            <ContentPresenter
-                                x:Name="ContentPresenter"
-                                Margin="{TemplateBinding Padding}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Content="{TemplateBinding Content}"
-                                ContentTemplate="{TemplateBinding ContentTemplate}"
-                                Foreground="{TemplateBinding Foreground}" />
-                            <VisualStateManager.VisualStateGroups>
-                                <VisualStateGroup x:Name="CommonStates">
-                                    <VisualState x:Name="Normal" />
-                                    <VisualState x:Name="PointerOver">
-                                        <VisualState.Setters>
-                                            <Setter Target="RootGrid.Background" Value="{ThemeResource EmberSurfaceHoverBrush}" />
-                                            <Setter Target="CheckedFill.Background" Value="{ThemeResource EmberAccentHoverBrush}" />
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="Pressed">
-                                        <VisualState.Setters>
-                                            <Setter Target="RootGrid.Background" Value="{ThemeResource EmberSurfacePressedBrush}" />
-                                            <Setter Target="CheckedFill.Background" Value="{ThemeResource EmberAccentPressedBrush}" />
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="Disabled">
-                                        <VisualState.Setters>
-                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                </VisualStateGroup>
-                                <VisualStateGroup x:Name="CheckStates">
-                                    <VisualState x:Name="Checked">
-                                        <VisualState.Setters>
-                                            <Setter Target="CheckedFill.Visibility" Value="Visible" />
-                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource EmberOnAccentBrush}" />
-                                            <Setter Target="ContentPresenter.FontWeight" Value="ExtraBold" />
-                                        </VisualState.Setters>
-                                    </VisualState>
-                                    <VisualState x:Name="Unchecked" />
-                                    <VisualState x:Name="Indeterminate" />
-                                </VisualStateGroup>
-                            </VisualStateManager.VisualStateGroups>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <XamlUICommand
             x:Key="RemoveVideosFolderCommand"
             Command="{x:Bind ViewModel.RemoveVideosFolderCommand}"
@@ -354,6 +282,7 @@
                                         Checked="EmberAccentButton_Checked"
                                         GroupName="AccentColour"
                                         IsChecked="{x:Bind IsOption(ViewModel.AccentMode, 0), Mode=OneWay}"
+                                        MinWidth="176"
                                         Style="{StaticResource AccentSwatchRadioButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <Ellipse
@@ -374,6 +303,7 @@
                                         Checked="WindowsAccentButton_Checked"
                                         GroupName="AccentColour"
                                         IsChecked="{x:Bind IsOption(ViewModel.AccentMode, 1), Mode=OneWay}"
+                                        MinWidth="176"
                                         Style="{StaticResource AccentSwatchRadioButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <Ellipse
@@ -396,6 +326,7 @@
                                         Click="CustomAccentButton_Click"
                                         GroupName="AccentColour"
                                         IsChecked="{x:Bind IsOption(ViewModel.AccentMode, 2), Mode=OneWay}"
+                                        MinWidth="176"
                                         Style="{StaticResource AccentSwatchRadioButtonStyle}">
                                         <FlyoutBase.AttachedFlyout>
                                             <Flyout Placement="Bottom">
@@ -450,26 +381,17 @@
                             Description="{x:Bind strings:Resources.SettingsTileSizeDescription}"
                             Header="{x:Bind strings:Resources.SettingsTileSizeHeader}"
                             HeaderIcon="{ui:FontIcon Glyph=&#xF0E2;}">
+                            <!--  The same chips as Accent colour, so a choice looks chosen the same way everywhere. Columns share the widest width.  -->
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsTileSizeHeader}"
                                 MaxColumns="3"
                                 SelectedIndex="{x:Bind ViewModel.TileSize, Mode=TwoWay}">
                                 <muxc:RadioButtons.Resources>
-                                    <x:Double x:Key="RadioButtonsColumnSpacing">0</x:Double>
+                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
                                 </muxc:RadioButtons.Resources>
-                                <RadioButton
-                                    Content="{x:Bind strings:Resources.TileSizeSmall}"
-                                    CornerRadius="4,0,0,4"
-                                    Style="{StaticResource SegmentRadioButtonStyle}" />
-                                <RadioButton
-                                    Content="{x:Bind strings:Resources.TileSizeMedium}"
-                                    CornerRadius="0"
-                                    Style="{StaticResource SegmentRadioButtonStyle}" />
-                                <RadioButton
-                                    BorderThickness="1"
-                                    Content="{x:Bind strings:Resources.TileSizeLarge}"
-                                    CornerRadius="0,4,4,0"
-                                    Style="{StaticResource SegmentRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeSmall}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeMedium}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeLarge}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
                             </muxc:RadioButtons>
                         </ctc:SettingsCard>
 
