@@ -661,3 +661,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Onest
+
+**Source**: [https://github.com/googlefonts/onest](https://github.com/googlefonts/onest)
+
+Copyright 2021 The Onest Project Authors. Licensed under the SIL Open Font License, Version 1.1. The full licence ships with the font as `Screenbox/Assets/Fonts/Onest-OFL.txt`.
+
+## Big Shoulders Display
+
+**Source**: [https://github.com/xotypeco/big_shoulders](https://github.com/xotypeco/big_shoulders)
+
+Copyright 2019 The Big Shoulders Project Authors. Licensed under the SIL Open Font License, Version 1.1. The full licence ships with the font as `Screenbox/Assets/Fonts/BigShouldersDisplay-OFL.txt`.
