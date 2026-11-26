@@ -218,6 +218,9 @@ public interface ISettingsService
     /// <summary>Gets or sets whether the Other folders section of the Videos library is collapsed. Off by default.</summary>
     bool VideosOtherFoldersCollapsed { get; set; }
 
+    /// <summary>Gets or sets whether the Other folders section of the Music library is collapsed. Off by default.</summary>
+    bool MusicOtherFoldersCollapsed { get; set; }
+
     /// <summary>Gets or sets whether Discord shows a poster that came from the web. On by default.</summary>
     bool DiscordShowArtwork { get; set; }
 

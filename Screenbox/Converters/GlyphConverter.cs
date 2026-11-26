@@ -256,7 +256,15 @@ public static partial class GlyphConverter
     /// <returns>
     /// A glyph code representing the storage item type (folder, file, audio, or video).
     /// </returns>
-    public static string ToStorageItemGlyph(IStorageItem item)
+    public static string ToStorageItemGlyph(IStorageItem item) => ToStorageItemGlyph(item, false);
+
+    /// <summary>
+    /// Gets the glyph for a storage item, with a music note for a folder from the Music library.
+    /// </summary>
+    /// <param name="item">A <see cref="IStorageItem"/> representing a file or folder.</param>
+    /// <param name="isInMusicLibrary">Whether the item was listed from the Music library.</param>
+    /// <returns>A glyph code representing the storage item.</returns>
+    public static string ToStorageItemGlyph(IStorageItem item, bool isInMusicLibrary)
     {
         const string FolderGlyph = "\uE8B7";
         const string DocumentGlyph = "\uE8A5";
@@ -266,6 +274,7 @@ public static partial class GlyphConverter
             IStorageFile file when file.IsSupportedVideo() => MoviesGlyph,
             IStorageFile file when file.IsSupportedAudio() => AudioGlyph,
             IStorageFile => DocumentGlyph,
+            _ when isInMusicLibrary => AudioGlyph,
             _ => FolderGlyph,
         };
     }

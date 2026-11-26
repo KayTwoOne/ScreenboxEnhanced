@@ -23,7 +23,7 @@
 
     <Page.Resources>
         <ResourceDictionary>
-            <!--  The Videos library root's sections. The grid shows this instead of ViewModel.Items while there are categories.  -->
+            <!--  A library root's sections. The grid shows this instead of ViewModel.Items while there are categories.  -->
             <CollectionViewSource
                 x:Name="GroupedFolders"
                 IsSourceGrouped="True"
@@ -275,9 +275,9 @@
                         <controls:CommonGridViewItem
                             Title="{x:Bind helpers:ItemLabelHelper.GetStorageItemTitle(DisplayName, EpisodeTitle), Mode=OneWay}"
                             Width="{x:Bind helpers:AppearanceResources.TileSize('WideGridViewItemWidth')}"
-                            AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleEpisodeName(IsFile, EpisodeNumberText, EpisodeTitle, Name, CaptionText, ItemCount), Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleTileName(IsFile, IsInMusicLibrary, EpisodeNumberText, EpisodeTitle, Name, CaptionText, ItemCount, Stats), Mode=OneWay}"
                             CanPlay="{x:Bind IsFile}"
-                            Caption="{x:Bind helpers:ItemLabelHelper.GetStorageItemCaption(IsFile, CaptionText, ItemCount, Stats), Mode=OneWay}"
+                            Caption="{x:Bind helpers:ItemLabelHelper.GetStorageItemCaption(IsFile, CaptionText, ItemCount, Stats, IsInMusicLibrary), Mode=OneWay}"
                             CaptionDetail="{x:Bind helpers:ItemLabelHelper.GetTimeLeftLabel(Media.TimeLeft), Mode=OneWay, FallbackValue=''}"
                             EpisodeNumber="{x:Bind EpisodeNumberText}"
                             IsPlaying="{x:Bind Media.IsPlaying, Mode=OneWay}"
@@ -289,7 +289,7 @@
                             ThumbnailSource="{x:Bind Thumbnail, Mode=OneWay, FallbackValue={x:Null}}"
                             WatchProgress="{x:Bind Media.WatchProgress, Mode=OneWay}">
                             <controls:CommonGridViewItem.PlaceholderIconSource>
-                                <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="{x:Bind converters:GlyphConverter.ToStorageItemGlyph(StorageItem)}" />
+                                <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="{x:Bind converters:GlyphConverter.ToStorageItemGlyph(StorageItem, IsInMusicLibrary)}" />
                             </controls:CommonGridViewItem.PlaceholderIconSource>
                         </controls:CommonGridViewItem>
                     </DataTemplate>
@@ -312,7 +312,7 @@
                                     <Button
                                         Padding="4,0,10,2"
                                         AutomationProperties.HeadingLevel="Level3"
-                                        AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryHeaderName(Name, FolderCount, IsCollapsed), Mode=OneWay}"
+                                        AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryHeaderName(Name, FolderCount, FileCount, IsCollapsed), Mode=OneWay}"
                                         Click="CategoryHeader_OnClick"
                                         Style="{StaticResource SubtleButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -329,7 +329,7 @@
                                                 Foreground="{ThemeResource EmberTextMutedBrush}"
                                                 LineHeight="36"
                                                 Style="{StaticResource FigureTextBlockStyle}"
-                                                Text="{x:Bind pages:FolderViewPage.GetFolderCountLabel(FolderCount)}" />
+                                                Text="{x:Bind pages:FolderViewPage.GetFolderCountLabel(FolderCount, FileCount)}" />
                                         </StackPanel>
                                     </Button>
                                     <!--  An edge for the section without a box: a hairline that fades out to the right.  -->
@@ -363,7 +363,7 @@
                                         Foreground="{ThemeResource EmberTextMutedBrush}"
                                         Text="{x:Bind strings:Resources.CategoryEmpty}"
                                         TextWrapping="Wrap"
-                                        Visibility="{x:Bind pages:FolderViewPage.GetEmptyNoteVisibility(FolderCount, IsCollapsed), Mode=OneWay}" />
+                                        Visibility="{x:Bind pages:FolderViewPage.GetEmptyNoteVisibility(FolderCount, FileCount, IsCollapsed), Mode=OneWay}" />
                                 </Grid>
                             </DataTemplate>
                         </GroupStyle.HeaderTemplate>

@@ -47,6 +47,12 @@ public sealed partial class StorageItemViewModel : ObservableObject
     [ObservableProperty] public partial string CaptionText { get; set; }
     [ObservableProperty] public partial uint ItemCount { get; set; }
     [ObservableProperty] public partial BitmapImage? Thumbnail { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether this item was listed from the Music library, where a folder's tile counts songs and its
+    /// placeholder is a music note. Set by the page before the tile is drawn.
+    /// </summary>
+    public bool IsInMusicLibrary { get; set; }
     [ObservableProperty] public partial string DisplayName { get; set; }
     [ObservableProperty] public partial FolderStats? Stats { get; set; }
 

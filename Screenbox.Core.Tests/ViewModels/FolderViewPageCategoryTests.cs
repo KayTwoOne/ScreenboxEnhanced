@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.Tests.Helpers;
@@ -35,13 +36,15 @@ public sealed class FolderViewPageCategoryTests
             return library;
         }
 
-        public FolderViewPageViewModel CreateViewModel(IFolderCategoryStore? store = null)
+        public FolderViewPageViewModel CreateViewModel(IFolderCategoryStore? store = null,
+            MediaPlaybackType library = MediaPlaybackType.Video)
         {
             DispatcherQueueTestHelper.EnsureDispatcherQueue();
             var vm = new FolderViewPageViewModel(null!, null!, null!, null!, Database, null!, null!,
                 store ?? Database, Settings, NullLogger<FolderViewPageViewModel>.Instance)
             {
-                IsCategoryRoot = true
+                IsCategoryRoot = true,
+                Library = library
             };
             foreach (StorageItemViewModel folder in Folders) vm.Items.Add(folder);
             return vm;
@@ -52,12 +55,12 @@ public sealed class FolderViewPageCategoryTests
 
     private sealed class ThrowingStore : IFolderCategoryStore
     {
-        public Task<List<FolderCategoryDto>> ListFolderCategoriesAsync() => Task.FromResult(new List<FolderCategoryDto> { new("a", "Anime", 0, false, []) });
-        public Task SaveFolderCategoryAsync(FolderCategoryDto category) => throw new IOException("disk full");
-        public Task SetFolderCategoryAsync(string folderPath, string? categoryId) => throw new IOException("disk full");
-        public Task DeleteFolderCategoryAsync(string id) => throw new IOException("disk full");
-        public Task SetFolderCategoryOrderAsync(IReadOnlyList<string> idsInOrder) => throw new IOException("disk full");
-        public Task SetFolderCategoryCollapsedAsync(string id, bool isCollapsed) => throw new IOException("disk full");
+        public Task<List<FolderCategoryDto>> ListFolderCategoriesAsync(MediaPlaybackType library) => Task.FromResult(new List<FolderCategoryDto> { new("a", "Anime", 0, false, []) });
+        public Task SaveFolderCategoryAsync(MediaPlaybackType library, FolderCategoryDto category) => throw new IOException("disk full");
+        public Task SetFolderCategoryAsync(MediaPlaybackType library, string folderPath, string? categoryId) => throw new IOException("disk full");
+        public Task DeleteFolderCategoryAsync(MediaPlaybackType library, string id) => throw new IOException("disk full");
+        public Task SetFolderCategoryOrderAsync(MediaPlaybackType library, IReadOnlyList<string> idsInOrder) => throw new IOException("disk full");
+        public Task SetFolderCategoryCollapsedAsync(MediaPlaybackType library, string id, bool isCollapsed) => throw new IOException("disk full");
     }
 
     private static string Describe(FolderViewPageViewModel vm) =>
@@ -148,14 +151,14 @@ public sealed class FolderViewPageCategoryTests
     public async Task SaveCategory_KeepsMembersThatAreNotInTheLibraryRightNow()
     {
         using Library library = await Library.CreateAsync("Lantern Hours");
-        await library.Database.SaveFolderCategoryAsync(new FolderCategoryDto("a", "Anime", 0, false, [@"E:\Unplugged\Kestrel Road"]));
+        await library.Database.SaveFolderCategoryAsync(MediaPlaybackType.Video, new FolderCategoryDto("a", "Anime", 0, false, [@"E:\Unplugged\Kestrel Road"]));
         FolderViewPageViewModel vm = library.CreateViewModel();
         await vm.LoadCategoriesAsync();
 
         // The dialog only lists what is in the library, so an edit must not drop the unplugged drive's folder.
         await vm.SaveCategoryAsync("a", "Anime", [library.Folders[0].Path]);
 
-        List<FolderCategoryDto> saved = await library.Database.ListFolderCategoriesAsync();
+        List<FolderCategoryDto> saved = await library.Database.ListFolderCategoriesAsync(MediaPlaybackType.Video);
         await Assert.That(saved[0].FolderPaths).Contains(@"E:\Unplugged\Kestrel Road");
         await Assert.That(saved[0].FolderPaths.Count).IsEqualTo(2);
     }
@@ -171,5 +174,36 @@ public sealed class FolderViewPageCategoryTests
         await Assert.That(await vm.MoveFolderToCategoryAsync(library.Folders[0], "a")).IsFalse();
         await Assert.That(await vm.ToggleCollapsedAsync(vm.Groups[0])).IsFalse();
         await Assert.That(vm.Groups.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task OnMusic_OnlyMusicCategoriesShow_AndVideosKeepTheirs()
+    {
+        using Library library = await Library.CreateAsync("Lantern Hours OST", "Downloads");
+        FolderViewPageViewModel videos = library.CreateViewModel();
+        await videos.SaveCategoryAsync(null, "Anime", [library.Folders[0].Path]);
+
+        FolderViewPageViewModel music = library.CreateViewModel(library: MediaPlaybackType.Music);
+        await music.LoadCategoriesAsync();
+        await Assert.That(music.IsGrouped).IsFalse();
+
+        await music.SaveCategoryAsync(null, "Soundtracks", [library.Folders[0].Path]);
+        await Assert.That(Describe(music)).IsEqualTo("Soundtracks: Lantern Hours OST | Other: Downloads");
+
+        await videos.LoadCategoriesAsync();
+        await Assert.That(Describe(videos)).IsEqualTo("Anime: Lantern Hours OST | Other: Downloads");
+    }
+
+    [Test]
+    public async Task OnMusic_CollapsingOtherFolders_LeavesVideosAlone()
+    {
+        using Library library = await Library.CreateAsync("Lantern Hours OST", "Downloads");
+        FolderViewPageViewModel music = library.CreateViewModel(library: MediaPlaybackType.Music);
+        await music.SaveCategoryAsync(null, "Soundtracks", [library.Folders[0].Path]);
+
+        await music.ToggleCollapsedAsync(music.Groups[1]);
+
+        await Assert.That(library.Settings.MusicOtherFoldersCollapsed).IsTrue();
+        await Assert.That(library.Settings.VideosOtherFoldersCollapsed).IsFalse();
     }
 }

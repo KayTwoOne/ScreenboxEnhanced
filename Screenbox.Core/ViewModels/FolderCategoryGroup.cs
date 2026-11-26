@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using Screenbox.Core.Models;
 
 namespace Screenbox.Core.ViewModels;
@@ -21,7 +22,11 @@ public sealed partial class FolderCategoryGroup : ObservableCollection<StorageIt
 
     public IReadOnlyList<StorageItemViewModel> Folders { get; }
 
-    public int FolderCount => Folders.Count;
+    /// <summary>Gets how many folders the section holds, not counting loose files such as songs at a library's root.</summary>
+    public int FolderCount { get; }
+
+    /// <summary>Gets how many loose files the section holds alongside its folders.</summary>
+    public int FileCount => Folders.Count - FolderCount;
 
     public bool IsCollapsed { get; private set; }
 
@@ -38,6 +43,7 @@ public sealed partial class FolderCategoryGroup : ObservableCollection<StorageIt
         Id = category?.Id;
         Name = category?.Name ?? string.Empty;
         Folders = folders;
+        FolderCount = folders.Count(folder => !folder.IsFile);
         IsFirst = isFirst;
         CanMoveUp = canMoveUp;
         CanMoveDown = canMoveDown;

@@ -69,10 +69,16 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     /// <summary>Gets the item in this folder that was most recently left part way through, if there is one.</summary>
     [ObservableProperty] public partial StorageItemViewModel? ResumeItem { get; set; }
 
-    /// <summary>Gets the sections of the Videos library root, empty everywhere else or while there are no categories.</summary>
+    /// <summary>
+    /// Gets which library this page is in: Music for the Music page's Folders tab and the folders opened from it, Video
+    /// everywhere else. Each library has its own categories.
+    /// </summary>
+    public MediaPlaybackType Library { get; internal set; } = MediaPlaybackType.Video;
+
+    /// <summary>Gets the sections of a library root, empty everywhere else or while there are no categories.</summary>
     public ObservableCollection<FolderCategoryGroup> Groups { get; } = [];
 
-    /// <summary>Gets whether this page is the Videos library root, the only place categories apply.</summary>
+    /// <summary>Gets whether this page is the Videos or Music library root, the only places categories apply.</summary>
     [ObservableProperty] public partial bool IsCategoryRoot { get; set; }
 
     /// <summary>Gets whether the page shows <see cref="Groups"/> rather than <see cref="Items"/>.</summary>
@@ -185,6 +191,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     {
         FolderCount = null;
         IsCategoryRoot = false;
+        Library = parameter is "MusicLibrary" || NavData?.RootViewModelType == typeof(MusicPageViewModel)
+            ? MediaPlaybackType.Music
+            : MediaPlaybackType.Video;
         switch (parameter)
         {
             case IReadOnlyList<StorageFolder> { Count: > 0 } breadcrumbs:
@@ -205,6 +214,20 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
                     BreadcrumbLocations = [SystemInformation.IsXbox ? KnownFolders.RemovableDevices : KnownFolders.VideosLibrary];
                     Breadcrumbs = [BreadcrumbLocations[0].DisplayName];
                     NavData = new NavigationMetadata(typeof(VideosPageViewModel), BreadcrumbLocations);
+                    await FetchFolderContentAsync(BreadcrumbLocations[0]);
+                    IsCategoryRoot = _isActive;
+                }
+                catch (Exception)
+                {
+                    // pass
+                }
+                break;
+            case "MusicLibrary":   // The Music page's Folders tab, which serializes its navigation state the same way
+                try
+                {
+                    BreadcrumbLocations = [SystemInformation.IsXbox ? KnownFolders.RemovableDevices : KnownFolders.MusicLibrary];
+                    Breadcrumbs = [BreadcrumbLocations[0].DisplayName];
+                    NavData = new NavigationMetadata(typeof(MusicPageViewModel), BreadcrumbLocations);
                     await FetchFolderContentAsync(BreadcrumbLocations[0]);
                     IsCategoryRoot = _isActive;
                 }
@@ -350,12 +373,12 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         {
             try
             {
-                _categories = await _folderCategoryStore.ListFolderCategoriesAsync();
+                _categories = await _folderCategoryStore.ListFolderCategoriesAsync(Library);
             }
             catch (Exception e)
             {
                 // Without categories the page still lists every folder, as it did before they existed.
-                _logger.LogError(e, "Failed to read the video categories.");
+                _logger.LogError(e, "Failed to read the folder categories.");
                 _categories = [];
             }
         }
@@ -384,11 +407,22 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         {
             FolderCategoryDto? category = groupings[i].Category;
             Groups.Add(new FolderCategoryGroup(category, groupings[i].Folders,
-                category?.IsCollapsed ?? _settingsService.VideosOtherFoldersCollapsed,
+                category?.IsCollapsed ?? IsOtherFoldersCollapsed,
                 isFirst: i == 0, canMoveUp: category is not null && i > 0, canMoveDown: category is not null && i < lastCategory));
         }
 
         IsGrouped = true;
+    }
+
+    /// <summary>Whether this library's Other folders section is collapsed. Music and Videos each remember their own.</summary>
+    private bool IsOtherFoldersCollapsed
+    {
+        get => Library is MediaPlaybackType.Music ? _settingsService.MusicOtherFoldersCollapsed : _settingsService.VideosOtherFoldersCollapsed;
+        set
+        {
+            if (Library is MediaPlaybackType.Music) _settingsService.MusicOtherFoldersCollapsed = value;
+            else _settingsService.VideosOtherFoldersCollapsed = value;
+        }
     }
 
     /// <summary>Gets the id of the category a folder is in, or null.</summary>
@@ -407,14 +441,14 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         var category = new FolderCategoryDto(existing?.Id ?? Guid.NewGuid().ToString("N"), FolderCategories.CleanName(name),
             existing?.Position ?? (_categories.Count == 0 ? 0 : _categories.Max(c => c.Position) + 1),
             existing?.IsCollapsed ?? false, paths);
-        return WriteAsync(() => _folderCategoryStore.SaveFolderCategoryAsync(category));
+        return WriteAsync(() => _folderCategoryStore.SaveFolderCategoryAsync(Library, category));
     }
 
     /// <summary>Moves one folder into a category, or out of its category when <paramref name="categoryId"/> is null.</summary>
     public Task<bool> MoveFolderToCategoryAsync(StorageItemViewModel folder, string? categoryId) =>
-        WriteAsync(() => _folderCategoryStore.SetFolderCategoryAsync(folder.Path, categoryId));
+        WriteAsync(() => _folderCategoryStore.SetFolderCategoryAsync(Library, folder.Path, categoryId));
 
-    public Task<bool> DeleteCategoryAsync(string id) => WriteAsync(() => _folderCategoryStore.DeleteFolderCategoryAsync(id));
+    public Task<bool> DeleteCategoryAsync(string id) => WriteAsync(() => _folderCategoryStore.DeleteFolderCategoryAsync(Library, id));
 
     /// <summary>Moves a category <paramref name="offset"/> places along the order.</summary>
     public Task<bool> MoveCategoryAsync(string id, int offset)
@@ -425,7 +459,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         if (from < 0 || to < 0 || to >= ids.Count) return Task.FromResult(false);
         ids.RemoveAt(from);
         ids.Insert(to, id);
-        return WriteAsync(() => _folderCategoryStore.SetFolderCategoryOrderAsync(ids));
+        return WriteAsync(() => _folderCategoryStore.SetFolderCategoryOrderAsync(Library, ids));
     }
 
     /// <summary>Collapses or expands a section at once, then saves it. A failed save leaves it as shown for now.</summary>
@@ -437,11 +471,11 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         {
             if (group.Id is null)
             {
-                _settingsService.VideosOtherFoldersCollapsed = isCollapsed;
+                IsOtherFoldersCollapsed = isCollapsed;
             }
             else
             {
-                await _folderCategoryStore.SetFolderCategoryCollapsedAsync(group.Id, isCollapsed);
+                await _folderCategoryStore.SetFolderCategoryCollapsedAsync(Library, group.Id, isCollapsed);
                 int index = _categories.FindIndex(category => category.Id == group.Id);
                 if (index >= 0) _categories[index] = _categories[index] with { IsCollapsed = isCollapsed };
             }
@@ -450,7 +484,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Failed to save whether a video category is collapsed.");
+            _logger.LogError(e, "Failed to save whether a folder category is collapsed.");
             return false;
         }
     }
@@ -463,7 +497,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Failed to save a change to the video categories.");
+            _logger.LogError(e, "Failed to save a change to the folder categories.");
             Messenger.Send(new ErrorMessage(null, e.Message));
             return false;
         }
@@ -538,6 +572,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             foreach (StorageFile storageFile in items)
             {
                 StorageItemViewModel item = _storageVmFactory.GetInstance(storageFile);
+                item.IsInMusicLibrary = Library is MediaPlaybackType.Music;
                 Items.Add(item);
                 if (item.Media != null) _playableItems.Add(item.Media);
             }
@@ -564,6 +599,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             foreach (IStorageItem storageItem in items)
             {
                 StorageItemViewModel item = _storageVmFactory.GetInstance(storageItem);
+                item.IsInMusicLibrary = Library is MediaPlaybackType.Music;
                 Items.Add(item);
                 if (item.Media != null) _playableItems.Add(item.Media);
             }
@@ -635,6 +671,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             foreach (StorageFolder folder in library.Folders)
             {
                 StorageItemViewModel item = _storageVmFactory.GetInstance(folder);
+                item.IsInMusicLibrary = Library is MediaPlaybackType.Music;
                 Items.Add(item);
                 await item.UpdateCaptionAsync();
             }

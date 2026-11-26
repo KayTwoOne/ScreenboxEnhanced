@@ -59,6 +59,7 @@ public class TestSettingsService : ISettingsService
     public bool BackgroundGlow { get; set; } = true;
     public bool DiscordEnabled { get; set; }
     public bool VideosOtherFoldersCollapsed { get; set; }
+    public bool MusicOtherFoldersCollapsed { get; set; }
     public bool DiscordShowArtwork { get; set; } = true;
     public bool DiscordShowEpisodeTitle { get; set; } = true;
 }

@@ -299,6 +299,14 @@
     <value>{0} folders</value>
     <comment>#Format[Plural Int]</comment>
   </data>
+  <data name="FilesCount_One" xml:space="preserve">
+    <value>{0} file</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FilesCount_Other" xml:space="preserve">
+    <value>{0} files</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
   <data name="EpisodesCount_One" xml:space="preserve">
     <value>{0} episode</value>
     <comment>#Format[Plural Int]</comment>
@@ -592,6 +600,10 @@
   </data>
   <data name="AllVideos" xml:space="preserve">
     <value>All videos</value>
+  </data>
+  <data name="FoldersTab" xml:space="preserve">
+    <value>Folders</value>
+    <comment>The Music page's tab that lists the music library's folders</comment>
   </data>
   <data name="VideoFolders" xml:space="preserve">
     <value>Video folders</value>

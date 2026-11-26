@@ -72,6 +72,8 @@ public sealed partial class DatabaseService
         EnsureDurableTable(connection, WatchStateTableName, WatchStateColumns);
         EnsureDurableTable(connection, FolderCategoriesTableName, FolderCategoriesColumns);
         EnsureDurableTable(connection, FolderCategoryMembersTableName, FolderCategoryMembersColumns);
+        EnsureDurableTable(connection, MusicFolderCategoriesTableName, FolderCategoriesColumns);
+        EnsureDurableTable(connection, MusicFolderCategoryMembersTableName, FolderCategoryMembersColumns);
         EnsureDurableTable(connection, ShowTrackDefaultsTableName, ShowTrackDefaultsColumns);
         migrationComplete = await TryImportLegacyPlaylistsAsync(connection);
         transaction.Commit();
@@ -112,6 +114,8 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, CreateWatchStateSql);
         ExecuteNonQuery(connection, BuildCreateTableSql(FolderCategoriesTableName, FolderCategoriesColumns));
         ExecuteNonQuery(connection, BuildCreateTableSql(FolderCategoryMembersTableName, FolderCategoryMembersColumns));
+        ExecuteNonQuery(connection, BuildCreateTableSql(MusicFolderCategoriesTableName, FolderCategoriesColumns));
+        ExecuteNonQuery(connection, BuildCreateTableSql(MusicFolderCategoryMembersTableName, FolderCategoryMembersColumns));
         ExecuteNonQuery(connection, BuildCreateTableSql(ShowTrackDefaultsTableName, ShowTrackDefaultsColumns));
         transaction.Commit();
         ExecuteNonQuery(connection, "PRAGMA foreign_keys=ON;");
@@ -171,8 +175,8 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, CreatePlaylistItemsSql);
     }
 
-    // `folder_metadata`, `watch_state`, `folder_categories` and `folder_category_members` hold durable,
-    // user-authored data: custom folder titles, manual posters, watch history and video categories that
+    // `folder_metadata`, `watch_state`, `folder_categories`, `folder_category_members` and their music twins hold durable,
+    // user-authored data: custom folder titles, manual posters, watch history and folder categories that
     // nothing else in the app can reconstruct. They are therefore NEVER dropped on column drift. Missing
     // columns are added with ALTER TABLE, and a shape that cannot be reached additively is rebuilt by
     // copying the existing rows into the new table. Registering one with EnsureReplaceableTable - or
@@ -558,7 +562,7 @@ public sealed partial class DatabaseService
 
     private const string FolderCategoriesTableName = "folder_categories";
 
-    /// <summary>The single source of truth for the <c>folder_categories</c> shape: the owner's video categories.</summary>
+    /// <summary>The single source of truth for the <c>folder_categories</c> shape: the owner's video categories, and the music ones in <c>music_folder_categories</c>.</summary>
     private static readonly (string Name, string Definition)[] FolderCategoriesColumns =
     [
         ("id", "TEXT PRIMARY KEY NOT NULL"),
@@ -578,6 +582,12 @@ public sealed partial class DatabaseService
         ("folder_path", "TEXT PRIMARY KEY NOT NULL"),
         ("category_id", "TEXT NOT NULL DEFAULT ''")
     ];
+
+    /// <summary>The Music library's own categories, the same shape as <c>folder_categories</c>.</summary>
+    private const string MusicFolderCategoriesTableName = "music_folder_categories";
+
+    /// <summary>Which music category each music folder is in, the same shape as <c>folder_category_members</c>.</summary>
+    private const string MusicFolderCategoryMembersTableName = "music_folder_category_members";
 
     private const string ShowTrackDefaultsTableName = "show_track_defaults";
 

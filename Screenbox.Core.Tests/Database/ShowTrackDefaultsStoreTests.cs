@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.Tests.Helpers;
@@ -62,7 +63,7 @@ public sealed class ShowTrackDefaultsStoreTests
     {
         using var fixture = new TestDirectoryFixture();
         DatabaseService db = await OpenAsync(fixture);
-        await db.SaveFolderCategoryAsync(new FolderCategoryDto("a", "Anime", 0, false, [Show]));
+        await db.SaveFolderCategoryAsync(MediaPlaybackType.Video, new FolderCategoryDto("a", "Anime", 0, false, [Show]));
         using (var connection = new SqliteConnection($"Data Source={Path.Combine(fixture.DirectoryPath, "screenbox.db")};Pooling=False"))
         {
             connection.Open();
@@ -75,6 +76,6 @@ public sealed class ShowTrackDefaultsStoreTests
         await reopened.SaveShowTrackDefaultsAsync(new ShowTrackDefaultsDto(Show, "Lantern Hours", new TrackPreference("Japanese", "Japanese", "ja"), null));
 
         await Assert.That((await reopened.ListShowTrackDefaultsAsync()).Count).IsEqualTo(1);
-        await Assert.That((await reopened.ListFolderCategoriesAsync())[0].FolderPaths).IsEquivalentTo(new[] { Show });
+        await Assert.That((await reopened.ListFolderCategoriesAsync(MediaPlaybackType.Video))[0].FolderPaths).IsEquivalentTo(new[] { Show });
     }
 }

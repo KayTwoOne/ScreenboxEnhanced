@@ -197,13 +197,12 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             }
 
             StorageFile? video = await FindFirstVideoAsync(folder, MaxRecursionDepth);
-            if (video is null)
-            {
-                _foldersWithoutArtwork.TryAdd(folder.Path, 0);
-                return null;
-            }
+            if (video is not null) return await GenerateFrameAsync(folder, video, ThumbnailMode.SingleItem);
 
-            return await GenerateFrameAsync(folder, video);
+            // No video, as in a music folder: the picture Windows has for the folder, usually the album art inside.
+            string? folderPicture = await GenerateFrameAsync(folder, folder, ThumbnailMode.MusicView);
+            if (folderPicture is null) _foldersWithoutArtwork.TryAdd(folder.Path, 0);
+            return folderPicture;
         }
         catch (Exception e)
         {
@@ -593,10 +592,14 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         return null;
     }
 
-    private async Task<string?> GenerateFrameAsync(StorageFolder folder, StorageFile video)
+    /// <summary>
+    /// Stores a picture of <paramref name="source"/> as the folder's generated artwork. Returns null when Windows only has
+    /// an icon for it, such as a folder with no album art.
+    /// </summary>
+    private async Task<string?> GenerateFrameAsync(StorageFolder folder, IStorageItemProperties source, ThumbnailMode mode)
     {
         using StorageItemThumbnail thumbnail =
-            await video.GetThumbnailAsync(ThumbnailMode.SingleItem, requestedSize: 1280, ThumbnailOptions.UseCurrentScale);
+            await source.GetThumbnailAsync(mode, requestedSize: 1280, ThumbnailOptions.UseCurrentScale);
         if (thumbnail is not { Type: ThumbnailType.Image }) return null;
 
         StorageFolder artworkFolder = await GetArtworkFolderAsync();

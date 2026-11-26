@@ -65,7 +65,7 @@ public sealed partial class FolderViewPage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        HeaderVisibility = e.Parameter is "VideosLibrary" ? Visibility.Collapsed : Visibility.Visible;
+        HeaderVisibility = e.Parameter is "VideosLibrary" or "MusicLibrary" ? Visibility.Collapsed : Visibility.Visible;
         TitleText.Visibility = HeaderVisibility;
         BreadcrumbBar.Visibility = HeaderVisibility;
         if (e.NavigationMode == NavigationMode.Back
@@ -315,7 +315,7 @@ public sealed partial class FolderViewPage : Page
         DropHighlight.Visibility = Visibility.Visible;
     }
 
-    /// <summary>Opens the dialog for a new category. The Videos page's header button calls this.</summary>
+    /// <summary>Opens the dialog for a new category. The Videos and Music pages' header buttons call this.</summary>
     public Task ShowNewCategoryDialogAsync() => ShowCategoryDialogAsync(null, []);
 
     private async Task ShowCategoryDialogAsync(string? categoryId, IEnumerable<string> tickedPaths)
@@ -332,7 +332,7 @@ public sealed partial class FolderViewPage : Page
         catch (Exception ex)
         {
             // Opening a dialog while another is open throws; the categories must stay as they were.
-            _logger.LogError(ex, "Failed to make or edit a video category.");
+            _logger.LogError(ex, "Failed to make or edit a folder category.");
         }
     }
 
@@ -345,7 +345,7 @@ public sealed partial class FolderViewPage : Page
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to collapse or expand a video category.");
+            _logger.LogError(ex, "Failed to collapse or expand a folder category.");
         }
     }
 
@@ -368,7 +368,7 @@ public sealed partial class FolderViewPage : Page
         var dialog = new ContentDialog
         {
             Title = Strings.Resources.DeleteCategoryTitle(group.Name),
-            Content = Strings.Resources.DeleteCategoryMessage(group.FolderCount),
+            Content = Strings.Resources.DeleteCategoryMessage(group.Folders.Count),
             PrimaryButtonText = Strings.Resources.Delete,
             CloseButtonText = Strings.Resources.Cancel,
             DefaultButton = ContentDialogButton.Close,
@@ -429,7 +429,7 @@ public sealed partial class FolderViewPage : Page
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "A video category menu item failed.");
+                _logger.LogError(ex, "A folder category menu item failed.");
             }
         };
         return item;
@@ -439,11 +439,19 @@ public sealed partial class FolderViewPage : Page
 
     public static string GetCategoryName(string name) => name.Length == 0 ? Strings.Resources.OtherFolders : name;
 
-    public static string GetFolderCountLabel(int count) => Strings.Resources.FoldersCount(count);
+    /// <summary>
+    /// Counts a section's folders, and any loose files beside them, such as songs saved straight into the Music library,
+    /// so the number never calls a file a folder.
+    /// </summary>
+    public static string GetFolderCountLabel(int folders, int files) => files == 0
+        ? Strings.Resources.FoldersCount(folders)
+        : folders == 0
+            ? Strings.Resources.FilesCount(files)
+            : $"{Strings.Resources.FoldersCount(folders)}, {Strings.Resources.FilesCount(files)}";
 
-    public static string GetCategoryHeaderName(string name, int count, bool isCollapsed) => isCollapsed
-        ? Strings.Resources.CategoryHeaderCollapsed(GetCategoryName(name), GetFolderCountLabel(count))
-        : Strings.Resources.CategoryHeaderExpanded(GetCategoryName(name), GetFolderCountLabel(count));
+    public static string GetCategoryHeaderName(string name, int folders, int files, bool isCollapsed) => isCollapsed
+        ? Strings.Resources.CategoryHeaderCollapsed(GetCategoryName(name), GetFolderCountLabel(folders, files))
+        : Strings.Resources.CategoryHeaderExpanded(GetCategoryName(name), GetFolderCountLabel(folders, files));
 
     public static string GetChevronGlyph(bool isCollapsed) => isCollapsed ? "" : "";
 
@@ -451,8 +459,8 @@ public sealed partial class FolderViewPage : Page
 
     public static Visibility GetOptionsVisibility(bool isOther) => isOther ? Visibility.Collapsed : Visibility.Visible;
 
-    public static Visibility GetEmptyNoteVisibility(int count, bool isCollapsed) =>
-        count == 0 && !isCollapsed ? Visibility.Visible : Visibility.Collapsed;
+    public static Visibility GetEmptyNoteVisibility(int folders, int files, bool isCollapsed) =>
+        folders + files == 0 && !isCollapsed ? Visibility.Visible : Visibility.Collapsed;
 
     private string GetResumeLabel(string episodeNumber)
     {

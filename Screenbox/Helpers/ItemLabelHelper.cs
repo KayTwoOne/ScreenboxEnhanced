@@ -117,6 +117,18 @@ public static class ItemLabelHelper
     }
 
     /// <summary>
+    /// Formats the accessible name of a folder page tile. Videos name episodes as <see cref="FormatAccessibleEpisodeName"/>
+    /// does. Music has no episodes, so a song keeps its file's name and a counted folder says how many songs it holds.
+    /// </summary>
+    public static string FormatAccessibleTileName(bool isFile, bool isInMusicLibrary, string episodeNumber, string episodeTitle,
+        string name, string fileInfo, uint itemsCount, FolderStats? stats)
+    {
+        if (!isInMusicLibrary) return FormatAccessibleEpisodeName(isFile, episodeNumber, episodeTitle, name, fileInfo, itemsCount);
+        if (isFile || stats is not { EpisodeCount: > 0 } s) return FormatAccessibleStorageItemName(isFile, name, fileInfo, itemsCount);
+        return string.Concat(Strings.Resources.Folder, CommaSeparator, name, ItemSeparator, Strings.Resources.SongsCount(s.EpisodeCount));
+    }
+
+    /// <summary>
     /// Gets the title to show on a storage item's tile: the episode's title when the file name carries one.
     /// </summary>
     /// <param name="displayName">The item's display name.</param>
@@ -223,9 +235,20 @@ public static class ItemLabelHelper
     /// <paramref name="stats"/>, falling back to a localized item count caption when
     /// <paramref name="stats"/> is unavailable.
     /// </returns>
-    public static string GetStorageItemCaption(bool isFile, string fileInfo, uint itemCount, FolderStats? stats = null)
+    public static string GetStorageItemCaption(bool isFile, string fileInfo, uint itemCount, FolderStats? stats, bool isInMusicLibrary)
     {
-        return isFile ? fileInfo : GetFolderStatsCaption(itemCount, stats);
+        if (isFile) return fileInfo;
+        return isInMusicLibrary ? GetMusicFolderCaption(itemCount, stats) : GetFolderStatsCaption(itemCount, stats);
+    }
+
+    /// <summary>
+    /// Builds a Music library folder's caption, such as "24 songs · 1:12:40". Music has no watched state, so there is no
+    /// unwatched count. Falls back to the plain item count until the songs have been counted.
+    /// </summary>
+    public static string GetMusicFolderCaption(uint itemCount, FolderStats? stats)
+    {
+        if (stats is not { EpisodeCount: > 0 } s) return Strings.Resources.ItemsCount(itemCount);
+        return $"{Strings.Resources.SongsCount(s.EpisodeCount)} · {Humanizer.ToDuration(s.TotalDuration)}";
     }
 
     /// <summary>
