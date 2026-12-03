@@ -99,9 +99,9 @@ public interface IArtworkService
 
     /// <summary>
     /// Downloads a scraped poster from a provider's remote URL and stores it as the folder's
-    /// poster, recording <see cref="Enums.PosterSource.Scraped"/>. Refuses when the folder's
-    /// existing poster source is <see cref="Enums.PosterSource.Manual"/> - a manual poster is
-    /// user-authored and a scrape must never be able to replace it. A failed, cancelled, or
+    /// poster, recording <see cref="Enums.PosterSource.Scraped"/>. Refuses when the folder's poster is
+    /// the owner's own (<see cref="Enums.PosterSource.Manual"/>, or a poster file they put in the
+    /// folder): a scrape must never be able to replace it. A failed, cancelled, or
     /// incomplete download never throws and never touches the folder's existing poster.
     /// </summary>
     /// <param name="folderPath">Absolute folder path; the row this poster is recorded against.</param>

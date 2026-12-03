@@ -151,12 +151,12 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         // The folder names in a library are already the names the user chose.
         //
         // The only folder_metadata write a scrape causes is the poster, and that goes through
-        // IArtworkService, which carries its own Manual-source guard.
+        // IArtworkService, which refuses to replace the owner's own poster.
         if (accepted.PosterUrl is { Length: > 0 } posterUrl)
         {
-            // Guarded internally by IArtworkService: a folder whose poster source is already
-            // Manual is never displaced, so this can never route around that check no matter how
-            // many callers end up going through this method.
+            // Guarded internally by IArtworkService: a folder whose poster is the owner's own is never
+            // displaced, so this can never route around that check no matter how many callers end up
+            // going through this method.
             await _artworkService.SetScrapedPosterAsync(folderPath, posterUrl, ct);
         }
 

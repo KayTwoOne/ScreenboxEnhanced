@@ -301,7 +301,10 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
             // A season's own poster, then its series' poster, as on the Home hero, then the show's cover online. The
             // online search stops at the series folder: a franchise folder above it is matched to a different show.
             IReadOnlyList<string> showPaths = seriesIndex >= 0 ? paths.GetRange(0, seriesIndex + 1) : paths;
-            string? posterUrl = parent?.PosterUrl ?? series?.PosterUrl ?? await FindOnlineCoverAsync(showPaths);
+            // The online cover only stands in where nobody chose a poster: next to the owner's own art it may be a
+            // wrong match (a franchise's old OVA, say) contradicting their choice.
+            bool ownArt = ArtworkResolver.IsUsersOwnPoster(parent) || ArtworkResolver.IsUsersOwnPoster(series);
+            string? posterUrl = parent?.PosterUrl ?? series?.PosterUrl ?? (ownArt ? null : await FindOnlineCoverAsync(showPaths));
             return new DiscordMediaSource(file.Name, folders, inLibrary, series?.CustomTitle, posterUrl);
         }
         catch (Exception e)

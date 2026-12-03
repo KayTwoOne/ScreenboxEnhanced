@@ -159,8 +159,8 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             bool recordedFileExists = metadata?.PosterFile is { Length: > 0 } recordedName
                 && await artworkFolder.TryGetItemAsync(recordedName) is not null;
 
-            // A manual or scraped choice is settled by the row alone: no scan of the folder is
-            // needed, which is what makes repeated realization of an established folder cheap.
+            // A manual choice is settled by the row alone: no scan of the folder is needed. A scraped
+            // poster still checks the folder, because a poster file the owner put there outranks it.
             if (ArtworkResolver.ResolveFromMetadata(metadata) is { } pinned)
             {
                 // The row is deliberately left intact so the user's choice is never forgotten, but
@@ -319,7 +319,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             // guarantee that actually matters, since a manual poster could be set while the
             // download below is still in flight.
             FolderMetadataDto? existing = await _databaseService.LoadFolderMetadataAsync(folderPath);
-            if (IsProtectedByManualPoster(existing))
+            if (ArtworkResolver.IsUsersOwnPoster(existing))
             {
                 return false;
             }
@@ -373,7 +373,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
     internal async Task<bool> TryWriteScrapedPosterRowAsync(string folderPath, string fileName, string? posterUrl = null)
     {
         FolderMetadataDto? existing = await _databaseService.LoadFolderMetadataAsync(folderPath);
-        if (IsProtectedByManualPoster(existing))
+        if (ArtworkResolver.IsUsersOwnPoster(existing))
         {
             return false;
         }
@@ -388,16 +388,6 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
 
         return true;
     }
-
-    /// <summary>
-    /// True when a folder's stored poster came from the user directly. This is the single guard
-    /// that keeps a scrape from ever clobbering it: the scrape coordinator never writes poster
-    /// columns directly, only through <see cref="SetScrapedPosterAsync"/> (see
-    /// <c>MetadataScrapeCoordinator</c>), so this is the only place that guarantee is enforced at
-    /// write time.
-    /// </summary>
-    private static bool IsProtectedByManualPoster(FolderMetadataDto? metadata) =>
-        metadata is { PosterSource: PosterSource.Manual };
 
     private async Task<byte[]?> DownloadPosterBytesAsync(string posterUrl, CancellationToken ct)
     {

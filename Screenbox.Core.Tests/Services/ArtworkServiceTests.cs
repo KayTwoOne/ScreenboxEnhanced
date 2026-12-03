@@ -242,6 +242,25 @@ public sealed class ArtworkServiceTests
     }
 
     [Test]
+    public async Task TryWriteScrapedPosterRowAsync_PosterFileInTheFolder_NeverOverwritesIt()
+    {
+        // A poster.jpg or folder.jpg the owner put in the folder is theirs too: a library scan must not swap it for
+        // an online match, which can be the wrong show.
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        const string path = @"D:\Anime\Lantern Hours";
+        await db.SetFolderPosterAsync(path, "g_convention.jpg", PosterSource.Convention);
+        var artworkService = new ArtworkService(db, NullLogger<ArtworkService>.Instance);
+
+        bool written = await artworkService.TryWriteScrapedPosterRowAsync(path, "g_scraped_poster.jpg");
+
+        await Assert.That(written).IsFalse();
+        FolderMetadataDto? persisted = await db.LoadFolderMetadataAsync(path);
+        await Assert.That(persisted!.PosterSource).IsEqualTo(PosterSource.Convention);
+        await Assert.That(persisted.PosterFile).IsEqualTo("g_convention.jpg");
+    }
+
+    [Test]
     public async Task TryWriteScrapedPosterRowAsync_NoExistingPoster_WritesTheScrapedPosterRow()
     {
         // The positive case matters just as much as the negative one: without it, a guard that

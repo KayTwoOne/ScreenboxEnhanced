@@ -19,7 +19,9 @@ public static class ArtworkResolver
 {
     /// <summary>
     /// Resolves the artwork to display.
-    /// Priority: manual, then scraped, then convention file, then a cached or newly generated frame.
+    /// Priority: the owner's own choices first (manual, then a poster file they put in the folder), then a scraped
+    /// poster, then a cached or newly generated frame. An online match can be the wrong show, so it never outranks
+    /// art the owner supplied.
     /// </summary>
     /// <param name="metadata">Stored metadata for the folder, or null when it has none.</param>
     /// <param name="hasConventionFile">Whether poster.jpg or folder.jpg exists inside the folder.</param>
@@ -36,13 +38,20 @@ public static class ArtworkResolver
             return new ArtworkDecision(PosterSource.Convention, metadata?.PosterFile, NeedsGeneration: false);
         }
 
-        if (metadata is { PosterSource: PosterSource.AutoFrame, PosterFile: { Length: > 0 } frame } && hasCachedFrame)
+        if (metadata is { PosterSource: PosterSource.Scraped or PosterSource.AutoFrame, PosterFile: { Length: > 0 } stored } && hasCachedFrame)
         {
-            return new ArtworkDecision(PosterSource.AutoFrame, frame, NeedsGeneration: false);
+            return new ArtworkDecision(metadata.PosterSource, stored, NeedsGeneration: false);
         }
 
         return new ArtworkDecision(PosterSource.None, FileName: null, NeedsGeneration: true);
     }
+
+    /// <summary>
+    /// True when a folder's poster is the owner's own: chosen in Edit folder, or a poster.jpg or folder.jpg they put
+    /// in the folder. Nothing automatic may replace it, and nothing may show a scraped cover in its place.
+    /// </summary>
+    public static bool IsUsersOwnPoster(FolderMetadataDto? metadata) =>
+        metadata is { PosterSource: PosterSource.Manual or PosterSource.Convention };
 
     /// <summary>
     /// Resolves the decision that stored metadata settles on its own, or null when the folder's
@@ -57,11 +66,6 @@ public static class ArtworkResolver
         if (metadata is { PosterSource: PosterSource.Manual, PosterFile: { Length: > 0 } manual })
         {
             return new ArtworkDecision(PosterSource.Manual, manual, NeedsGeneration: false);
-        }
-
-        if (metadata is { PosterSource: PosterSource.Scraped, PosterFile: { Length: > 0 } scraped })
-        {
-            return new ArtworkDecision(PosterSource.Scraped, scraped, NeedsGeneration: false);
         }
 
         return null;
