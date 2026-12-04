@@ -1,4 +1,4 @@
-<Page
+﻿<Page
     x:Class="Screenbox.Pages.PlayerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -509,7 +509,7 @@
             </Border>
         </Grid>
 
-        <!--  The scrim reaches 160 px above the controls, which keeps its 72% point above them. Only the controls' own row takes taps.  -->
+        <!--  The scrim reaches 160 px above the controls but is 72% only at their top edge, so subtitles above them stay readable. Only the controls' own row takes taps.  -->
         <Border
             x:Name="PlayerControlsBackground"
             Grid.Row="2"
