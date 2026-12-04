@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
@@ -33,9 +34,25 @@ public sealed partial class StorageItemViewModel : ObservableObject
     /// </summary>
     public bool IsFolder => !IsFile;
 
+    /// <summary>
+    /// Gets the episode number parsed from a file's name, or an empty string when it has none or this is a folder.
+    /// </summary>
+    public string EpisodeNumberText { get; } = string.Empty;
+
+    /// <summary>
+    /// Gets the episode title parsed from a file's name, or an empty string when it does not carry one.
+    /// </summary>
+    public string EpisodeTitle { get; } = string.Empty;
+
     [ObservableProperty] public partial string CaptionText { get; set; }
     [ObservableProperty] public partial uint ItemCount { get; set; }
     [ObservableProperty] public partial BitmapImage? Thumbnail { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether this item was listed from the Music library, where a folder's tile counts songs and its
+    /// placeholder is a music note. Set by the page before the tile is drawn.
+    /// </summary>
+    public bool IsInMusicLibrary { get; set; }
     [ObservableProperty] public partial string DisplayName { get; set; }
     [ObservableProperty] public partial FolderStats? Stats { get; set; }
 
@@ -81,6 +98,13 @@ public sealed partial class StorageItemViewModel : ObservableObject
             Media = mediaFactory.GetOrCreate(file);
             Name = Media.Name;
             Path = Media.Location;
+
+            EpisodeInfo episode = EpisodeInfoParser.Parse(file.Name);
+            if (episode.Episode is { } number)
+            {
+                EpisodeNumberText = number.ToString("00", CultureInfo.InvariantCulture);
+                EpisodeTitle = episode.Title ?? string.Empty;
+            }
         }
         else
         {
@@ -103,13 +127,6 @@ public sealed partial class StorageItemViewModel : ObservableObject
                     ItemCount = await _filesService.GetSupportedItemCountAsync(folder);
                     break;
                 case StorageFile file:
-                    EpisodeInfo episode = EpisodeInfoParser.Parse(file.Name);
-                    if (episode.Title is { Length: > 0 } episodeTitle)
-                    {
-                        CaptionText = episodeTitle;
-                        break;
-                    }
-
                     if (!string.IsNullOrEmpty(Media?.Caption))
                     {
                         CaptionText = Media?.Caption ?? string.Empty;
@@ -141,6 +158,24 @@ public sealed partial class StorageItemViewModel : ObservableObject
         catch (Exception e)
         {
             _logger.LogError(e, "Failed to update the caption for storage item '{Path}'.", Path);
+        }
+    }
+
+    /// <summary>
+    /// Reads the duration of a part watched file, which its tile needs to say how long is left. Other files skip this:
+    /// it opens the file's properties, and a season can hold hundreds of them.
+    /// </summary>
+    public async Task LoadProgressDetailsAsync()
+    {
+        if (Media is not { ShouldShowProgress: true, DetailsLoaded: false } media) return;
+
+        try
+        {
+            await media.LoadDetailsAsync(_filesService);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to read the details of '{Path}'.", Path);
         }
     }
 

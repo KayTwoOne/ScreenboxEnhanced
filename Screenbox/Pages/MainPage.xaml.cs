@@ -8,9 +8,12 @@ using Screenbox.Core;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
+using Screenbox.Helpers;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
+using Windows.UI.Text;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
@@ -36,8 +39,15 @@ public sealed partial class MainPage : Page, IContentFrame
 
     private MainPageViewModel ViewModel => (MainPageViewModel)DataContext;
 
+    private static readonly FontWeight NavItemWeight = new() { Weight = 400 };
+    private static readonly FontWeight SelectedNavItemWeight = new() { Weight = 800 };
+
     private readonly Dictionary<string, Type> _pages;
+    private readonly Dictionary<string, TextBlock> _navItemTexts;
     private readonly ILogger<MainPage> _logger;
+
+    // Held in fields because their change events stop firing once these are collected.
+    private readonly AccessibilitySettings _accessibilitySettings = new();
 
     public MainPage()
     {
@@ -54,10 +64,24 @@ public sealed partial class MainPage : Page, IContentFrame
             { "settings", typeof(SettingsPage) }
         };
 
+        _navItemTexts = new Dictionary<string, TextBlock>
+        {
+            { "home", HomeNavItemText },
+            { "music", MusicNavItemText },
+            { "videos", VideosNavItemText },
+            { "network", NetworkNavItemText },
+            { "queue", PlayQueueNavItemText },
+            { "playlists", PlaylistsNavItemText },
+            { "settings", SettingsNavItemText }
+        };
+
         _logger = DefaultLogging.CreateLogger<MainPage>();
         DataContext = Ioc.Default.GetRequiredService<MainPageViewModel>();
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ContentFrame.Navigating += ContentFrame_Navigating;
+
+        _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
+        UpdateWindowBackground();
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -87,6 +111,29 @@ public sealed partial class MainPage : Page, IContentFrame
     {
         ViewModel.PlayerVisible = false;
         ContentFrame.Navigate(pageType, parameter, new SuppressNavigationTransitionInfo());
+    }
+
+    /// <summary>
+    /// The single switch for the window's page gradient and glow. Without them the content area is the plain
+    /// page colour. High Contrast removes every layer, and so does turning off the Background glow setting. The
+    /// Windows transparency setting plays no part: these layers are opaque colour, not a
+    /// see-through material, and on a PC with transparency off the theme would otherwise look nothing like its design.
+    /// </summary>
+    private void UpdateWindowBackground()
+    {
+        bool showLayers = !_accessibilitySettings.HighContrast;
+        WindowBackgroundLayers.Visibility = showLayers ? Visibility.Visible : Visibility.Collapsed;
+
+        // Ultra dark has no glow, whatever the setting says.
+        Visibility glow = ViewModel.IsBackgroundGlowEnabled && !EmberThemeResources.IsUltraDark ? Visibility.Visible : Visibility.Collapsed;
+        PageGradientLayer.Visibility = glow;
+        GlowLayer.Visibility = glow;
+    }
+
+    private void AccessibilitySettings_HighContrastChanged(AccessibilitySettings sender, object args)
+    {
+        // Raised off the UI thread.
+        _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, UpdateWindowBackground);
     }
 
     private void MainPage_Loaded(object sender, RoutedEventArgs e)
@@ -120,6 +167,10 @@ public sealed partial class MainPage : Page, IContentFrame
             UpdateNavigationViewState(NavView.DisplayMode, NavView.IsPaneOpen);
             AppTitleBar.RefreshCaptionButtonColors(); // We invoke it as late as possible to ensure the title bar is visible.
         }
+        else if (e.PropertyName == nameof(ViewModel.IsBackgroundGlowEnabled))
+        {
+            UpdateWindowBackground();
+        }
     }
 
     [DynamicWindowsRuntimeCast(typeof(Frame))]
@@ -138,6 +189,12 @@ public sealed partial class MainPage : Page, IContentFrame
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        string? selectedTag = args.IsSettingsSelected ? "settings" : args.SelectedItemContainer?.Tag as string;
+        foreach ((string tag, TextBlock text) in _navItemTexts)
+        {
+            text.FontWeight = tag == selectedTag ? SelectedNavItemWeight : NavItemWeight;
+        }
+
         if (args.IsSettingsSelected)
         {
             NavView_Navigate("settings");
@@ -231,8 +288,8 @@ public sealed partial class MainPage : Page, IContentFrame
 
         if (ContentFrame.SourcePageType == typeof(SettingsPage))
         {
-            // SettingsItem is not part of NavView.MenuItems, and doesn't have a Tag.
-            NavView.SelectedItem = (NavigationViewItem)NavView.SettingsItem;
+            // The Settings item is a footer item, which GetNavigationItemForPageType doesn't search.
+            NavView.SelectedItem = SettingsNavItem;
         }
         else if (ContentFrame.SourcePageType != null)
         {

@@ -9,6 +9,10 @@
         FlowDirection="LeftToRight"
         Orientation="Vertical"
         Spacing="8">
+        <TextBlock
+            Margin="0,0,0,8"
+            Style="{StaticResource SectionHeaderTextBlockStyle}"
+            Text="{x:Bind strings:Resources.Subtitles}" />
         <Slider
             AutomationProperties.Name="{x:Bind strings:Resources.TimingOffset}"
             Header="{x:Bind strings:Resources.TimingOffset}"
@@ -18,7 +22,10 @@
             SmallChange="25"
             StepFrequency="50"
             Value="{x:Bind ViewModel.SubtitleTimingOffset, Mode=TwoWay}" />
-        <TextBlock HorizontalAlignment="Center"><Run Text="{x:Bind ViewModel.SubtitleTimingOffset, Mode=OneWay}" /> <Run Text="ms" /></TextBlock>
+        <TextBlock
+            HorizontalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Style="{StaticResource CaptionTextBlockStyle}"><Run Text="{x:Bind ViewModel.SubtitleTimingOffset, Mode=OneWay}" /> <Run Text="ms" /></TextBlock>
         <Slider
             AutomationProperties.HelpText="{x:Bind strings:Resources.SubtitleSizeCaption}"
             AutomationProperties.Name="{x:Bind strings:Resources.SettingsSubtitleSizeHeader}"
@@ -29,7 +36,7 @@
             SmallChange="10"
             StepFrequency="10"
             Value="{x:Bind ViewModel.SubtitleScale, Mode=TwoWay}" />
-        <TextBlock HorizontalAlignment="Center"><Run Text="{x:Bind ViewModel.SubtitleScale, Mode=OneWay}" /><Run Text="%" /></TextBlock>
+        <TextBlock HorizontalAlignment="Center" Style="{StaticResource FigureSmallTextBlockStyle}"><Run Text="{x:Bind ViewModel.SubtitleScale, Mode=OneWay}" /><Run Text="%" /></TextBlock>
         <TextBlock
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
             Style="{StaticResource CaptionTextBlockStyle}"

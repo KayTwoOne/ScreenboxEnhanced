@@ -19,7 +19,8 @@
     xmlns:templates="using:Screenbox.Templates"
     xmlns:triggers="using:Screenbox.Triggers"
     xmlns:ui="using:CommunityToolkit.WinUI"
-    muxc:BackdropMaterial.ApplyToRootOrPageBackground="True"
+    FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
     Loaded="MainPage_Loaded"
     mc:Ignorable="d">
 
@@ -53,7 +54,7 @@
         </ResourceDictionary>
     </Page.Resources>
 
-    <Grid>
+    <Grid Background="{ThemeResource EmberPageBrush}">
         <sbuc:TitleBar
             x:Name="AppTitleBar"
             Title="{x:Bind appModel:Package.Current.DisplayName}"
@@ -85,6 +86,7 @@
             IsPaneOpen="{x:Bind ViewModel.IsPaneOpen, Mode=TwoWay}"
             IsSettingsVisible="False"
             IsTitleBarAutoPaddingEnabled="False"
+            OpenPaneLength="264"
             PaneClosing="NavView_OnPaneClosing"
             PaneOpening="NavView_OnPaneOpening"
             PaneSearchButtonAccessKey="{x:Bind strings:KeyboardResources.NavigationPaneAutoSuggestButtonKey}"
@@ -178,6 +180,7 @@
             <muxc:NavigationView.FooterMenuItems>
                 <!--  Reimplement settings nav item to allow transition  -->
                 <muxc:NavigationViewItem
+                    x:Name="SettingsNavItem"
                     extensions:AcceleratorService.ToolTip="{x:Bind SettingsNavItemText.Text}"
                     AccessKey="{x:Bind strings:KeyboardResources.NavigationItemSettingsKey}"
                     KeyTipPlacementMode="Right"
@@ -214,6 +217,47 @@
                     Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     TextChanged="NavViewSearchBox_OnTextChanged"
                     UpdateTextOnSelect="False">
+                    <!--  The mockup's search field: the surface inside a control outline, and the accent along the bottom when focused. Only this box changes.  -->
+                    <AutoSuggestBox.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <StaticResource x:Key="TextControlBackground" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="EmberSurfaceHoverBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="EmberFieldFocusBorderBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Light">
+                                    <StaticResource x:Key="TextControlBackground" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="EmberSurfaceHoverBrush" />
+                                    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="EmberSurfaceBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="EmberStrokeControlBrush" />
+                                    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="EmberFieldFocusBorderBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForeground" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPointerOver" ResourceKey="EmberTextMutedBrush" />
+                                    <StaticResource x:Key="TextControlButtonForegroundPressed" ResourceKey="EmberTextMutedBrush" />
+                                </ResourceDictionary>
+                                <!--  Empty, so High Contrast falls through to WinUI's system colours rather than to Default.  -->
+                                <ResourceDictionary x:Key="HighContrast" />
+                            </ResourceDictionary.ThemeDictionaries>
+                            <!--  36 px high, with the 20 px line centred inside the 1 px outline.  -->
+                            <x:Double x:Key="TextControlThemeMinHeight">36</x:Double>
+                            <Thickness x:Key="TextControlThemePadding">10,7,6,7</Thickness>
+                            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1,1,1,2</Thickness>
+                        </ResourceDictionary>
+                    </AutoSuggestBox.Resources>
                     <AutoSuggestBox.KeyboardAccelerators>
                         <KeyboardAccelerator
                             Key="F"
@@ -227,9 +271,23 @@
                 <Frame x:Name="PlayerFrame" />
             </sbuc:NavigationViewEx.Overlay>
 
-            <Grid x:Name="ContentGrid" Padding="0,48,0,0">
+            <Grid x:Name="ContentGrid">
+                <!--
+                    Page gradient and glow, switched by UpdateWindowBackground. Nothing marks the title bar: both run to
+                    the window's top edge, and the Home hero runs up there too.
+                    They live in the NavigationView content, so they collapse with it when the player opens and the player stays on black.
+                -->
+                <Grid
+                    x:Name="WindowBackgroundLayers"
+                    AutomationProperties.AccessibilityView="Raw"
+                    IsHitTestVisible="False">
+                    <Border x:Name="PageGradientLayer" Background="{ThemeResource EmberPageGradientBrush}" />
+                    <Border x:Name="GlowLayer" Background="{ThemeResource EmberGlowBrush}" />
+                </Grid>
+
                 <Frame
                     x:Name="ContentFrame"
+                    Margin="0,32,0,0"
                     Navigated="ContentFrame_Navigated"
                     NavigationFailed="ContentFrame_NavigationFailed" />
 
@@ -316,8 +374,8 @@
                         <Storyboard>
                             <!--  24 offset is derived by subtracting AppTitleBarExpandedMargin from AppTitleBarCompactMargin (72 - 48).  -->
                             <RepositionThemeAnimation FromHorizontalOffset="24" TargetName="AppTitleBar" />
-                            <!--  -272 offset is derived from subtracting OpenPaneLength from CompactPaneLength (48 - 320).  -->
-                            <RepositionThemeAnimation FromHorizontalOffset="-272" TargetName="PlayerFrame" />
+                            <!--  -216 offset is derived from subtracting OpenPaneLength from CompactPaneLength (48 - 264).  -->
+                            <RepositionThemeAnimation FromHorizontalOffset="-216" TargetName="PlayerFrame" />
                             <DoubleAnimation
                                 Storyboard.TargetName="HomeNavItemText"
                                 Storyboard.TargetProperty="Opacity"
@@ -370,8 +428,8 @@
                             </ObjectAnimationUsingKeyFrames>
                             <!--  -24 offset is derived by subtracting AppTitleBarCompactMargin from AppTitleBarExpandedMargin (48 - 72).  -->
                             <RepositionThemeAnimation FromHorizontalOffset="-24" TargetName="AppTitleBar" />
-                            <!--  272 offset is derived from subtracting CompactPaneLength from OpenPaneLength (320 - 48).  -->
-                            <RepositionThemeAnimation FromHorizontalOffset="272" TargetName="PlayerFrame" />
+                            <!--  216 offset is derived from subtracting CompactPaneLength from OpenPaneLength (264 - 48).  -->
+                            <RepositionThemeAnimation FromHorizontalOffset="216" TargetName="PlayerFrame" />
                         </Storyboard>
                     </VisualTransition>
 
@@ -432,7 +490,7 @@
                         <StateTrigger IsActive="{x:Bind ViewModel.ShouldUseMargin, Mode=OneWay}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="ContentFrame.Margin" Value="0,0,0,42" />
+                        <Setter Target="ContentFrame.Margin" Value="0,48,0,42" />
                         <Setter Target="NotificationView.Margin" Value="10,0,10,148" />
                     </VisualState.Setters>
                 </VisualState>

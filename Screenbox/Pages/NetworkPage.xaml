@@ -25,7 +25,10 @@
             MinHeight="{StaticResource PageHeaderMinHeight}"
             Margin="{StaticResource BottomMediumMargin}"
             Padding="{StaticResource ContentPagePadding}">
-            <TextBlock Style="{StaticResource TitleMediumTextBlockStyle}" Text="{x:Bind helpers:ItemLabelHelper.GetValueOrFallback(ViewModel.TitleText, strings:Resources.Network), Mode=OneWay}" />
+            <TextBlock
+                x:Name="HeaderText"
+                Style="{StaticResource TitleMediumTextBlockStyle}"
+                Text="{x:Bind helpers:ItemLabelHelper.GetValueOrFallback(ViewModel.TitleText, strings:Resources.Network), Mode=OneWay}" />
         </Grid>
 
         <muxc:BreadcrumbBar
@@ -79,6 +82,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="NoNetworkDriveViewer.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="NoNetworkDrivePanelIcon.Margin" Value="0,0,0,0" />

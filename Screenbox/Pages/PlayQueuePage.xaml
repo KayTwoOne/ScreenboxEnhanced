@@ -68,6 +68,7 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock
+                x:Name="HeaderText"
                 Grid.Column="0"
                 Style="{StaticResource TitleMediumTextBlockStyle}"
                 Text="{x:Bind strings:Resources.PlayQueue}"
@@ -80,7 +81,8 @@
             <sbuc:SplitButtonEx
                 x:Name="HeaderAddButton"
                 Grid.Column="1"
-                VerticalAlignment="Top"
+                Margin="{StaticResource PageHeaderButtonMargin}"
+                VerticalAlignment="Bottom"
                 AutomationProperties.HelpText="{x:Bind strings:Resources.AddFilesToPlayQueueToolTip}"
                 AutomationProperties.Name="{x:Bind HeaderAddButtonText.Text}"
                 Command="{x:Bind PlayQueue.ViewModel.AddFilesCommand}"
@@ -126,6 +128,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="HeaderAddButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="PlayQueue.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                     </VisualState.Setters>

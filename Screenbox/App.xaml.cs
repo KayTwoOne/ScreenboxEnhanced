@@ -9,6 +9,7 @@ using LibVLCSharp.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Services;
@@ -70,10 +71,34 @@ sealed partial class App : Application
         CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.ConfigureServices(_services);
 
         _logger = _services.GetRequiredService<ILogger<App>>();
+#if DEBUG
+        // An exception escaping a callback Windows makes, such as a dispatcher queue item, ends the process without
+        // raising either unhandled event, so the record written as it is thrown is the only one. Debug builds only.
+        AppDomain.CurrentDomain.FirstChanceException += LogFirstChanceException;
+#endif
         _telemetryService = _services.GetRequiredService<ITelemetryService>();
 
         Suspending += OnSuspending;
     }
+
+#if DEBUG
+    [ThreadStatic] private static bool t_isLoggingFirstChance;
+
+    private void LogFirstChanceException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+    {
+        // The logger's own failures are exceptions too, and must not log themselves round in a loop.
+        if (t_isLoggingFirstChance) return;
+        t_isLoggingFirstChance = true;
+        try
+        {
+            _logger.LogWarning(e.Exception, "Exception thrown, from:{NewLine}{Stack}", Environment.NewLine, Environment.StackTrace);
+        }
+        finally
+        {
+            t_isLoggingFirstChance = false;
+        }
+    }
+#endif
 
     [SecurityCritical]
     private void CoreApplication_UnhandledErrorDetected(object? sender, UnhandledErrorDetectedEventArgs e)
@@ -84,6 +109,9 @@ sealed partial class App : Application
         }
         catch (Exception ex)
         {
+            // Written first and synchronously, so the log keeps a record even when the process ends straight after.
+            _logger?.LogCritical(ex, "Unhandled error reached CoreApplication.UnhandledErrorDetected.");
+
             // Tell Sentry this was an unhandled exception
             ex.Data[Mechanism.HandledKey] = false;
             ex.Data[Mechanism.MechanismKey] = "CoreApplication.UnhandledErrorDetected";
@@ -112,6 +140,9 @@ sealed partial class App : Application
         var exception = e.Exception;
         if (exception != null)
         {
+            // Written first and synchronously, so the log keeps a record even when the process ends straight after.
+            _logger?.LogCritical(exception, "Unhandled exception reached Application.UnhandledException: {Message}", e.Message);
+
             // Tell Sentry this was an unhandled exception
             exception.Data[Mechanism.HandledKey] = false;
             exception.Data[Mechanism.MechanismKey] = "Application.UnhandledException";
@@ -130,6 +161,16 @@ sealed partial class App : Application
         ServiceHelpers.PopulateCoreServices(services);
         services.AddLivelyWallpaperServices();
         services.AddSingleton<ITelemetryService, SentryTelemetryService>();
+
+        // The Discord activity's words are the app's strings. Core never reads resources itself.
+        services.AddSingleton(_ => new DiscordActivityLabels(
+            Strings.Resources.DiscordActivityFilm,
+            Strings.Resources.DiscordActivityExtra,
+            Strings.Resources.DiscordActivityPlaying,
+            Strings.Resources.DiscordActivityPaused,
+            Strings.Resources.DiscordActivityPausedAt,
+            Strings.Resources.DiscordActivityMusic,
+            Strings.Resources.DiscordActivityBrowsing));
         services.AddLogging(builder =>
         {
 #if DEBUG
@@ -200,6 +241,17 @@ sealed partial class App : Application
     {
         //var view = ApplicationView.GetForCurrentView();
         //view.SetPreferredMinSize(new Size(480, 270));
+    }
+
+    protected override void OnWindowCreated(WindowCreatedEventArgs args)
+    {
+        base.OnWindowCreated(args);
+
+        // Before anything applies a style, so every control picks up the Ember colours. It cannot
+        // happen in the constructor, where reading Application.Resources throws E_UNEXPECTED.
+        ISettingsService settings = _services.GetRequiredService<ISettingsService>();
+        EmberThemeResources.Apply(this, settings.Theme == ThemeOption.UltraDark);
+        AppearanceResources.Initialize(settings);
     }
 
     protected override void OnFileActivated(FileActivatedEventArgs args)
@@ -340,6 +392,12 @@ sealed partial class App : Application
 
             var settings = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<ISettingsService>();
             rootFrame.RequestedTheme = settings.Theme.ToElementTheme();
+
+            // Opt-in. While Discord is off nothing is even resolved, so the helper never starts.
+            if (settings.DiscordEnabled)
+            {
+                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<IDiscordPresenceService>().SetEnabled(true);
+            }
         }
 
         return rootFrame;

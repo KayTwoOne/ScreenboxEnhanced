@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging.Messages;
 using CommunityToolkit.WinUI;
+using Microsoft.Extensions.Logging;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Factories;
 using Screenbox.Core.Helpers;
@@ -16,12 +18,18 @@ using Screenbox.Core.Services;
 using Windows.Storage;
 using Windows.Storage.Search;
 using Windows.System;
+using Windows.UI.Xaml.Media.Imaging;
 
 namespace Screenbox.Core.ViewModels;
 
 public partial class FolderViewPageViewModel : ObservableRecipient,
-    IRecipient<RefreshFolderMessage>
+    IRecipient<RefreshFolderMessage>,
+    IRecipient<QueueCurrentItemChangedMessage>,
+    IRecipient<PropertyChangedMessage<PlayerVisibilityState>>
 {
+    /// <summary>Twice the column's 339 px height, so the poster stays sharp at 200% display scaling.</summary>
+    private const int PosterDecodePixelHeight = 678;
+
     public string TitleText => BreadcrumbLocations.LastOrDefault()?.Name ?? string.Empty;
 
     public ObservableCollection<StorageItemViewModel> Items { get; } = [];
@@ -38,21 +46,70 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     [ObservableProperty] public partial bool IsEmpty { get; set; }
     [ObservableProperty] public partial bool IsLoading { get; set; }
 
+    /// <summary>
+    /// Gets how many folders this page lists, or null until they have all been read. A partial count would be a wrong
+    /// number, so there is none to show while loading, or at all if reading them fails.
+    /// </summary>
+    [ObservableProperty] public partial int? FolderCount { get; set; }
+
+    /// <summary>Gets the folder this page is showing, or null when it is showing something other than a folder.</summary>
+    public StorageFolder? CurrentFolder => BreadcrumbLocations.LastOrDefault();
+
+    /// <summary>
+    /// Gets the poster for the column beside the episodes: this folder's, else its parent's, or null when neither has
+    /// one and the column closes up.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPoster))]
+    public partial BitmapImage? Poster { get; set; }
+
+    /// <summary>Gets a value indicating whether there is a poster to show.</summary>
+    public bool HasPoster => Poster is not null;
+
+    /// <summary>Gets the item in this folder that was most recently left part way through, if there is one.</summary>
+    [ObservableProperty] public partial StorageItemViewModel? ResumeItem { get; set; }
+
+    /// <summary>
+    /// Gets which library this page is in: Music for the Music page's Folders tab and the folders opened from it, Video
+    /// everywhere else. Each library has its own categories.
+    /// </summary>
+    public MediaPlaybackType Library { get; internal set; } = MediaPlaybackType.Video;
+
+    /// <summary>Gets the sections of a library root, empty everywhere else or while there are no categories.</summary>
+    public ObservableCollection<FolderCategoryGroup> Groups { get; } = [];
+
+    /// <summary>Gets whether this page is the Videos or Music library root, the only places categories apply.</summary>
+    [ObservableProperty] public partial bool IsCategoryRoot { get; set; }
+
+    /// <summary>Gets whether the page shows <see cref="Groups"/> rather than <see cref="Items"/>.</summary>
+    [ObservableProperty] public partial bool IsGrouped { get; set; }
+
+    /// <summary>Gets the owner's categories in their order.</summary>
+    public IReadOnlyList<FolderCategoryDto> Categories => _categories;
+
     private readonly IFilesService _filesService;
     private readonly INavigationService _navigationService;
     private readonly StorageItemViewModelFactory _storageVmFactory;
     private readonly IArtworkService _artworkService;
     private readonly IDatabaseService _databaseService;
     private readonly IFolderStatsService _folderStatsService;
+    private readonly IWatchStateService _watchStateService;
+    private readonly IFolderCategoryStore _folderCategoryStore;
+    private readonly ISettingsService _settingsService;
+    private readonly ILogger<FolderViewPageViewModel> _logger;
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly DispatcherQueueTimer _loadingTimer;
     private readonly List<MediaViewModel> _playableItems = [];
     private bool _isActive;
     private object? _source;
+    private int _posterGeneration;
+    private List<FolderCategoryDto> _categories = [];
 
     public FolderViewPageViewModel(IFilesService filesService, INavigationService navigationService,
         StorageItemViewModelFactory storageVmFactory, IArtworkService artworkService, IDatabaseService databaseService,
-        IFolderStatsService folderStatsService)
+        IFolderStatsService folderStatsService, IWatchStateService watchStateService,
+        IFolderCategoryStore folderCategoryStore, ISettingsService settingsService,
+        ILogger<FolderViewPageViewModel> logger)
     {
         _filesService = filesService;
         _storageVmFactory = storageVmFactory;
@@ -60,10 +117,30 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         _artworkService = artworkService;
         _databaseService = databaseService;
         _folderStatsService = folderStatsService;
+        _watchStateService = watchStateService;
+        _folderCategoryStore = folderCategoryStore;
+        _settingsService = settingsService;
+        _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _loadingTimer = _dispatcherQueue.CreateTimer();
 
         Messenger.Register<RefreshFolderMessage>(this);
+        Messenger.Register<QueueCurrentItemChangedMessage>(this);
+        Messenger.Register<PropertyChangedMessage<PlayerVisibilityState>>(this);
+    }
+
+    public void Receive(QueueCurrentItemChangedMessage message)
+    {
+        // Playback may have moved on to, or finished, something in this folder.
+        if (!_isActive) return;
+        _dispatcherQueue.TryEnqueue(UpdateResumeItem);
+    }
+
+    public void Receive(PropertyChangedMessage<PlayerVisibilityState> message)
+    {
+        // Coming back from the player is when an episode has most likely just been left part way through.
+        if (!_isActive) return;
+        _dispatcherQueue.TryEnqueue(UpdateResumeItem);
     }
 
     public void Receive(RefreshFolderMessage message)
@@ -112,6 +189,11 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     [DynamicWindowsRuntimeCast(typeof(StorageFileQueryResult))]
     private async Task FetchContentAsync(object? parameter)
     {
+        FolderCount = null;
+        IsCategoryRoot = false;
+        Library = parameter is "MusicLibrary" || NavData?.RootViewModelType == typeof(MusicPageViewModel)
+            ? MediaPlaybackType.Music
+            : MediaPlaybackType.Video;
         switch (parameter)
         {
             case IReadOnlyList<StorageFolder> { Count: > 0 } breadcrumbs:
@@ -133,6 +215,21 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
                     Breadcrumbs = [BreadcrumbLocations[0].DisplayName];
                     NavData = new NavigationMetadata(typeof(VideosPageViewModel), BreadcrumbLocations);
                     await FetchFolderContentAsync(BreadcrumbLocations[0]);
+                    IsCategoryRoot = _isActive;
+                }
+                catch (Exception)
+                {
+                    // pass
+                }
+                break;
+            case "MusicLibrary":   // The Music page's Folders tab, which serializes its navigation state the same way
+                try
+                {
+                    BreadcrumbLocations = [SystemInformation.IsXbox ? KnownFolders.RemovableDevices : KnownFolders.MusicLibrary];
+                    Breadcrumbs = [BreadcrumbLocations[0].DisplayName];
+                    NavData = new NavigationMetadata(typeof(MusicPageViewModel), BreadcrumbLocations);
+                    await FetchFolderContentAsync(BreadcrumbLocations[0]);
+                    IsCategoryRoot = _isActive;
                 }
                 catch (Exception)
                 {
@@ -140,6 +237,82 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
                 }
                 break;
         }
+
+        await LoadCategoriesAsync();
+
+        // The column belongs to a real folder, and the library's root list has none of its own to show.
+        await LoadPosterAsync();
+        await LoadResumeItemAsync();
+    }
+
+    /// <summary>
+    /// Finds the poster for the column. Neither of these can stop the page opening: a failure only closes the column.
+    /// </summary>
+    public async Task LoadPosterAsync()
+    {
+        int generation = ++_posterGeneration;
+        string? posterFile = null;
+        try
+        {
+            for (int i = BreadcrumbLocations.Length - 1; i >= 0 && i >= BreadcrumbLocations.Length - 2 && posterFile is null; i--)
+            {
+                StorageFolder folder = BreadcrumbLocations[i];
+
+                // The library root is a virtual folder with no path of its own.
+                if (string.IsNullOrEmpty(folder.Path)) continue;
+                FolderMetadataDto? metadata = await _databaseService.LoadFolderMetadataAsync(folder.Path);
+                posterFile = await _artworkService.GetKeyArtFileNameAsync(folder, metadata);
+            }
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to find a poster for the folder page.");
+        }
+
+        if (generation != _posterGeneration) return;
+
+        if (posterFile is null)
+        {
+            Poster = null;
+            return;
+        }
+
+        BitmapImage poster = new(new Uri($"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}"))
+        {
+            DecodePixelHeight = PosterDecodePixelHeight
+        };
+        poster.ImageFailed += (_, _) =>
+        {
+            if (ReferenceEquals(Poster, poster)) Poster = null;
+        };
+        Poster = poster;
+    }
+
+    private async Task LoadResumeItemAsync()
+    {
+        try
+        {
+            // Self-guarding, and the watch state may not have been read yet on a folder opened at launch.
+            await _watchStateService.LoadAsync();
+            UpdateResumeItem();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to look for an episode to resume.");
+        }
+    }
+
+    private void UpdateResumeItem()
+    {
+        StorageItemViewModel? item = ResumeItemChooser.Choose(
+            _watchStateService.GetContinueWatching(int.MaxValue),
+            Items.Where(i => i.Media is not null),
+            i => i.Media!.Location,
+            _watchStateService.GetProgress);
+
+        // An episode further down the page has not been drawn yet, so nothing has given it its watch state.
+        item?.Media?.RefreshWatchState(_watchStateService);
+        ResumeItem = item;
     }
 
     public void OnNavigatedFrom()
@@ -174,6 +347,15 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     }
 
     /// <summary>
+    /// Gets what the edit dialog should offer as a folder's title: its custom title, or else its name.
+    /// </summary>
+    public async Task<string> GetFolderTitleAsync(StorageFolder folder)
+    {
+        FolderMetadataDto? metadata = await _databaseService.LoadFolderMetadataAsync(folder.Path);
+        return metadata?.CustomTitle is { Length: > 0 } title ? title : folder.Name;
+    }
+
+    /// <summary>
     /// Whether the folder's stored poster is one the user chose themselves. The edit dialog offers
     /// to remove a custom image only when this is true, because a manual poster is the only kind
     /// that removal applies to and the only kind nothing else can ever replace.
@@ -184,11 +366,172 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         return metadata is { PosterSource: PosterSource.Manual };
     }
 
+    /// <summary>Reads the categories and sorts the listed items into sections. Never rescans the disk.</summary>
+    internal async Task LoadCategoriesAsync()
+    {
+        if (IsCategoryRoot)
+        {
+            try
+            {
+                _categories = await _folderCategoryStore.ListFolderCategoriesAsync(Library);
+            }
+            catch (Exception e)
+            {
+                // Without categories the page still lists every folder, as it did before they existed.
+                _logger.LogError(e, "Failed to read the folder categories.");
+                _categories = [];
+            }
+        }
+        else
+        {
+            _categories = [];
+        }
+
+        Regroup();
+    }
+
+    private void Regroup()
+    {
+        Groups.Clear();
+        if (_categories.Count == 0)
+        {
+            IsGrouped = false;
+            return;
+        }
+
+        // Files too, should the root ever list any: they land in Other folders rather than vanishing.
+        IReadOnlyList<FolderCategoryGrouping<StorageItemViewModel>> groupings =
+            FolderCategories.Group(Items.ToList(), item => item.Path, _categories);
+        int lastCategory = groupings.Count(g => g.Category is not null) - 1;
+        for (int i = 0; i < groupings.Count; i++)
+        {
+            FolderCategoryDto? category = groupings[i].Category;
+            Groups.Add(new FolderCategoryGroup(category, groupings[i].Folders,
+                category?.IsCollapsed ?? IsOtherFoldersCollapsed,
+                isFirst: i == 0, canMoveUp: category is not null && i > 0, canMoveDown: category is not null && i < lastCategory));
+        }
+
+        IsGrouped = true;
+    }
+
+    /// <summary>Whether this library's Other folders section is collapsed. Music and Videos each remember their own.</summary>
+    private bool IsOtherFoldersCollapsed
+    {
+        get => Library is MediaPlaybackType.Music ? _settingsService.MusicOtherFoldersCollapsed : _settingsService.VideosOtherFoldersCollapsed;
+        set
+        {
+            if (Library is MediaPlaybackType.Music) _settingsService.MusicOtherFoldersCollapsed = value;
+            else _settingsService.VideosOtherFoldersCollapsed = value;
+        }
+    }
+
+    /// <summary>Gets the id of the category a folder is in, or null.</summary>
+    public string? GetCategoryId(StorageItemViewModel folder) =>
+        Groups.FirstOrDefault(group => !group.IsOther && group.Folders.Contains(folder))?.Id;
+
+    /// <summary>
+    /// Creates a category, or updates the one with <paramref name="id"/>, holding exactly <paramref name="folderPaths"/>
+    /// from the library. Members that are not in the library right now, such as folders on an unplugged drive, stay in it.
+    /// </summary>
+    public Task<bool> SaveCategoryAsync(string? id, string name, IReadOnlyList<string> folderPaths)
+    {
+        FolderCategoryDto? existing = _categories.FirstOrDefault(category => category.Id == id);
+        var listed = new HashSet<string>(Items.Select(item => item.Path), StringComparer.OrdinalIgnoreCase);
+        List<string> paths = [.. folderPaths, .. existing?.FolderPaths.Where(path => !listed.Contains(path)) ?? []];
+        var category = new FolderCategoryDto(existing?.Id ?? Guid.NewGuid().ToString("N"), FolderCategories.CleanName(name),
+            existing?.Position ?? (_categories.Count == 0 ? 0 : _categories.Max(c => c.Position) + 1),
+            existing?.IsCollapsed ?? false, paths);
+        return WriteAsync(() => _folderCategoryStore.SaveFolderCategoryAsync(Library, category));
+    }
+
+    /// <summary>Moves one folder into a category, or out of its category when <paramref name="categoryId"/> is null.</summary>
+    public Task<bool> MoveFolderToCategoryAsync(StorageItemViewModel folder, string? categoryId) =>
+        MoveFoldersToCategoryAsync([folder], categoryId);
+
+    /// <summary>
+    /// Moves several folders into a category at once, or out of their categories when <paramref name="categoryId"/> is
+    /// null, then regroups once.
+    /// </summary>
+    public Task<bool> MoveFoldersToCategoryAsync(IReadOnlyList<StorageItemViewModel> folders, string? categoryId) =>
+        WriteAsync(async () =>
+        {
+            foreach (StorageItemViewModel folder in folders)
+            {
+                await _folderCategoryStore.SetFolderCategoryAsync(Library, folder.Path, categoryId);
+            }
+        });
+
+    public Task<bool> DeleteCategoryAsync(string id) => WriteAsync(() => _folderCategoryStore.DeleteFolderCategoryAsync(Library, id));
+
+    /// <summary>Moves a category <paramref name="offset"/> places along the order.</summary>
+    public Task<bool> MoveCategoryAsync(string id, int offset)
+    {
+        List<string> ids = _categories.Select(category => category.Id).ToList();
+        int from = ids.IndexOf(id);
+        int to = from + offset;
+        if (from < 0 || to < 0 || to >= ids.Count) return Task.FromResult(false);
+        ids.RemoveAt(from);
+        ids.Insert(to, id);
+        return WriteAsync(() => _folderCategoryStore.SetFolderCategoryOrderAsync(Library, ids));
+    }
+
+    /// <summary>Collapses or expands a section at once, then saves it. A failed save leaves it as shown for now.</summary>
+    public async Task<bool> ToggleCollapsedAsync(FolderCategoryGroup group)
+    {
+        bool isCollapsed = !group.IsCollapsed;
+        group.SetCollapsed(isCollapsed);
+        try
+        {
+            if (group.Id is null)
+            {
+                IsOtherFoldersCollapsed = isCollapsed;
+            }
+            else
+            {
+                await _folderCategoryStore.SetFolderCategoryCollapsedAsync(Library, group.Id, isCollapsed);
+                int index = _categories.FindIndex(category => category.Id == group.Id);
+                if (index >= 0) _categories[index] = _categories[index] with { IsCollapsed = isCollapsed };
+            }
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to save whether a folder category is collapsed.");
+            return false;
+        }
+    }
+
+    private async Task<bool> WriteAsync(Func<Task> write)
+    {
+        try
+        {
+            await write();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to save a change to the folder categories.");
+            Messenger.Send(new ErrorMessage(null, e.Message));
+            return false;
+        }
+
+        await LoadCategoriesAsync();
+        return true;
+    }
+
     protected virtual void Navigate(object? parameter = null)
     {
         // _navigationService.NavigateExisting(typeof(FolderViewPageViewModel), parameter);
         _navigationService.Navigate(typeof(FolderViewPageViewModel),
             new NavigationMetadata(NavData?.RootViewModelType ?? typeof(FolderViewPageViewModel), parameter));
+    }
+
+    /// <summary>The Resume button: like <see cref="Play"/>, but it starts at the saved position.</summary>
+    [RelayCommand]
+    private void Resume(StorageItemViewModel? item)
+    {
+        if (item?.Media is { IsMediaActive: false } media) media.IsResumeRequested = true;
+        Play(item);
     }
 
     [RelayCommand]
@@ -242,6 +585,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             foreach (StorageFile storageFile in items)
             {
                 StorageItemViewModel item = _storageVmFactory.GetInstance(storageFile);
+                item.IsInMusicLibrary = Library is MediaPlaybackType.Music;
                 Items.Add(item);
                 if (item.Media != null) _playableItems.Add(item.Media);
             }
@@ -268,6 +612,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             foreach (IStorageItem storageItem in items)
             {
                 StorageItemViewModel item = _storageVmFactory.GetInstance(storageItem);
+                item.IsInMusicLibrary = Library is MediaPlaybackType.Music;
                 Items.Add(item);
                 if (item.Media != null) _playableItems.Add(item.Media);
             }
@@ -311,6 +656,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         _loadingTimer.Stop();
         IsLoading = false;
         IsEmpty = Items.Count == 0;
+
+        // Leaving the page stops the loop above early, which leaves the list short.
+        FolderCount = _isActive ? folders.Count : null;
     }
 
     private async Task FetchFolderContentAsync(StorageLibrary library)
@@ -336,11 +684,13 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             foreach (StorageFolder folder in library.Folders)
             {
                 StorageItemViewModel item = _storageVmFactory.GetInstance(folder);
+                item.IsInMusicLibrary = Library is MediaPlaybackType.Music;
                 Items.Add(item);
                 await item.UpdateCaptionAsync();
             }
 
             IsEmpty = Items.Count == 0;
+            FolderCount = Items.Count;
         }
     }
 

@@ -208,6 +208,9 @@
   <data name="MarkAsWatched" xml:space="preserve">
     <value>Mark as watched</value>
   </data>
+  <data name="Watched" xml:space="preserve">
+    <value>Watched</value>
+  </data>
   <data name="MarkAsUnwatched" xml:space="preserve">
     <value>Mark as unwatched</value>
   </data>
@@ -288,6 +291,22 @@
   <data name="ItemsCount_None" xml:space="preserve">
     <value>Empty</value>
   </data>
+  <data name="FoldersCount_One" xml:space="preserve">
+    <value>{0} folder</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FoldersCount_Other" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FilesCount_One" xml:space="preserve">
+    <value>{0} file</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FilesCount_Other" xml:space="preserve">
+    <value>{0} files</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
   <data name="EpisodesCount_One" xml:space="preserve">
     <value>{0} episode</value>
     <comment>#Format[Plural Int]</comment>
@@ -308,7 +327,7 @@
     <value>Restore immersive view</value>
   </data>
   <data name="MinimizeImmersiveView" xml:space="preserve">
-    <value>Minimize immersive view</value>
+    <value>Minimise immersive view</value>
   </data>
   <data name="Cast" xml:space="preserve">
     <value>Cast</value>
@@ -457,6 +476,30 @@
   <data name="NoNetworkDrivePanelSubtext" xml:space="preserve">
     <value>Can't find your media? Make sure your network device is paired in the Windows Settings.</value>
   </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="AllEpisodes" xml:space="preserve">
+    <value>All episodes</value>
+  </data>
+  <data name="HeroEyebrowInProgress" xml:space="preserve">
+    <value>Pick up where you left off</value>
+  </data>
+  <data name="HeroEyebrowRecent" xml:space="preserve">
+    <value>Recently opened</value>
+  </data>
+  <data name="TimeLeft" xml:space="preserve">
+    <value>{0} left</value>
+    <comment>#Format[String time]</comment>
+  </data>
+  <data name="ResumeEpisode" xml:space="preserve">
+    <value>Resume episode {0}</value>
+    <comment>#Format[String number]</comment>
+  </data>
+  <data name="EpisodeNumber" xml:space="preserve">
+    <value>Episode {0}</value>
+    <comment>#Format[String number]</comment>
+  </data>
   <data name="ContinueWatching" xml:space="preserve">
     <value>Continue watching</value>
   </data>
@@ -557,6 +600,10 @@
   </data>
   <data name="AllVideos" xml:space="preserve">
     <value>All videos</value>
+  </data>
+  <data name="FoldersTab" xml:space="preserve">
+    <value>Folders</value>
+    <comment>The Music page's tab that lists the music library's folders</comment>
   </data>
   <data name="VideoFolders" xml:space="preserve">
     <value>Video folders</value>
@@ -703,7 +750,7 @@
     <value>On-screen controls</value>
   </data>
   <data name="SettingsOnScreenControlsDescription" xml:space="preserve">
-    <value>Choose which elements may appear in the controls, and adjust the auto-hide behavior</value>
+    <value>Choose which elements may appear in the controls, and adjust the auto-hide behaviour</value>
   </data>
   <data name="SettingsGesturesHeader" xml:space="preserve">
     <value>Gestures</value>
@@ -804,7 +851,7 @@
     <value>Advanced mode</value>
   </data>
   <data name="SettingsAdvancedModeDescription" xml:space="preserve">
-    <value>Advanced mode allows you to customize LibVLC's behavior using command line arguments</value>
+    <value>Advanced mode allows you to customise LibVLC's behaviour using command line arguments</value>
   </data>
   <data name="SettingsGlobalArgumentsHeader" xml:space="preserve">
     <value>Global arguments</value>
@@ -822,7 +869,7 @@
     <value>Relaunch the app for changes to take effect</value>
   </data>
   <data name="FailedToInitializeNotificationTitle" xml:space="preserve">
-    <value>Failed to initialize</value>
+    <value>Failed to initialise</value>
   </data>
   <data name="RelatedLinks" xml:space="preserve">
     <value>Related links</value>
@@ -831,7 +878,7 @@
     <value>Privacy policy</value>
   </data>
   <data name="License" xml:space="preserve">
-    <value>License</value>
+    <value>Licence</value>
   </data>
   <data name="ThirdPartyNotices" xml:space="preserve">
     <value>Third-party software acknowledgments</value>
@@ -1020,14 +1067,17 @@
   <data name="ThemeLight" xml:space="preserve">
     <value>Light</value>
   </data>
+  <data name="ThemeUltraDark" xml:space="preserve">
+    <value>Ultra dark</value>
+  </data>
   <data name="SettingsThemeSelectionDescription" xml:space="preserve">
-    <value>Change the app's overall color scheme</value>
+    <value>Change the app's overall colour scheme</value>
   </data>
   <data name="SettingsThemeSelectionHeader" xml:space="preserve">
     <value>App theme</value>
   </data>
   <data name="SettingsCategoryPersonalization" xml:space="preserve">
-    <value>Personalization</value>
+    <value>Personalisation</value>
   </data>
   <data name="SettingsRestorePlaybackPositionHeader" xml:space="preserve">
     <value>Always resume previous session</value>
@@ -1209,7 +1259,7 @@
     <value>You don't have any playlists</value>
   </data>
   <data name="NoPlaylistsPanelSubtext" xml:space="preserve">
-    <value>Create your first playlist to organize your favorite videos and music.</value>
+    <value>Create your first playlist to organise your favourite videos and music.</value>
   </data>
   <data name="NoPlaylistItems" xml:space="preserve">
     <value>There are no items in this playlist.</value>
@@ -1292,5 +1342,277 @@
   </data>
   <data name="AboutMetadataAttribution" xml:space="preserve">
     <value>Optional online metadata is provided by AniList, Jikan (an unofficial MyAnimeList API) and TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</value>
+  </data>
+  <data name="SettingsCategoryAppearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsAccentColourHeader" xml:space="preserve">
+    <value>Accent colour</value>
+  </data>
+  <data name="SettingsAccentColourDescription" xml:space="preserve">
+    <value>Used for the main button on each page, progress and selection</value>
+  </data>
+  <data name="AccentColourEmber" xml:space="preserve">
+    <value>Ember</value>
+  </data>
+  <data name="AccentColourWindows" xml:space="preserve">
+    <value>Windows accent</value>
+  </data>
+  <data name="AccentColourLightened" xml:space="preserve">
+    <value>That colour is too dark to see on this theme, so a lighter version is being used.</value>
+  </data>
+  <data name="AccentColourDarkened" xml:space="preserve">
+    <value>That colour is too light to see on this theme, so a darker version is being used.</value>
+  </data>
+  <data name="SettingsTileSizeHeader" xml:space="preserve">
+    <value>Tile size</value>
+  </data>
+  <data name="SettingsTileSizeDescription" xml:space="preserve">
+    <value>How large folders and videos appear in your library</value>
+  </data>
+  <data name="TileSizeSmall" xml:space="preserve">
+    <value>Small</value>
+  </data>
+  <data name="TileSizeMedium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="TileSizeLarge" xml:space="preserve">
+    <value>Large</value>
+  </data>
+  <data name="SettingsBackgroundGlowHeader" xml:space="preserve">
+    <value>Background glow</value>
+  </data>
+  <data name="SettingsBackgroundGlowDescription" xml:space="preserve">
+    <value>A soft wash of your accent colour behind each page</value>
+  </data>
+  <data name="ResetAppearance" xml:space="preserve">
+    <value>Reset appearance</value>
+  </data>
+  <data name="AppearancePreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="AppearancePreviewTitle" xml:space="preserve">
+    <value>Lantern Hours</value>
+    <comment>A made-up series name on the sample tile in the Appearance preview.</comment>
+  </data>
+  <data name="AppearancePreviewCaption" xml:space="preserve">
+    <value>46 episodes, 9 unwatched</value>
+    <comment>The caption on the sample tile in the Appearance preview.</comment>
+  </data>
+  <data name="AppearancePreviewLabelContrast" xml:space="preserve">
+    <value>Label on this colour:</value>
+  </data>
+  <data name="AppearancePreviewPageContrast" xml:space="preserve">
+    <value>Colour on this page:</value>
+  </data>
+  <data name="ContrastRatio" xml:space="preserve">
+    <value>{0:F2}:1</value>
+    <comment>#Format[Double ratio]</comment>
+  </data>
+  <data name="ClearRecentName" xml:space="preserve">
+    <value>Clear the Recent list</value>
+    <comment>The accessible name of the Clear button beside the Recent heading on Home.</comment>
+  </data>
+  <data name="ClearRecentTitle" xml:space="preserve">
+    <value>Clear the Recent list?</value>
+  </data>
+  <data name="ClearRecentDescription" xml:space="preserve">
+    <value>Your files, watch progress and Continue watching are not touched.</value>
+  </data>
+  <data name="ClearRecentConfirm" xml:space="preserve">
+    <value>Clear list</value>
+  </data>
+  <data name="SettingsCategoryDiscord" xml:space="preserve">
+    <value>Discord</value>
+  </data>
+  <data name="SettingsDiscordOffByDefault" xml:space="preserve">
+    <value>off by default</value>
+  </data>
+  <data name="SettingsDiscordEnabledHeader" xml:space="preserve">
+    <value>Show what I'm playing on Discord</value>
+  </data>
+  <data name="SettingsDiscordEnabledDescription" xml:space="preserve">
+    <value>Your Discord friends see what you watch or listen to, its artwork and whether it is playing. When nothing is playing, it says you are browsing.</value>
+  </data>
+  <data name="SettingsDiscordShowArtworkHeader" xml:space="preserve">
+    <value>Show artwork</value>
+  </data>
+  <data name="SettingsDiscordShowArtworkDescription" xml:space="preserve">
+    <value>Only posters that came from AniList, Jikan, TMDB or an image link you pasted. Your own files are never uploaded. Otherwise the Screenbox icon shows.</value>
+  </data>
+  <data name="SettingsDiscordShowEpisodeTitleHeader" xml:space="preserve">
+    <value>Show the episode title</value>
+  </data>
+  <data name="SettingsDiscordShowEpisodeTitleDescription" xml:space="preserve">
+    <value>Hide it to share only the show and episode number.</value>
+  </data>
+  <data name="SettingsDiscordStatusConnected" xml:space="preserve">
+    <value>Connected to Discord on this PC</value>
+  </data>
+  <data name="SettingsDiscordStatusNotRunning" xml:space="preserve">
+    <value>Discord isn't running</value>
+  </data>
+  <data name="SettingsDiscordStatusHelperFailed" xml:space="preserve">
+    <value>Couldn't start the Discord helper</value>
+  </data>
+  <data name="DiscordActivityFilm" xml:space="preserve">
+    <value>Film</value>
+    <comment>Second line of the Discord activity while a film plays</comment>
+  </data>
+  <data name="DiscordActivityExtra" xml:space="preserve">
+    <value>Extra</value>
+    <comment>Second line of the Discord activity while an opening, ending, trailer or other extra plays</comment>
+  </data>
+  <data name="DiscordActivityPlaying" xml:space="preserve">
+    <value>Playing</value>
+    <comment>Text of the Discord activity's small play image</comment>
+  </data>
+  <data name="DiscordActivityPaused" xml:space="preserve">
+    <value>Paused</value>
+    <comment>Text of the Discord activity's small pause image</comment>
+  </data>
+  <data name="DiscordActivityPausedAt" xml:space="preserve">
+    <value>Paused at {0}</value>
+    <comment>#Format[String position]</comment>
+  </data>
+  <data name="DiscordActivityMusic" xml:space="preserve">
+    <value>Music</value>
+    <comment>Second line of the Discord activity while music plays</comment>
+  </data>
+  <data name="DiscordActivityBrowsing" xml:space="preserve">
+    <value>Browsing files</value>
+    <comment>First line of the Discord activity while nothing is playing</comment>
+  </data>
+  <data name="NewCategory" xml:space="preserve">
+    <value>New category</value>
+  </data>
+  <data name="EditCategory" xml:space="preserve">
+    <value>Edit category</value>
+  </data>
+  <data name="MoveToCategory" xml:space="preserve">
+    <value>Move to category</value>
+  </data>
+  <data name="TakeOutOfCategory" xml:space="preserve">
+    <value>Take out of {0}</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="DeleteCategory" xml:space="preserve">
+    <value>Delete category</value>
+  </data>
+  <data name="DeleteCategoryTitle" xml:space="preserve">
+    <value>Delete {0}?</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="DeleteCategoryMessage_One" xml:space="preserve">
+    <value>Its {0} folder goes back to Other folders. Nothing on your drive changes.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="DeleteCategoryMessage_Other" xml:space="preserve">
+    <value>Its {0} folders go back to Other folders. Nothing on your drive changes.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="OtherFolders" xml:space="preserve">
+    <value>Other folders</value>
+  </data>
+  <data name="CategoryName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CategoryFolders" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="CategoryTickedCount" xml:space="preserve">
+    <value>{0} ticked</value>
+    <comment>#Format[Int count]</comment>
+  </data>
+  <data name="CategoryMoveHint" xml:space="preserve">
+    <value>Ticking a folder from another category moves it here.</value>
+  </data>
+  <data name="CategoryNameInUse" xml:space="preserve">
+    <value>You already have a category called {0}.</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="InCategory" xml:space="preserve">
+    <value>In {0}</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="InCategoryMovesHere" xml:space="preserve">
+    <value>In {0}, moves here</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="CategoryOptions" xml:space="preserve">
+    <value>Options for {0}</value>
+    <comment>#Format[String category]</comment>
+  </data>
+  <data name="CategoryEmpty" xml:space="preserve">
+    <value>No folders yet. Right-click a folder and choose Move to category.</value>
+  </data>
+  <data name="CategoryHeaderExpanded" xml:space="preserve">
+    <value>{0}, {1}, expanded</value>
+    <comment>#Format[String category, String count]</comment>
+  </data>
+  <data name="CategoryHeaderCollapsed" xml:space="preserve">
+    <value>{0}, {1}, collapsed</value>
+    <comment>#Format[String category, String count]</comment>
+  </data>
+  <data name="ShowDefaultSetNotification" xml:space="preserve">
+    <value>{0} is now the default for {1}.</value>
+    <comment>#Format[String track, String show]</comment>
+  </data>
+  <data name="ShowDefaultClearedNotification" xml:space="preserve">
+    <value>{0} is no longer the default for {1}.</value>
+    <comment>#Format[String track, String show]</comment>
+  </data>
+  <data name="DefaultForShow" xml:space="preserve">
+    <value>Default for {0}</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="UseForEveryEpisode" xml:space="preserve">
+    <value>Use for every episode of {0}</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="StopUsingForShow" xml:space="preserve">
+    <value>Stop using for {0}</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="NoSubtitlesForDefault" xml:space="preserve">
+    <value>This episode has no {0} subtitles, so the default for {1} could not be used.</value>
+    <comment>#Format[String language, String show]</comment>
+  </data>
+  <data name="NoAudioForDefault" xml:space="preserve">
+    <value>This episode has no {0} audio, so the default for {1} could not be used.</value>
+    <comment>#Format[String language, String show]</comment>
+  </data>
+  <data name="TrackDefaultsFailed" xml:space="preserve">
+    <value>The audio and subtitle defaults for {0} could not be read or saved.</value>
+    <comment>#Format[String show]</comment>
+  </data>
+  <data name="AudioAndCaptionWarning" xml:space="preserve">
+    <value>Audio and captions. {0}</value>
+    <comment>#Format[String warning]</comment>
+  </data>
+  <data name="SkipOpening" xml:space="preserve">
+    <value>Skip opening</value>
+  </data>
+  <data name="FoldersSelected_One" xml:space="preserve">
+    <value>{0} folder selected</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FoldersSelected_Other" xml:space="preserve">
+    <value>{0} folders selected</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="NewCategoryWithSelection" xml:space="preserve">
+    <value>New category with these folders</value>
+  </data>
+  <data name="MoveToOtherFolders" xml:space="preserve">
+    <value>Move to Other folders</value>
+  </data>
+  <data name="SelectFolders" xml:space="preserve">
+    <value>Select folders</value>
+    <comment>Folder menu entry that starts choosing several folders to move to a category at once</comment>
+  </data>
+  <data name="MoveToCategoryCaption" xml:space="preserve">
+    <value>Move to {0}</value>
+    <comment>#Format[String category]</comment>
   </data>
 </root>

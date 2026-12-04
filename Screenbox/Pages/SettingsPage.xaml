@@ -33,10 +33,9 @@
         <!--  Section header text style  -->
         <Style
             x:Key="SettingsSectionHeaderTextBlockStyle"
-            BasedOn="{StaticResource BaseTextBlockStyle}"
+            BasedOn="{StaticResource SectionHeaderTextBlockStyle}"
             TargetType="TextBlock">
             <Setter Property="Margin" Value="1,28,0,8" />
-            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
         </Style>
 
         <!--  SettingsCard for the related links footer, with a darker background, reduced left padding, increased minimum height and vertical padding  -->
@@ -48,6 +47,84 @@
                 <Setter Property="Padding" Value="18,10,44,12" />
                 <Setter Property="CornerRadius" Value="0" />
             </Style.Setters>
+        </Style>
+
+        <!--  An accent swatch: a colour dot and its name in an outlined button. The chosen one gains a tick, weight 800 and a 2 px border.  -->
+        <Style x:Key="AccentSwatchRadioButtonStyle" TargetType="RadioButton">
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="Padding" Value="10,0,14,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{ThemeResource EmberStrokeControlBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Foreground" Value="{ThemeResource EmberTextBrush}" />
+            <Setter Property="FocusVisualMargin" Value="-3" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid
+                            x:Name="RootGrid"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            ColumnSpacing="8"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter
+                                x:Name="ContentPresenter"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Foreground="{TemplateBinding Foreground}" />
+                            <FontIcon
+                                x:Name="CheckGlyph"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                FontSize="14"
+                                Foreground="{TemplateBinding Foreground}"
+                                Glyph="&#xE73E;"
+                                Visibility="Collapsed" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.Background" Value="{ThemeResource EmberSurfaceHoverBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.Background" Value="{ThemeResource EmberSurfacePressedBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="CheckStates">
+                                    <VisualState x:Name="Checked">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource EmberTextBrush}" />
+                                            <Setter Target="RootGrid.BorderThickness" Value="2" />
+                                            <Setter Target="ContentPresenter.FontWeight" Value="ExtraBold" />
+                                            <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Unchecked" />
+                                    <VisualState x:Name="Indeterminate" />
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <XamlUICommand
@@ -145,11 +222,281 @@
                     <behaviors:BringIntoViewWithOffsetBehavior FromBottom="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
                 </interactivity:Interaction.Behaviors>
 
-                <!--  Libraries section  -->
+                <!--  Appearance section  -->
                 <TextBlock
                     Margin="1,8,0,8"
                     Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
-                    Text="{x:Bind strings:Resources.SettingsCategoryLibraries}" />
+                    Text="{x:Bind strings:Resources.SettingsCategoryAppearance}" />
+
+                <!--  The preview sits beside the settings on a wide window and below them otherwise. See AppearanceLayoutStates.  -->
+                <Grid x:Name="AppearanceGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <ctc:SettingsCard
+                            Margin="{StaticResource SettingsCardMargin}"
+                            Description="{x:Bind strings:Resources.SettingsThemeSelectionDescription}"
+                            Header="{x:Bind strings:Resources.SettingsThemeSelectionHeader}"
+                            HeaderIcon="{ui:FontIcon FontFamily={StaticResource ScreenboxSymbolThemeFontFamily},
+                                                     Glyph={StaticResource FiltersGlyph}}">
+                            <ComboBox
+                                MinWidth="150"
+                                ItemTemplate="{StaticResource ResourceNameToResourceStringTemplate}"
+                                SelectedIndex="{x:Bind ViewModel.Theme, Mode=TwoWay}">
+                                <interactivity:Interaction.Behaviors>
+                                    <behaviors:ComboBoxWidthFromPopupBehavior />
+                                </interactivity:Interaction.Behaviors>
+                                <!--  The app settings guidelines recommend theme options to follow this order, with Ultra dark beside Dark. ThemeOptionOrder maps it.  -->
+                                <!--  https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings#color-mode-settings  -->
+                                <x:String>ThemeLight</x:String>
+                                <x:String>ThemeDark</x:String>
+                                <x:String>ThemeUltraDark</x:String>
+                                <x:String>ThemeAuto</x:String>
+                            </ComboBox>
+                        </ctc:SettingsCard>
+
+                        <ctc:SettingsCard
+                            Margin="{StaticResource SettingsCardMargin}"
+                            ContentAlignment="Vertical"
+                            Description="{x:Bind strings:Resources.SettingsAccentColourDescription}"
+                            Header="{x:Bind strings:Resources.SettingsAccentColourHeader}"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE790;}">
+                            <StackPanel Margin="0,4,0,0" Spacing="10">
+                                <!--  Natural widths that wrap on a narrow window. Tab reaches the group once and the arrow keys move within it.  -->
+                                <ctc:WrapPanel
+                                    AutomationProperties.Name="{x:Bind strings:Resources.SettingsAccentColourHeader}"
+                                    HorizontalSpacing="8"
+                                    TabFocusNavigation="Once"
+                                    VerticalSpacing="8"
+                                    XYFocusKeyboardNavigation="Enabled">
+                                    <RadioButton
+                                        x:Name="EmberAccentButton"
+                                        AutomationProperties.Name="{x:Bind strings:Resources.AccentColourEmber}"
+                                        Checked="EmberAccentButton_Checked"
+                                        GroupName="AccentColour"
+                                        IsChecked="{x:Bind IsOption(ViewModel.AccentMode, 0), Mode=OneWay}"
+                                        MinWidth="176"
+                                        Style="{StaticResource AccentSwatchRadioButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse
+                                                Width="22"
+                                                Height="22"
+                                                Stroke="{ThemeResource EmberStrokeControlBrush}"
+                                                StrokeThickness="1">
+                                                <Ellipse.Fill>
+                                                    <SolidColorBrush x:Name="EmberSwatchBrush" />
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <TextBlock VerticalAlignment="Center" Text="{x:Bind strings:Resources.AccentColourEmber}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton
+                                        x:Name="WindowsAccentButton"
+                                        AutomationProperties.Name="{x:Bind strings:Resources.AccentColourWindows}"
+                                        Checked="WindowsAccentButton_Checked"
+                                        GroupName="AccentColour"
+                                        IsChecked="{x:Bind IsOption(ViewModel.AccentMode, 1), Mode=OneWay}"
+                                        MinWidth="176"
+                                        Style="{StaticResource AccentSwatchRadioButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse
+                                                Width="22"
+                                                Height="22"
+                                                Stroke="{ThemeResource EmberStrokeControlBrush}"
+                                                StrokeThickness="1">
+                                                <Ellipse.Fill>
+                                                    <SolidColorBrush x:Name="WindowsSwatchBrush" />
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <TextBlock VerticalAlignment="Center" Text="{x:Bind strings:Resources.AccentColourWindows}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <!--  Opens the colour picker on every press, so a custom colour can be changed again.  -->
+                                    <RadioButton
+                                        x:Name="CustomAccentButton"
+                                        AutomationProperties.Name="{x:Bind strings:Resources.Custom}"
+                                        Checked="CustomAccentButton_Checked"
+                                        Click="CustomAccentButton_Click"
+                                        GroupName="AccentColour"
+                                        IsChecked="{x:Bind IsOption(ViewModel.AccentMode, 2), Mode=OneWay}"
+                                        MinWidth="176"
+                                        Style="{StaticResource AccentSwatchRadioButtonStyle}">
+                                        <FlyoutBase.AttachedFlyout>
+                                            <Flyout Placement="Bottom">
+                                                <muxc:ColorPicker
+                                                    x:Name="CustomAccentPicker"
+                                                    ColorChanged="CustomAccentPicker_ColorChanged"
+                                                    IsAlphaEnabled="False" />
+                                            </Flyout>
+                                        </FlyoutBase.AttachedFlyout>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse
+                                                Width="22"
+                                                Height="22"
+                                                Stroke="{ThemeResource EmberStrokeControlBrush}"
+                                                StrokeThickness="1">
+                                                <Ellipse.Fill>
+                                                    <SolidColorBrush x:Name="CustomSwatchBrush" />
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <TextBlock VerticalAlignment="Center" Text="{x:Bind strings:Resources.Custom}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </ctc:WrapPanel>
+
+                                <!--  Shown when AccentPalette had to change the colour, so the swatch and the app never disagree silently.  -->
+                                <Grid
+                                    x:Name="AccentAdjustedNote"
+                                    ColumnSpacing="6"
+                                    Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon
+                                        VerticalAlignment="Top"
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        FontSize="14"
+                                        Glyph="&#xE946;" />
+                                    <TextBlock
+                                        x:Name="AccentAdjustedText"
+                                        Grid.Column="1"
+                                        AutomationProperties.LiveSetting="Polite"
+                                        Foreground="{ThemeResource EmberTextBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </StackPanel>
+                        </ctc:SettingsCard>
+
+                        <ctc:SettingsCard
+                            Margin="{StaticResource SettingsCardMargin}"
+                            Description="{x:Bind strings:Resources.SettingsTileSizeDescription}"
+                            Header="{x:Bind strings:Resources.SettingsTileSizeHeader}"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xF0E2;}">
+                            <!--  The same chips as Accent colour, so a choice looks chosen the same way everywhere. Columns share the widest width.  -->
+                            <muxc:RadioButtons
+                                AutomationProperties.Name="{x:Bind strings:Resources.SettingsTileSizeHeader}"
+                                MaxColumns="3"
+                                SelectedIndex="{x:Bind ViewModel.TileSize, Mode=TwoWay}">
+                                <muxc:RadioButtons.Resources>
+                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
+                                </muxc:RadioButtons.Resources>
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeSmall}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeMedium}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeLarge}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                            </muxc:RadioButtons>
+                        </ctc:SettingsCard>
+
+                        <ctc:SettingsCard
+                            Margin="{StaticResource SettingsCardMargin}"
+                            Description="{x:Bind strings:Resources.SettingsBackgroundGlowDescription}"
+                            Header="{x:Bind strings:Resources.SettingsBackgroundGlowHeader}"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE706;}">
+                            <ToggleSwitch AutomationProperties.HelpText="{x:Bind strings:Resources.SettingsBackgroundGlowDescription}" IsOn="{x:Bind ViewModel.BackgroundGlow, Mode=TwoWay}" />
+                        </ctc:SettingsCard>
+
+                        <Button
+                            Height="36"
+                            Margin="0,8,0,0"
+                            Padding="14,0"
+                            Command="{x:Bind ViewModel.ResetAppearanceCommand}"
+                            Content="{x:Bind strings:Resources.ResetAppearance}"
+                            Style="{StaticResource OutlineButtonStyle}" />
+                    </StackPanel>
+
+                    <!--
+                        The real tile, button and tab in the chosen colour, with the measured figures. None of it does
+                        anything, so none of it can take focus. The tile is shown at the size Tile size gives it.
+                    -->
+                    <StackPanel
+                        x:Name="AppearancePreview"
+                        Grid.Row="1"
+                        Width="308"
+                        Margin="0,24,0,0"
+                        HorizontalAlignment="Left">
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind strings:Resources.AppearancePreview}" />
+                        <controls:CommonGridViewItem
+                            x:Name="PreviewTile"
+                            Title="{x:Bind strings:Resources.AppearancePreviewTitle}"
+                            Width="{x:Bind helpers:AppearanceResources.GetTileSize('WideGridViewItemWidth', ViewModel.TileSize), Mode=OneWay}"
+                            HorizontalAlignment="Left"
+                            Caption="{x:Bind strings:Resources.AppearancePreviewCaption}"
+                            IsHitTestVisible="False"
+                            Loaded="PreviewTile_Loaded"
+                            ShouldShowProgress="True"
+                            ThumbnailHeight="{x:Bind helpers:AppearanceResources.GetTileSize('WideGridViewItemThumbnailHeight', ViewModel.TileSize), Mode=OneWay}"
+                            WatchProgress="0.48">
+                            <controls:CommonGridViewItem.PlaceholderIconSource>
+                                <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="&#xE8B7;" />
+                            </controls:CommonGridViewItem.PlaceholderIconSource>
+                        </controls:CommonGridViewItem>
+                        <Button
+                            Height="44"
+                            Margin="0,24,0,0"
+                            HorizontalAlignment="Stretch"
+                            IsHitTestVisible="False"
+                            IsTabStop="False"
+                            Style="{StaticResource AccentButtonStyle}">
+                            <TextBlock FontWeight="ExtraBold" Text="{x:Bind strings:Resources.Resume}" />
+                        </Button>
+                        <!--  As the Videos tabs draw them: the selected tab is weight 800 over a 3 px accent underline.  -->
+                        <StackPanel
+                            Margin="0,20,0,0"
+                            Orientation="Horizontal"
+                            Spacing="28">
+                            <Grid>
+                                <TextBlock
+                                    Margin="0,6,0,10"
+                                    FontSize="{StaticResource VideosTabFontSize}"
+                                    FontWeight="ExtraBold"
+                                    LineHeight="22"
+                                    Text="{x:Bind strings:Resources.VideoFolders}" />
+                                <Rectangle
+                                    Height="3"
+                                    VerticalAlignment="Bottom"
+                                    Fill="{ThemeResource EmberAccentBrush}"
+                                    RadiusX="2"
+                                    RadiusY="2" />
+                            </Grid>
+                            <TextBlock
+                                Margin="0,6,0,10"
+                                FontSize="{StaticResource VideosTabFontSize}"
+                                LineHeight="22"
+                                Text="{x:Bind strings:Resources.AllVideos}" />
+                        </StackPanel>
+                        <TextBlock
+                            Margin="0,20,0,0"
+                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}">
+                            <Run Text="{x:Bind strings:Resources.AppearancePreviewLabelContrast}" />
+                            <Run
+                                x:Name="LabelContrastRun"
+                                FontWeight="ExtraBold"
+                                Foreground="{ThemeResource EmberTextBrush}" />
+                            <LineBreak />
+                            <Run Text="{x:Bind strings:Resources.AppearancePreviewPageContrast}" />
+                            <Run
+                                x:Name="PageContrastRun"
+                                FontWeight="ExtraBold"
+                                Foreground="{ThemeResource EmberTextBrush}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+
+                <!--  Libraries section  -->
+                <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind strings:Resources.SettingsCategoryLibraries}" />
 
                 <ctc:SettingsExpander
                     Margin="{StaticResource SettingsCardMargin}"
@@ -340,26 +687,6 @@
                 <!--  Personalization section  -->
                 <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind strings:Resources.SettingsCategoryPersonalization}" />
 
-                <ctc:SettingsCard
-                    Margin="{StaticResource SettingsCardMargin}"
-                    Description="{x:Bind strings:Resources.SettingsThemeSelectionDescription}"
-                    Header="{x:Bind strings:Resources.SettingsThemeSelectionHeader}"
-                    HeaderIcon="{ui:FontIcon FontFamily={StaticResource ScreenboxSymbolThemeFontFamily},
-                                             Glyph={StaticResource FiltersGlyph}}">
-                    <ComboBox
-                        MinWidth="150"
-                        ItemTemplate="{StaticResource ResourceNameToResourceStringTemplate}"
-                        SelectedIndex="{x:Bind ViewModel.Theme, Mode=TwoWay}">
-                        <interactivity:Interaction.Behaviors>
-                            <behaviors:ComboBoxWidthFromPopupBehavior />
-                        </interactivity:Interaction.Behaviors>
-                        <!--  The app settings guidelines recommend theme options to follow this order.  -->
-                        <!--  https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings#color-mode-settings  -->
-                        <x:String>ThemeLight</x:String>
-                        <x:String>ThemeDark</x:String>
-                        <x:String>ThemeAuto</x:String>
-                    </ComboBox>
-                </ctc:SettingsCard>
                 <ctc:SettingsCard
                     Margin="{StaticResource SettingsCardMargin}"
                     Description="{x:Bind strings:Resources.SettingsLanguageSelectionDescription}"
@@ -758,6 +1085,76 @@
                     </ctc:SettingsExpander.Items>
                 </ctc:SettingsExpander>
 
+                <!--  Discord: opt-in, and nothing runs for it while it is off  -->
+                <StackPanel
+                    Margin="1,28,0,8"
+                    Orientation="Horizontal"
+                    Spacing="12">
+                    <TextBlock Style="{StaticResource SectionHeaderTextBlockStyle}" Text="{x:Bind strings:Resources.SettingsCategoryDiscord}" />
+                    <TextBlock
+                        VerticalAlignment="Bottom"
+                        FontWeight="ExtraLight"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource BodyTextBlockStyle}"
+                        Text="{x:Bind strings:Resources.SettingsDiscordOffByDefault}" />
+                </StackPanel>
+
+                <ctc:SettingsExpander
+                    Margin="{StaticResource SettingsCardMargin}"
+                    Description="{x:Bind strings:Resources.SettingsDiscordEnabledDescription}"
+                    Header="{x:Bind strings:Resources.SettingsDiscordEnabledHeader}"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xE8BD;}"
+                    IsExpanded="{x:Bind DiscordEnabledToggleSwitch.IsOn, Mode=OneWay}">
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:SettingsExpanderXYNavigationBehavior />
+                    </interactivity:Interaction.Behaviors>
+                    <ToggleSwitch
+                        x:Name="DiscordEnabledToggleSwitch"
+                        AutomationProperties.HelpText="{x:Bind strings:Resources.SettingsDiscordEnabledDescription}"
+                        AutomationProperties.Name="{x:Bind strings:Resources.SettingsDiscordEnabledHeader}"
+                        IsOn="{x:Bind ViewModel.DiscordEnabled, Mode=TwoWay}" />
+                    <ctc:SettingsExpander.Items>
+                        <ctc:SettingsCard
+                            Description="{x:Bind strings:Resources.SettingsDiscordShowArtworkDescription}"
+                            Header="{x:Bind strings:Resources.SettingsDiscordShowArtworkHeader}"
+                            IsEnabled="{x:Bind DiscordEnabledToggleSwitch.IsOn, Mode=OneWay}">
+                            <ToggleSwitch
+                                AutomationProperties.HelpText="{x:Bind strings:Resources.SettingsDiscordShowArtworkDescription}"
+                                AutomationProperties.Name="{x:Bind strings:Resources.SettingsDiscordShowArtworkHeader}"
+                                IsOn="{x:Bind ViewModel.DiscordShowArtwork, Mode=TwoWay}" />
+                        </ctc:SettingsCard>
+                        <ctc:SettingsCard
+                            Description="{x:Bind strings:Resources.SettingsDiscordShowEpisodeTitleDescription}"
+                            Header="{x:Bind strings:Resources.SettingsDiscordShowEpisodeTitleHeader}"
+                            IsEnabled="{x:Bind DiscordEnabledToggleSwitch.IsOn, Mode=OneWay}">
+                            <ToggleSwitch
+                                AutomationProperties.HelpText="{x:Bind strings:Resources.SettingsDiscordShowEpisodeTitleDescription}"
+                                AutomationProperties.Name="{x:Bind strings:Resources.SettingsDiscordShowEpisodeTitleHeader}"
+                                IsOn="{x:Bind ViewModel.DiscordShowEpisodeTitle, Mode=TwoWay}" />
+                        </ctc:SettingsCard>
+                    </ctc:SettingsExpander.Items>
+                </ctc:SettingsExpander>
+
+                <!--  Says whether it worked. The dot is decoration: the words carry the status.  -->
+                <StackPanel
+                    Margin="2,10,0,0"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Visibility="{x:Bind DiscordStatusVisibility(ViewModel.DiscordEnabled, ViewModel.DiscordConnectionStatus), Mode=OneWay}">
+                    <Ellipse
+                        Width="8"
+                        Height="8"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        Fill="{ThemeResource SystemFillColorSuccessBrush}"
+                        Visibility="{x:Bind DiscordConnectedVisibility(ViewModel.DiscordConnectionStatus), Mode=OneWay}" />
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Polite"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind DiscordStatusText(ViewModel.DiscordConnectionStatus), Mode=OneWay}" />
+                </StackPanel>
+
                 <!--  Privacy  -->
                 <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind strings:Resources.SettingsCategoryPrivacy}" />
 
@@ -891,9 +1288,26 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="ContentRoot.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="PendingChangesInfoBar.MaxWidth" Value="360" />
                         <Setter Target="PendingChangesInfoBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+
+            <VisualStateGroup x:Name="AppearanceLayoutStates">
+                <VisualState x:Name="AppearancePreviewBelow" />
+                <VisualState x:Name="AppearancePreviewBeside">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1280" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="AppearanceGrid.ColumnSpacing" Value="32" />
+                        <Setter Target="AppearancePreview.(Grid.Row)" Value="0" />
+                        <Setter Target="AppearancePreview.(Grid.Column)" Value="1" />
+                        <Setter Target="AppearancePreview.Margin" Value="0" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

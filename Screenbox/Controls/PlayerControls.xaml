@@ -372,16 +372,20 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!--  Play/Pause  -->
+            <!--  Play/Pause: the only filled control, so it is found without looking  -->
             <Button
                 x:Name="PlayPauseButton"
                 Grid.Column="0"
+                Width="52"
+                Height="52"
                 Margin="0,0,4,0"
+                Padding="0"
                 extensions:AcceleratorService.ToolTip="{x:Bind helpers:ItemLabelHelper.GetPlayPauseLabel(ViewModel.IsPlaying), Mode=OneWay}"
                 AccessKey="{x:Bind strings:KeyboardResources.PlayerPlayPauseKey}"
                 AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.GetPlayPauseLabel(ViewModel.IsPlaying), Mode=OneWay}"
                 Command="{x:Bind ViewModel.PlayPauseCommand}"
-                Style="{StaticResource PlayerButtonStyle}">
+                CornerRadius="{StaticResource CircularCornerRadius}"
+                Style="{StaticResource AccentButtonStyle}">
                 <FontIcon FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}" Glyph="{x:Bind converters:GlyphConverter.ToPlayPauseGlyph(ViewModel.IsPlaying), Mode=OneWay}" />
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="P" Invoked="PlayPauseKeyboardAccelerator_OnInvoked" />
@@ -566,10 +570,40 @@
                 Margin="0,0,4,0"
                 extensions:AcceleratorService.ToolTip="{x:Bind strings:Resources.AudioAndCaption}"
                 AccessKey="{x:Bind strings:KeyboardResources.PlayerAudioAndCaptionsKey}"
-                AutomationProperties.Name="{x:Bind AudioAndCaptionButton.(extensions:AcceleratorService.ToolTip), Mode=OneWay}"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind controls:CompositeTrackPicker.GetButtonName(strings:Resources.AudioAndCaption, AudioTrackSubtitlePicker.ViewModel.MissingAudio, AudioTrackSubtitlePicker.ViewModel.MissingSubtitle, AudioTrackSubtitlePicker.ViewModel.DefaultsFailed, AudioTrackSubtitlePicker.ViewModel.ShowName), Mode=OneWay}"
                 IsEnabled="{x:Bind IsEnabled, Mode=OneWay}"
                 Style="{StaticResource PlayerButtonStyle}">
-                <FontIcon Glyph="&#xED1F;" MirroredWhenRightToLeft="True" />
+                <Grid>
+                    <FontIcon
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Glyph="&#xED1F;"
+                        MirroredWhenRightToLeft="True" />
+                    <!--  A show default this episode could not use. The menu's first line says why.  -->
+                    <Border
+                        Width="14"
+                        Height="14"
+                        Margin="0,0,3,3"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Background="{ThemeResource EmberAccentBrush}"
+                        BorderBrush="{ThemeResource EmberInkBrush}"
+                        BorderThickness="1"
+                        CornerRadius="7"
+                        IsHitTestVisible="False"
+                        Visibility="{x:Bind AudioTrackSubtitlePicker.ViewModel.HasTrackWarning, Mode=OneWay}">
+                        <TextBlock
+                            Margin="0,-1,0,0"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="10"
+                            FontWeight="ExtraBold"
+                            Foreground="{ThemeResource EmberOnAccentBrush}"
+                            Text="!" />
+                    </Border>
+                </Grid>
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="C" Invoked="ToggleSubtitleKeyboardAccelerator_OnInvoked" />
                     <KeyboardAccelerator
@@ -702,7 +736,8 @@
                         <StateTrigger IsActive="{x:Bind ViewModel.IsCompact, Mode=OneWay}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="PlayPauseButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
+                        <Setter Target="PlayPauseButton.Width" Value="36" />
+                        <Setter Target="PlayPauseButton.Height" Value="36" />
                         <Setter Target="PlayPauseButton.Margin" Value="4,0,0,0" />
                         <Setter Target="PreviousButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
                         <Setter Target="NextButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
@@ -726,7 +761,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="AdaptiveHiddenControlSizeTrigger.MaxWidth" Value="640" />
-                        <Setter Target="PlayPauseButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
+                        <Setter Target="PlayPauseButton.Width" Value="36" />
+                        <Setter Target="PlayPauseButton.Height" Value="36" />
                         <Setter Target="PreviousButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
                         <Setter Target="NextButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />
                         <Setter Target="ChapterButton.Style" Value="{StaticResource SmallPlayerButtonStyle}" />

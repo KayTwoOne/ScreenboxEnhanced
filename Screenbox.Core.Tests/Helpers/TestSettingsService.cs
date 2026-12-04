@@ -15,6 +15,7 @@ public class TestSettingsService : ISettingsService
     public int PlayerControlsHideDelay { get; set; } = 3;
     public int PersistentVolume { get; set; } = 100;
     public string PersistentSubtitleLanguage { get; set; } = string.Empty;
+    public string PersistentAudioLanguage { get; set; } = string.Empty;
     public bool ShowRecent { get; set; } = true;
     public ThemeOption Theme { get; set; } = ThemeOption.Auto;
     public bool EnqueueAllFilesInFolder { get; set; }
@@ -52,4 +53,13 @@ public class TestSettingsService : ISettingsService
     public bool MetadataUseJikan { get; set; }
     public bool MetadataUseTmdb { get; set; }
     public string TmdbApiKey { get; set; } = string.Empty;
+    public AccentOption AccentMode { get; set; } = AccentOption.Ember;
+    public string CustomAccent { get; set; } = string.Empty;
+    public TileSizeOption TileSize { get; set; } = TileSizeOption.Medium;
+    public bool BackgroundGlow { get; set; } = true;
+    public bool DiscordEnabled { get; set; }
+    public bool VideosOtherFoldersCollapsed { get; set; }
+    public bool MusicOtherFoldersCollapsed { get; set; }
+    public bool DiscordShowArtwork { get; set; } = true;
+    public bool DiscordShowEpisodeTitle { get; set; } = true;
 }

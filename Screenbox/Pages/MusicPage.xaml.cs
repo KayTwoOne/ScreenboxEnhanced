@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Screenbox.Core;
 using Screenbox.Core.ViewModels;
+using Screenbox.Helpers;
+using Windows.UI.Text;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media.Animation;
+using Windows.UI.Xaml.Shapes;
 using Windows.UI.Xaml.Navigation;
 using NavigationView = Microsoft.UI.Xaml.Controls.NavigationView;
 using NavigationViewSelectionChangedEventArgs = Microsoft.UI.Xaml.Controls.NavigationViewSelectionChangedEventArgs;
@@ -27,7 +33,11 @@ public sealed partial class MusicPage : Page, IContentFrame
 
     internal CommonViewModel Common { get; }
 
+    private static readonly FontWeight TabWeight = new() { Weight = 400 };
+    private static readonly FontWeight SelectedTabWeight = new() { Weight = 800 };
+
     private readonly Dictionary<string, Type> _pages;
+    private FolderViewPageViewModel? _observedFolders;
 
     public MusicPage()
     {
@@ -39,7 +49,8 @@ public sealed partial class MusicPage : Page, IContentFrame
         {
             { "songs", typeof(SongsPage) },
             { "artists", typeof(ArtistsPage) },
-            { "albums", typeof(AlbumsPage) }
+            { "albums", typeof(AlbumsPage) },
+            { "folders", typeof(FolderViewPage) }
         };
     }
 
@@ -50,6 +61,7 @@ public sealed partial class MusicPage : Page, IContentFrame
         {
             ContentFrame.SetNavigationState(navigationState);
             UpdateSelectedNavItem(ContentSourcePageType);
+            ObserveFolderCount();
         }
         else
         {
@@ -63,6 +75,12 @@ public sealed partial class MusicPage : Page, IContentFrame
     {
         base.OnNavigatedFrom(e);
         Common.NavigationStates[typeof(MusicPage)] = ContentFrame.GetNavigationState();
+        if (ContentFrame.Content is FolderViewPage page)
+        {
+            page.ViewModel.OnNavigatedFrom();
+        }
+
+        StopObservingFolderCount();
     }
 
     public void GoBack()
@@ -79,7 +97,22 @@ public sealed partial class MusicPage : Page, IContentFrame
     {
         if (args.SelectedItemContainer is { Tag: { } tag } && tag.ToString() is { } navItemTag)
         {
+            UpdateTabs(navItemTag);
             NavView_Navigate(navItemTag);
+        }
+    }
+
+    private void UpdateTabs(string selectedTag)
+    {
+        UpdateTab(SongsTabText, SongsTabUnderline, selectedTag == (string)SongsMenuItem.Tag);
+        UpdateTab(AlbumsTabText, AlbumsTabUnderline, selectedTag == (string)AlbumsMenuItem.Tag);
+        UpdateTab(ArtistsTabText, ArtistsTabUnderline, selectedTag == (string)ArtistsMenuItem.Tag);
+        UpdateTab(FoldersTabText, FoldersTabUnderline, selectedTag == (string)FoldersMenuItem.Tag);
+
+        static void UpdateTab(TextBlock text, Rectangle underline, bool selected)
+        {
+            text.FontWeight = selected ? SelectedTabWeight : TabWeight;
+            underline.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
@@ -93,7 +126,9 @@ public sealed partial class MusicPage : Page, IContentFrame
         // Only navigate if the selected page isn't currently loaded.
         if (!(pageType is null) && !Type.Equals(preNavPageType, pageType))
         {
-            ContentFrame.Navigate(pageType, null, new SuppressNavigationTransitionInfo());
+            // The folder page reads the library from a string so the frame can still save its navigation state.
+            ContentFrame.Navigate(pageType, pageType == typeof(FolderViewPage) ? "MusicLibrary" : null,
+                new SuppressNavigationTransitionInfo());
         }
     }
 
@@ -102,6 +137,82 @@ public sealed partial class MusicPage : Page, IContentFrame
         if (e.SourcePageType != null)
         {
             UpdateSelectedNavItem(e.SourcePageType);
+        }
+
+        ObserveFolderCount();
+    }
+
+    /// <summary>
+    /// Follows the folder page in the frame, which is what knows how many folders the library has. The other tabs have
+    /// no folders to count, so the figure goes away with them.
+    /// </summary>
+    private void ObserveFolderCount()
+    {
+        FolderViewPageViewModel? folders = (ContentFrame.Content as FolderViewPage)?.ViewModel;
+        if (!ReferenceEquals(folders, _observedFolders))
+        {
+            StopObservingFolderCount();
+            _observedFolders = folders;
+            if (folders is not null)
+            {
+                folders.PropertyChanged += ObservedFolders_OnPropertyChanged;
+            }
+        }
+
+        UpdateFolderCount();
+        UpdateNewCategoryButton();
+    }
+
+    private void StopObservingFolderCount()
+    {
+        if (_observedFolders is not null)
+        {
+            _observedFolders.PropertyChanged -= ObservedFolders_OnPropertyChanged;
+            _observedFolders = null;
+        }
+    }
+
+    private void ObservedFolders_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FolderViewPageViewModel.FolderCount))
+        {
+            UpdateFolderCount();
+        }
+        else if (e.PropertyName == nameof(FolderViewPageViewModel.IsCategoryRoot))
+        {
+            UpdateNewCategoryButton();
+        }
+    }
+
+    /// <summary>Categories only sort the library's own folders, so the button shows only on that list.</summary>
+    private void UpdateNewCategoryButton()
+    {
+        HeaderNewCategoryButton.Visibility = _observedFolders?.IsCategoryRoot == true && ViewModel.HasContent
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private async void HeaderNewCategoryButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (ContentFrame.Content is FolderViewPage page)
+        {
+            await page.ShowNewCategoryDialogAsync();
+        }
+    }
+
+    private void UpdateFolderCount()
+    {
+        if (_observedFolders?.FolderCount is { } count and > 0)
+        {
+            string label = Strings.Resources.FoldersCount(count);
+            FolderCountText.Text = label;
+            FolderCountShortText.Text = ItemLabelHelper.FormatCount(count);
+            AutomationProperties.SetName(FolderCountShortText, label);
+            FolderCountHost.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            FolderCountHost.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -114,5 +225,9 @@ public sealed partial class MusicPage : Page, IContentFrame
             .FirstOrDefault(n => n.Tag.Equals(item.Key));
 
         LibraryNavView.SelectedItem = selectedItem;
+        if (item.Key is not null)
+        {
+            UpdateTabs(item.Key);
+        }
     }
 }

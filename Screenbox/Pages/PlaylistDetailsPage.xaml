@@ -275,7 +275,8 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
             <ListView.Header>
-                <Border x:Name="ListHeaderPadding" Height="112" />
+                <!--  Keeps the first item clear of the header once it has collapsed around the 88 px title.  -->
+                <Border x:Name="ListHeaderPadding" Height="136" />
             </ListView.Header>
             <ListView.Footer>
                 <Border Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
@@ -314,9 +315,11 @@
                         <Setter Target="Header.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="CoverArt.Width" Value="160" />
                         <Setter Target="CoverArt.Height" Value="160" />
+                        <Setter Target="TitleText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="TitleText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="CoverArtIcon.FontSize" Value="52" />
                         <Setter Target="ItemList.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
-                        <Setter Target="ListHeaderPadding.Height" Value="72" />
+                        <Setter Target="ListHeaderPadding.Height" Value="82" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

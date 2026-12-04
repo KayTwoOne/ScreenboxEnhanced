@@ -53,6 +53,11 @@ public sealed partial class MediaViewModel : ObservableRecipient
     /// </summary>
     public bool ShouldShowProgress => !IsWatched && WatchProgress > 0;
 
+    /// <summary>
+    /// How much of the item is left to watch. Zero unless it is part watched, and until its duration is known.
+    /// </summary>
+    public TimeSpan TimeLeft => ShouldShowProgress ? WatchThreshold.Remaining(Duration, WatchProgress) : TimeSpan.Zero;
+
     public BitmapImage? Thumbnail
     {
         get
@@ -77,12 +82,19 @@ public sealed partial class MediaViewModel : ObservableRecipient
     [ObservableProperty] public partial string Name { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsMediaActive { get; set; }
     [ObservableProperty] public partial bool IsAvailable { get; set; } = true;
+
+    /// <summary>
+    /// Set by a Resume button so the next play starts at the saved position whatever the restore setting says. It
+    /// lives on the item because on the first play after launch no seek bar exists yet to be told.
+    /// </summary>
+    public bool IsResumeRequested { get; set; }
     [ObservableProperty] public partial AlbumViewModel? Album { get; set; }
     [ObservableProperty] public partial string Caption { get; set; } = string.Empty;  // For list item subtitle
     [ObservableProperty] public partial string AltCaption { get; set; } = string.Empty;   // For player page subtitle
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TrackNumberText))]
+    [NotifyPropertyChangedFor(nameof(TimeLeft))]
     public partial MediaInfo MediaInfo { get; set; }
 
     [ObservableProperty]
@@ -94,10 +106,12 @@ public sealed partial class MediaViewModel : ObservableRecipient
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShouldShowProgress))]
+    [NotifyPropertyChangedFor(nameof(TimeLeft))]
     public partial bool IsWatched { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShouldShowProgress))]
+    [NotifyPropertyChangedFor(nameof(TimeLeft))]
     public partial double WatchProgress { get; set; }
 
     private WeakReference<BitmapImage>? _thumbnailRef;

@@ -22,6 +22,7 @@
     xmlns:ui="using:CommunityToolkit.WinUI"
     xmlns:viewModels="using:Screenbox.Core.ViewModels"
     Loaded="{x:Bind ViewModel.OnLoaded}"
+    Unloaded="{x:Bind ViewModel.OnUnloaded}"
     mc:Ignorable="d">
 
     <Page.Resources>
@@ -29,7 +30,13 @@
             <ResourceDictionary.MergedDictionaries>
                 <templates:GridViewItemTemplates />
                 <ResourceDictionary Source="ms-appx:///Styles/CommandBar.xaml" />
+                <ResourceDictionary Source="ms-appx:///Styles/Progress.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <templates:ContinueWatchingTemplateSelector
+                x:Key="ContinueWatchingTemplateSelector"
+                MusicTemplate="{StaticResource MediaGridViewItemTemplate}"
+                VideoTemplate="{StaticResource ContinueWatchingGridViewItemTemplate}" />
 
             <MenuFlyout x:Key="ItemFlyout">
                 <interactivity:Interaction.Behaviors>
@@ -207,147 +214,396 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!--  Only the welcome screen has a page title: everywhere else the hero is the page's heading.  -->
         <Grid
             x:Name="HeaderGrid"
             Grid.Row="0"
             MinHeight="{StaticResource PageHeaderMinHeight}"
             Margin="{StaticResource BottomMediumMargin}"
-            Padding="{StaticResource ContentPagePadding}">
+            Padding="{StaticResource ContentPagePadding}"
+            Visibility="Collapsed">
             <TextBlock
                 x:Name="HeaderText"
                 Style="{StaticResource TitleMediumTextBlockStyle}"
                 Text="{x:Bind strings:Resources.Home}" />
-            <sbuc:SplitButtonEx
-                x:Name="HeaderOpenButton"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                AutomationProperties.HelpText="{x:Bind strings:Resources.OpenFilesToolTip}"
-                AutomationProperties.Name="{x:Bind HeaderOpenButtonText.Text}"
-                Command="{x:Bind Common.OpenFilesCommand}"
-                Flyout="{StaticResource OpenFlyout}"
-                IsSecondaryButtonTabStop="True"
-                PrimaryButtonAccessKey="{x:Bind strings:KeyboardResources.CommandAddOpenFilesKey}"
-                PrimaryButtonToolTip="{x:Bind strings:Resources.OpenFilesToolTip}"
-                SecondaryButtonAccessKey="{x:Bind strings:KeyboardResources.CommandMoreOptionsKey}"
-                SecondaryButtonToolTip="{x:Bind strings:Resources.OpenFilesSecondaryToolTip}"
-                Style="{StaticResource DefaultSplitButtonStyle}">
-                <StackPanel Orientation="Horizontal">
-                    <FontIcon
-                        Margin="{StaticResource IconButtonStandardIconMargin}"
-                        FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
-                        Glyph="{StaticResource FolderOpenGlyph}" />
-                    <TextBlock
-                        x:Name="HeaderOpenButtonText"
-                        Margin="8,0,0,0"
-                        Text="{x:Bind strings:Resources.OpenFiles}" />
-                </StackPanel>
-                <interactivity:Interaction.Behaviors>
-                    <behaviors:AutoFocusBehavior />
-                </interactivity:Interaction.Behaviors>
-            </sbuc:SplitButtonEx>
         </Grid>
 
-        <Grid
-            x:Name="ContinueWatchingSubHeaderGrid"
+        <!--  Raised past ContentFrame's 32 px top margin, so the hero runs to the window's top edge. The code keeps the scroll bar where it was.  -->
+        <ScrollViewer
+            x:Name="ContentViewer"
             Grid.Row="1"
-            MinHeight="48"
-            Padding="{StaticResource ContentPagePadding}">
-            <TextBlock
-                x:Name="ContinueWatchingHeaderText"
-                VerticalAlignment="Center"
-                AutomationProperties.HeadingLevel="Level2"
-                Style="{StaticResource SubtitleTextBlockStyle}"
-                Text="{x:Bind strings:Resources.ContinueWatching}" />
-        </Grid>
+            Margin="0,-32,0,0"
+            HorizontalScrollBarVisibility="Disabled"
+            HorizontalScrollMode="Disabled"
+            Loaded="ContentViewer_OnLoaded"
+            SizeChanged="ContentViewer_OnSizeChanged"
+            Unloaded="ContentViewer_OnUnloaded"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!--
+                    The dark token set whatever the app theme, because the scrim colours are fixed. Art never sizes the hero: both
+                    layers are brushes, so a tall poster cannot stretch it and its height stays a minimum that large text can grow.
+                -->
+                <Grid
+                    x:Name="HeroPanel"
+                    MinHeight="484"
+                    Background="{ThemeResource EmberInkBrush}"
+                    RequestedTheme="Dark"
+                    SizeChanged="HeroPanel_OnSizeChanged"
+                    Visibility="{x:Bind ViewModel.HasHero, Mode=OneWay}">
+                    <!--  The same wash the wide cards are built on: the art averaged down, blurred, darkened by half and scaled up smoothly.  -->
+                    <Border FlowDirection="LeftToRight">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{x:Bind ViewModel.Hero.Wash, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                        </Border.Background>
+                    </Border>
+                    <Border x:Name="HeroScrimSide" Background="{ThemeResource EmberHeroScrimSideBrush}" />
+                    <Border Background="{ThemeResource EmberHeroScrimBottomBrush}" />
+                    <Border
+                        Height="72"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource EmberHeroScrimTopBrush}" />
+                    <!--  A card above the scrims, as on season pages, sitting low enough to clear the Open file(s) button.  -->
+                    <Grid x:Name="HeroPosterLayer">
+                        <Grid
+                            Width="240"
+                            Height="339"
+                            Margin="56,0,56,40"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            FlowDirection="LeftToRight"
+                            Visibility="{x:Bind ViewModel.Hero.Poster, Converter={StaticResource EmptyObjectToVisibilityConverter}, Mode=OneWay}">
+                            <Border extensions:ShadowExtensions.IsPosterShadow="True" />
+                            <Border
+                                AutomationProperties.AccessibilityView="Raw"
+                                BorderBrush="{ThemeResource EmberStrokeSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{x:Bind ViewModel.Hero.Poster, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                        </Grid>
+                    </Grid>
 
-        <GridView
-            x:Name="ContinueWatchingGridView"
-            Grid.Row="2"
-            Margin="0,16,0,0"
-            Padding="{StaticResource GridViewContentPagePadding}"
-            ui:ListViewExtensions.Command="{x:Bind ViewModel.PlayCommand}"
-            IsItemClickEnabled="True"
-            ItemContainerStyle="{StaticResource GridViewItemMediaCardStyle}"
-            ItemTemplate="{StaticResource MediaGridViewItemTemplate}"
-            ItemsSource="{x:Bind ViewModel.ContinueWatching}"
-            KeyboardAcceleratorPlacementMode="Hidden"
-            ScrollViewer.VerticalScrollBarVisibility="Disabled"
-            ScrollViewer.VerticalScrollMode="Disabled"
-            SelectionMode="None">
-            <interactivity:Interaction.Behaviors>
-                <behaviors:ListViewContextBehavior ContextItem="{x:Bind ViewModel.ContextMedia, Mode=TwoWay}" Flyout="{StaticResource ContinueWatchingFlyout}" />
-                <behaviors:ThumbnailGridViewBehavior />
-            </interactivity:Interaction.Behaviors>
-        </GridView>
+                    <!--  Its width is set in code to keep the text on the part of the scrim that is at least 92% opaque.  -->
+                    <StackPanel
+                        x:Name="HeroCopy"
+                        Margin="56,80,0,48"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top">
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind GetHeroEyebrow(ViewModel.Hero.IsInProgress), Mode=OneWay}" />
+                        <TextBlock
+                            x:Name="HeroTitleText"
+                            Foreground="{ThemeResource EmberTextBrush}"
+                            Style="{StaticResource HeroTitleTextBlockStyle}"
+                            Text="{x:Bind ViewModel.Hero.Title, Mode=OneWay}" />
+                        <Grid Margin="0,18,0,0" Visibility="{x:Bind ViewModel.Hero.HasEpisodeLine, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="0,0,16,0"
+                                Foreground="{ThemeResource EmberTextBrush}"
+                                Style="{StaticResource FigureTextBlockStyle}"
+                                Text="{x:Bind ViewModel.Hero.EpisodeFigure, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.Hero.EpisodeFigure, Converter={StaticResource StringVisibilityConverter}, Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Margin="0,0,0,7"
+                                VerticalAlignment="Bottom"
+                                Foreground="{ThemeResource EmberTextBrush}"
+                                Text="{x:Bind ViewModel.Hero.EpisodeTitle, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap" />
+                        </Grid>
+                        <StackPanel
+                            Margin="0,24,0,0"
+                            Orientation="Horizontal"
+                            Spacing="12">
+                            <!--  The page's only filled accent button: the likeliest thing to do here.  -->
+                            <Button
+                                x:Name="HeroPlayButton"
+                                Height="44"
+                                Padding="20,0"
+                                AutomationProperties.Name="{x:Bind GetHeroActionLabel(ViewModel.Hero.IsInProgress, ViewModel.Hero.Media.IsPlaying), Mode=OneWay}"
+                                Command="{x:Bind ViewModel.ResumeCommand}"
+                                CommandParameter="{x:Bind ViewModel.Hero.Media, Mode=OneWay}"
+                                Style="{StaticResource AccentButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <FontIcon
+                                        FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
+                                        FontSize="18"
+                                        Glyph="{x:Bind converters:GlyphConverter.ToPlayPauseGlyph(ViewModel.Hero.Media.IsPlaying), Mode=OneWay}" />
+                                    <TextBlock FontWeight="ExtraBold" Text="{x:Bind GetHeroActionLabel(ViewModel.Hero.IsInProgress, ViewModel.Hero.Media.IsPlaying), Mode=OneWay}" />
+                                </StackPanel>
+                                <interactivity:Interaction.Behaviors>
+                                    <behaviors:AutoFocusBehavior />
+                                </interactivity:Interaction.Behaviors>
+                            </Button>
+                            <Button
+                                Command="{x:Bind ViewModel.OpenHeroFolderCommand}"
+                                Content="{x:Bind strings:Resources.AllEpisodes}"
+                                Style="{StaticResource OutlineButtonStyle}"
+                                Visibility="{x:Bind ViewModel.Hero.CanOpenFolder, Mode=OneWay}" />
+                        </StackPanel>
+                        <!--  Says it twice, as a bar and in words, so progress never relies on colour. The width is set in code.  -->
+                        <Grid
+                            x:Name="HeroProgressRow"
+                            Margin="0,28,0,0"
+                            HorizontalAlignment="Left"
+                            ColumnSpacing="14"
+                            Visibility="{x:Bind ViewModel.Hero.IsInProgress, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid
+                                Grid.Column="0"
+                                Height="6"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                IsHitTestVisible="False">
+                                <Border Background="{ThemeResource EmberInkBrush}" CornerRadius="3" />
+                                <muxc:ProgressBar
+                                    Height="6"
+                                    MinHeight="6"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    CornerRadius="3"
+                                    Foreground="{ThemeResource EmberProgressOnArtBrush}"
+                                    Maximum="1"
+                                    Minimum="0"
+                                    Style="{StaticResource ChapterProgressBarStyle}"
+                                    Value="{x:Bind ViewModel.Hero.Media.WatchProgress, Mode=OneWay}" />
+                                <Border
+                                    Margin="-1"
+                                    BorderBrush="{ThemeResource EmberProgressTrackStrokeBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4" />
+                            </Grid>
+                            <TextBlock
+                                Grid.Column="1"
+                                Foreground="{ThemeResource EmberTextMutedBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind helpers:ItemLabelHelper.GetTimeLeftLabel(ViewModel.Hero.Media.TimeLeft), Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
 
-        <Grid
-            x:Name="RecentSubHeaderGrid"
-            Grid.Row="3"
-            MinHeight="48"
-            Padding="{StaticResource ContentPagePadding}">
-            <TextBlock
-                x:Name="GridViewHeaderText"
-                VerticalAlignment="Center"
-                AutomationProperties.HeadingLevel="Level2"
-                Style="{StaticResource SubtitleTextBlockStyle}"
-                Text="{x:Bind strings:Resources.Recent}" />
-            <controls:SelectionBarControl
-                x:Name="SelectionBar"
-                ctAnimations:Implicit.ShowAnimations="{StaticResource SelectionBarEntranceImplicitAnimation}"
-                AddToQueueButtonCommand="{x:Bind ViewModel.AddSelectedToQueueCommand}"
-                CheckBoxCommand="{StaticResource SelectDeselectAllCommand}"
-                CheckBoxCommandParameter="{x:Bind RecentFilesGridView}"
-                CheckBoxIsChecked="{x:Bind ViewModel.Selection.IsAllSelected, Mode=OneWay}"
-                CheckBoxText="{x:Bind strings:Resources.ItemsSelected(ViewModel.Selection.SelectedCount), Mode=OneWay}"
-                CloseButtonCommand="{x:Bind ViewModel.Selection.DisableSelectionModeCommand}"
-                PlayButtonCommand="{x:Bind ViewModel.PlaySelectedCommand}"
-                PlayNextButtonCommand="{x:Bind ViewModel.PlaySelectedNextCommand}"
-                RemoveButtonCommand="{x:Bind ViewModel.RemoveSelectedCommand}"
-                Visibility="Collapsed" />
-        </Grid>
+                    <!--  On artwork, so it gets an opaque ink plate to read on whatever the poster shows. It sits below the 48 px drag area.  -->
+                    <Border
+                        Margin="0,48,16,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource EmberInkBrush}"
+                        CornerRadius="{ThemeResource ControlCornerRadius}">
+                        <sbuc:SplitButtonEx
+                            x:Name="HeaderOpenButton"
+                            AutomationProperties.HelpText="{x:Bind strings:Resources.OpenFilesToolTip}"
+                            AutomationProperties.Name="{x:Bind HeaderOpenButtonText.Text}"
+                            Command="{x:Bind Common.OpenFilesCommand}"
+                            Flyout="{StaticResource OpenFlyout}"
+                            IsSecondaryButtonTabStop="True"
+                            PrimaryButtonAccessKey="{x:Bind strings:KeyboardResources.CommandAddOpenFilesKey}"
+                            PrimaryButtonToolTip="{x:Bind strings:Resources.OpenFilesToolTip}"
+                            SecondaryButtonAccessKey="{x:Bind strings:KeyboardResources.CommandMoreOptionsKey}"
+                            SecondaryButtonToolTip="{x:Bind strings:Resources.OpenFilesSecondaryToolTip}"
+                            Style="{StaticResource DefaultSplitButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <FontIcon
+                                    Margin="{StaticResource IconButtonStandardIconMargin}"
+                                    FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
+                                    Glyph="{StaticResource FolderOpenGlyph}" />
+                                <TextBlock
+                                    x:Name="HeaderOpenButtonText"
+                                    Margin="8,0,0,0"
+                                    Text="{x:Bind strings:Resources.OpenFiles}" />
+                            </StackPanel>
+                        </sbuc:SplitButtonEx>
+                    </Border>
+                </Grid>
 
-        <GridView
-            x:Name="RecentFilesGridView"
-            Grid.Row="4"
-            Margin="0,16,0,0"
-            Padding="{StaticResource GridViewContentPagePadding}"
-            ui:ListViewExtensions.Command="{x:Bind ViewModel.PlayCommand}"
-            ui:ScrollViewerExtensions.VerticalScrollBarMargin="{x:Bind Common.ScrollBarMargin, Mode=OneWay}"
-            IsItemClickEnabled="True"
-            ItemContainerStyle="{StaticResource GridViewItemMediaCardStyle}"
-            ItemTemplate="{StaticResource MediaGridViewItemTemplate}"
-            ItemsSource="{x:Bind ViewModel.Recent}"
-            KeyboardAcceleratorPlacementMode="Hidden"
-            SelectionMode="None">
-            <GridView.Resources>
-                <commands:BindableCommand x:Key="MediaListViewItemPlayCommand" Command="{x:Bind ViewModel.PlayCommand}" />
-            </GridView.Resources>
-            <GridView.Footer>
+                <Grid
+                    x:Name="ContinueWatchingSubHeaderGrid"
+                    Margin="0,16,0,0"
+                    Padding="{StaticResource ContentPagePadding}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock
+                            x:Name="ContinueWatchingHeaderText"
+                            Style="{StaticResource SectionHeaderTextBlockStyle}"
+                            Text="{x:Bind strings:Resources.ContinueWatching}" />
+                        <TextBlock
+                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                            Style="{StaticResource FigureTextBlockStyle}"
+                            Text="{x:Bind strings:Resources.ItemsCount(ViewModel.ContinueWatchingCount), Mode=OneWay}" />
+                    </StackPanel>
+                </Grid>
+
+                <GridView
+                    x:Name="ContinueWatchingGridView"
+                    Margin="0,16,0,0"
+                    Padding="{StaticResource GridViewContentPagePadding}"
+                    ui:ListViewExtensions.Command="{x:Bind ViewModel.PlayCommand}"
+                    IsItemClickEnabled="True"
+                    ItemContainerStyle="{StaticResource GridViewItemMediaCardStyle}"
+                    ItemTemplateSelector="{StaticResource ContinueWatchingTemplateSelector}"
+                    ItemsSource="{x:Bind ViewModel.ContinueWatching}"
+                    KeyboardAcceleratorPlacementMode="Hidden"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.HorizontalScrollMode="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollMode="Disabled"
+                    SelectionMode="None">
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:ListViewContextBehavior ContextItem="{x:Bind ViewModel.ContextMedia, Mode=TwoWay}" Flyout="{StaticResource ContinueWatchingFlyout}" />
+                        <behaviors:ThumbnailGridViewBehavior />
+                        <behaviors:ShelfWheelBehavior />
+                    </interactivity:Interaction.Behaviors>
+                </GridView>
+
+                <Grid
+                    x:Name="RecentSubHeaderGrid"
+                    Margin="0,40,0,0"
+                    Padding="{StaticResource ContentPagePadding}">
+                    <TextBlock
+                        x:Name="GridViewHeaderText"
+                        Style="{StaticResource SectionHeaderTextBlockStyle}"
+                        Text="{x:Bind strings:Resources.Recent}" />
+                    <!--  Asks once before clearing. Focus starts on Cancel, so pressing Enter twice never clears the list.  -->
+                    <Button
+                        x:Name="ClearRecentButton"
+                        Height="36"
+                        Padding="14,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Bind strings:Resources.ClearRecentName}"
+                        Style="{StaticResource OutlineButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                            <TextBlock Text="{x:Bind strings:Resources.Clear}" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout
+                                x:Name="ClearRecentFlyout"
+                                Opened="ClearRecentFlyout_OnOpened"
+                                Placement="{x:Bind helpers:GlobalizationHelper.MirrorWhenRightToLeft(primitives:FlyoutPlacementMode.BottomEdgeAlignedRight)}">
+                                <Flyout.FlyoutPresenterStyle>
+                                    <Style BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
+                                        <Setter Property="Width" Value="340" />
+                                        <Setter Property="Padding" Value="16" />
+                                    </Style>
+                                </Flyout.FlyoutPresenterStyle>
+                                <StackPanel>
+                                    <TextBlock
+                                        FontSize="16"
+                                        FontWeight="ExtraBold"
+                                        LineHeight="22"
+                                        Text="{x:Bind strings:Resources.ClearRecentTitle}"
+                                        TextWrapping="WrapWholeWords" />
+                                    <TextBlock
+                                        Margin="0,6,0,0"
+                                        Foreground="{ThemeResource EmberTextMutedBrush}"
+                                        Text="{x:Bind strings:Resources.ClearRecentDescription}"
+                                        TextWrapping="WrapWholeWords" />
+                                    <Grid Margin="0,16,0,0" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button
+                                            Height="36"
+                                            HorizontalAlignment="Stretch"
+                                            Click="ClearRecentFlyoutButton_OnClick"
+                                            Command="{x:Bind ViewModel.ClearRecentCommand}"
+                                            Content="{x:Bind strings:Resources.ClearRecentConfirm}"
+                                            Style="{StaticResource AccentButtonStyle}" />
+                                        <Button
+                                            x:Name="ClearRecentCancelButton"
+                                            Grid.Column="1"
+                                            Height="36"
+                                            HorizontalAlignment="Stretch"
+                                            Click="ClearRecentFlyoutButton_OnClick"
+                                            Content="{x:Bind strings:Resources.Cancel}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <controls:SelectionBarControl
+                        x:Name="SelectionBar"
+                        ctAnimations:Implicit.ShowAnimations="{StaticResource SelectionBarEntranceImplicitAnimation}"
+                        AddToQueueButtonCommand="{x:Bind ViewModel.AddSelectedToQueueCommand}"
+                        CheckBoxCommand="{StaticResource SelectDeselectAllCommand}"
+                        CheckBoxCommandParameter="{x:Bind RecentFilesGridView}"
+                        CheckBoxIsChecked="{x:Bind ViewModel.Selection.IsAllSelected, Mode=OneWay}"
+                        CheckBoxText="{x:Bind strings:Resources.ItemsSelected(ViewModel.Selection.SelectedCount), Mode=OneWay}"
+                        CloseButtonCommand="{x:Bind ViewModel.Selection.DisableSelectionModeCommand}"
+                        PlayButtonCommand="{x:Bind ViewModel.PlaySelectedCommand}"
+                        PlayNextButtonCommand="{x:Bind ViewModel.PlaySelectedNextCommand}"
+                        RemoveButtonCommand="{x:Bind ViewModel.RemoveSelectedCommand}"
+                        Visibility="Collapsed" />
+                </Grid>
+
+                <GridView
+                    x:Name="RecentFilesGridView"
+                    Margin="0,16,0,0"
+                    Padding="{StaticResource GridViewContentPagePadding}"
+                    ui:ListViewExtensions.Command="{x:Bind ViewModel.PlayCommand}"
+                    IsItemClickEnabled="True"
+                    ItemContainerStyle="{StaticResource GridViewItemMediaCardStyle}"
+                    ItemTemplate="{StaticResource MediaGridViewItemTemplate}"
+                    ItemsSource="{x:Bind ViewModel.Recent}"
+                    KeyboardAcceleratorPlacementMode="Hidden"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.HorizontalScrollMode="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollMode="Disabled"
+                    SelectionMode="None">
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                    <GridView.Resources>
+                        <commands:BindableCommand x:Key="MediaListViewItemPlayCommand" Command="{x:Bind ViewModel.PlayCommand}" />
+                    </GridView.Resources>
+                    <GridView.KeyboardAccelerators>
+                        <KeyboardAccelerator
+                            Key="A"
+                            Invoked="SelectDeselectAllKeyboardAccelerator_OnInvoked"
+                            Modifiers="Control" />
+                    </GridView.KeyboardAccelerators>
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:ListViewContextBehavior ContextItem="{x:Bind ViewModel.ContextMedia, Mode=TwoWay}" Flyout="{StaticResource ItemFlyout}" />
+                        <behaviors:ListViewSelectionBehavior Selection="{x:Bind ViewModel.Selection}" />
+                        <behaviors:BringIntoViewWithOffsetBehavior FromBottom="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
+                        <behaviors:ShelfWheelBehavior />
+                    </interactivity:Interaction.Behaviors>
+                </GridView>
+
+                <!--  Keeps the last shelf clear of the mini player.  -->
                 <Border Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
-            </GridView.Footer>
-            <GridView.KeyboardAccelerators>
-                <KeyboardAccelerator
-                    Key="A"
-                    Invoked="SelectDeselectAllKeyboardAccelerator_OnInvoked"
-                    Modifiers="Control" />
-            </GridView.KeyboardAccelerators>
-            <interactivity:Interaction.Behaviors>
-                <behaviors:ListViewContextBehavior ContextItem="{x:Bind ViewModel.ContextMedia, Mode=TwoWay}" Flyout="{StaticResource ItemFlyout}" />
-                <behaviors:ListViewSelectionBehavior Selection="{x:Bind ViewModel.Selection}" />
-                <behaviors:BringIntoViewWithOffsetBehavior FromBottom="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
-            </interactivity:Interaction.Behaviors>
-        </GridView>
+            </StackPanel>
+        </ScrollViewer>
 
-        <!--  Empty recent list  -->
+        <!--  Empty library  -->
         <ScrollViewer
             x:Name="WelcomeViewer"
-            Grid.Row="4"
+            Grid.Row="1"
             Margin="{x:Bind Common.FooterBottomPaddingMargin, Mode=OneWay}"
             Padding="{StaticResource ContentPagePadding}"
             HorizontalScrollBarVisibility="Disabled"
@@ -406,7 +662,13 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="HeaderOpenButtonText.Visibility" Value="Collapsed" />
+                        <!--  No room for a poster beside the text, so the scrim holds the whole width at 92%.  -->
+                        <Setter Target="HeroPosterLayer.Visibility" Value="Collapsed" />
+                        <Setter Target="HeroScrimSide.Background" Value="{ThemeResource EmberHeroScrimSolidBrush}" />
+                        <Setter Target="HeroCopy.Margin" Value="16,80,16,24" />
                         <Setter Target="ContinueWatchingSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="ContinueWatchingGridView.Padding" Value="{StaticResource GridViewContentPageMinimalPadding}" />
                         <Setter Target="RecentSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
@@ -426,6 +688,7 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="GridViewHeaderText.Visibility" Value="Collapsed" />
+                        <Setter Target="ClearRecentButton.Visibility" Value="Collapsed" />
                         <Setter Target="SelectionBar.Visibility" Value="Visible" />
                         <Setter Target="RecentFilesGridView.SelectionMode" Value="Multiple" />
                         <Setter Target="RecentFilesGridView.IsItemClickEnabled" Value="False" />
@@ -436,13 +699,26 @@
             <VisualStateGroup x:Name="ContentStates">
                 <VisualState x:Name="Welcome">
                     <VisualState.StateTriggers>
+                        <StateTrigger IsActive="{x:Bind ViewModel.IsWelcomeVisible, Mode=OneWay}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="HeaderGrid.Visibility" Value="Visible" />
+                        <Setter Target="ContentViewer.Visibility" Value="Collapsed" />
+                        <Setter Target="WelcomeViewer.Visibility" Value="Visible" />
+                        <Setter Target="WelcomePanel.IsOpen" Value="True" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+
+            <VisualStateGroup x:Name="RecentStates">
+                <VisualState x:Name="HasRecent" />
+                <VisualState x:Name="NoRecent">
+                    <VisualState.StateTriggers>
                         <ui:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.Recent, Mode=OneWay}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="HeaderOpenButton.Visibility" Value="Collapsed" />
                         <Setter Target="RecentSubHeaderGrid.Visibility" Value="Collapsed" />
-                        <Setter Target="WelcomeViewer.Visibility" Value="Visible" />
-                        <Setter Target="WelcomePanel.IsOpen" Value="True" />
+                        <Setter Target="RecentFilesGridView.Visibility" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -479,4 +755,3 @@
         </VisualStateManager.VisualStateGroups>
     </Grid>
 </Page>
-

@@ -1,0 +1,18 @@
+<ResourceDictionary
+    x:Class="Screenbox.Templates.DialogTemplates"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="using:System">
+
+    <!--
+        A dialog title in the section header style, used by EmberContentDialogStyle in App.xaml.
+        ContentDialog's own template fixes the title at 20 px, so only a title template can change it.
+        ThemeResource, because this dictionary loads on its own, before the app's styles can be reached.
+    -->
+    <DataTemplate x:Key="EmberDialogTitleTemplate" x:DataType="system:String">
+        <TextBlock
+            MaxLines="2"
+            Style="{ThemeResource SectionHeaderTextBlockStyle}"
+            Text="{x:Bind}" />
+    </DataTemplate>
+</ResourceDictionary>

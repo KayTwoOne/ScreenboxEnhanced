@@ -76,4 +76,24 @@
     <!-- Use application languages for plural rules to avoid mismatches with the system display language. -->
     <ReswPlusUseApplicationLanguages>true</ReswPlusUseApplicationLanguages>
   </PropertyGroup>
+
+  <!--
+    The Discord helper is a separate Native AOT executable, so it is published rather than referenced: a project
+    reference would put its managed build in the package. It is always published with AOT, even when this build is not,
+    because the package must hold one self-contained file at the path the manifest's fullTrustProcess extension names.
+  -->
+  <PropertyGroup>
+    <DiscordBridgeProject>$(MSBuildThisFileDirectory)..\Screenbox.DiscordBridge\Screenbox.DiscordBridge.csproj</DiscordBridgeProject>
+    <DiscordBridgePublishDir>$(MSBuildThisFileDirectory)..\Screenbox.DiscordBridge\bin\$(Platform)\$(Configuration)\publish\</DiscordBridgePublishDir>
+    <DiscordBridgeProperties>Configuration=$(Configuration);Platform=$(Platform);RuntimeIdentifier=$(RuntimeIdentifier);PublishAot=true;PublishDir=$(DiscordBridgePublishDir)</DiscordBridgeProperties>
+  </PropertyGroup>
+
+  <Target Name="PublishDiscordBridge" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <!-- Restored on its own first: the app's restore does not reach a project it does not reference. -->
+    <MSBuild Projects="$(DiscordBridgeProject)" Targets="Restore" Properties="$(DiscordBridgeProperties);ExcludeRestorePackageImports=true" />
+    <MSBuild Projects="$(DiscordBridgeProject)" Targets="Publish" Properties="$(DiscordBridgeProperties)" />
+    <ItemGroup>
+      <Content Include="$(DiscordBridgePublishDir)Screenbox.DiscordBridge.exe" Link="DiscordBridge\Screenbox.DiscordBridge.exe" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

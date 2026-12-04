@@ -123,6 +123,74 @@ public sealed class ArtworkServiceTests
             .IsFalse();
     }
 
+    private static async Task<(ArtworkService Service, StorageFolder Folder, string ArtworkDir)> CreateKeyArtFixtureAsync(
+        TestDirectoryFixture fixture, DatabaseService db)
+    {
+        string artworkDir = Directory.CreateDirectory(Path.Combine(fixture.DirectoryPath, "artwork")).FullName;
+        string folderDir = Directory.CreateDirectory(Path.Combine(fixture.DirectoryPath, "show")).FullName;
+        var service = new ArtworkService(db, NullLogger<ArtworkService>.Instance) { ArtworkFolderPath = artworkDir };
+        return (service, await StorageFolder.GetFolderFromPathAsync(folderDir), artworkDir);
+    }
+
+    [Test]
+    public async Task GetKeyArtFileNameAsync_ReturnsAManualPosterThatIsOnDisk()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        (ArtworkService service, StorageFolder folder, string artworkDir) = await CreateKeyArtFixtureAsync(fixture, db);
+        await File.WriteAllBytesAsync(Path.Combine(artworkDir, "m_chosen.jpg"), [1, 2, 3]);
+        FolderMetadataDto metadata = new() { Path = folder.Path, PosterFile = "m_chosen.jpg", PosterSource = PosterSource.Manual };
+
+        await Assert.That(await service.GetKeyArtFileNameAsync(folder, metadata)).IsEqualTo("m_chosen.jpg");
+    }
+
+    [Test]
+    public async Task GetKeyArtFileNameAsync_NeverOffersAFrameGrabAsAPoster()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        (ArtworkService service, StorageFolder folder, string artworkDir) = await CreateKeyArtFixtureAsync(fixture, db);
+        await File.WriteAllBytesAsync(Path.Combine(artworkDir, "g_frame.jpg"), [1, 2, 3]);
+        FolderMetadataDto metadata = new() { Path = folder.Path, PosterFile = "g_frame.jpg", PosterSource = PosterSource.AutoFrame };
+
+        await Assert.That(await service.GetKeyArtFileNameAsync(folder, metadata)).IsNull();
+    }
+
+    [Test]
+    public async Task GetKeyArtFileNameAsync_FindsAPosterFileInTheFolder()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        (ArtworkService service, StorageFolder folder, string artworkDir) = await CreateKeyArtFixtureAsync(fixture, db);
+        await File.WriteAllBytesAsync(Path.Combine(folder.Path, "poster.jpg"), [1, 2, 3]);
+
+        string? fileName = await service.GetKeyArtFileNameAsync(folder, null);
+
+        await Assert.That(fileName).IsNotNull();
+        await Assert.That(File.Exists(Path.Combine(artworkDir, fileName!))).IsTrue();
+    }
+
+    [Test]
+    public async Task GetKeyArtFileNameAsync_ReturnsNothingForAFolderWithoutAPoster()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        (ArtworkService service, StorageFolder folder, _) = await CreateKeyArtFixtureAsync(fixture, db);
+
+        await Assert.That(await service.GetKeyArtFileNameAsync(folder, null)).IsNull();
+    }
+
+    [Test]
+    public async Task GetKeyArtFileNameAsync_ReturnsNothingWhenAManualPosterFileIsGone()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        (ArtworkService service, StorageFolder folder, _) = await CreateKeyArtFixtureAsync(fixture, db);
+        FolderMetadataDto metadata = new() { Path = folder.Path, PosterFile = "m_gone.jpg", PosterSource = PosterSource.Manual };
+
+        await Assert.That(await service.GetKeyArtFileNameAsync(folder, metadata)).IsNull();
+    }
+
     // ------------------------------------------------------------------
     // Task 6's non-negotiable: a scraped poster must never be able to overwrite a manual one.
     // TryWriteScrapedPosterRowAsync is the guard+write step isolated from SetScrapedPosterAsync's
@@ -171,6 +239,25 @@ public sealed class ArtworkServiceTests
         await Assert.That(persisted).IsNotNull();
         await Assert.That(persisted!.PosterSource).IsEqualTo(PosterSource.Manual);
         await Assert.That(persisted.PosterFile).IsEqualTo("manual-poster.jpg");
+    }
+
+    [Test]
+    public async Task TryWriteScrapedPosterRowAsync_PosterFileInTheFolder_NeverOverwritesIt()
+    {
+        // A poster.jpg or folder.jpg the owner put in the folder is theirs too: a library scan must not swap it for
+        // an online match, which can be the wrong show.
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        const string path = @"D:\Anime\Lantern Hours";
+        await db.SetFolderPosterAsync(path, "g_convention.jpg", PosterSource.Convention);
+        var artworkService = new ArtworkService(db, NullLogger<ArtworkService>.Instance);
+
+        bool written = await artworkService.TryWriteScrapedPosterRowAsync(path, "g_scraped_poster.jpg");
+
+        await Assert.That(written).IsFalse();
+        FolderMetadataDto? persisted = await db.LoadFolderMetadataAsync(path);
+        await Assert.That(persisted!.PosterSource).IsEqualTo(PosterSource.Convention);
+        await Assert.That(persisted.PosterFile).IsEqualTo("g_convention.jpg");
     }
 
     [Test]

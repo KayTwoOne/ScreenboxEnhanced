@@ -7,14 +7,16 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-            <!--  Add in-app acrylic to the minimal/overlay pane  -->
-            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="AcrylicInAppFillColorBaseBrush" />
-            <!--  Add background acrylic to the compact/expanded pane (Windows 10 only)  -->
-            <contract13NotPresent:StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="SystemControlAcrylicWindowBrush" />
+            <!--  The pane is the page-top colour in every display mode. Its 1 px edge is the content grid's border, which takes stroke-subtle from CardStrokeColorDefaultBrush.  -->
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="EmberPageTopBrush" />
+            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="EmberPageTopBrush" />
+            <!--  WinUI lays a translucent fill here. The window background sits inside the content and has to show as it is.  -->
+            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="SystemControlTransparentBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
-            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="AcrylicInAppFillColorBaseBrush" />
-            <contract13NotPresent:StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="SystemControlAcrylicWindowBrush" />
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="EmberPageTopBrush" />
+            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="EmberPageTopBrush" />
+            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="SystemControlTransparentBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
             <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="SystemColorWindowColorBrush" />
@@ -26,6 +28,10 @@
     <Thickness x:Key="NavigationViewContentGridBorderThickness">1,0,0,0</Thickness>
     <Thickness x:Key="NavigationViewMinimalContentGridBorderThickness">0,0,0,0</Thickness>
     <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0,0,0,0</CornerRadius>
+
+    <!--  The selected item's accent bar. WinUI's left pane template reads these keys for its selection indicator.  -->
+    <x:Double x:Key="NavigationViewSelectionIndicatorWidth">4</x:Double>
+    <x:Double x:Key="NavigationViewSelectionIndicatorHeight">22</x:Double>
 
     <!--  NavigationView pane search button with animated icon, and padding, visual state brushes and no pointer animations to match with other pane buttons.  -->
     <Style x:Key="AnimatedNavigationViewPaneSearchButtonStyle" TargetType="Button">

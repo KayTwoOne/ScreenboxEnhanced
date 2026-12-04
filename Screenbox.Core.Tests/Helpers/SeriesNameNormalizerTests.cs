@@ -133,4 +133,12 @@ public sealed class SeriesNameNormalizerTests
     {
         await Assert.That(SeriesNameNormalizer.Normalize("Attack  on   Titan")).IsEqualTo("Attack on Titan");
     }
+
+    [Test]
+    public async Task IsNonSeriesFolder_TrailersAndOtherFolders_AreExtras()
+    {
+        // Show\Trailers and Show\Other hold trailers, openings and endings, not a series called "Trailers".
+        await Assert.That(SeriesNameNormalizer.IsNonSeriesFolder("Trailers")).IsTrue();
+        await Assert.That(SeriesNameNormalizer.IsNonSeriesFolder("Other")).IsTrue();
+    }
 }

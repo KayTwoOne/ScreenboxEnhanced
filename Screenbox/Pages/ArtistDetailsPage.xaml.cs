@@ -27,11 +27,12 @@ public sealed partial class ArtistDetailsPage : Page
 
     private int ClampSize => Common.NavigationViewDisplayMode == NavigationViewDisplayMode.Minimal ? 64 : 96;
 
-    private float BackgroundScaleFactor => Common.NavigationViewDisplayMode == NavigationViewDisplayMode.Minimal ? 0.75f : 0.625f;
+    private float BackgroundScaleFactor => Common.NavigationViewDisplayMode == NavigationViewDisplayMode.Minimal ? 0.8125f : 0.79f;
 
     private float CoverScaleFactor => Common.NavigationViewDisplayMode == NavigationViewDisplayMode.Minimal ? 0.6f : 0.5f;
 
-    private int ButtonPanelOffset => Common.NavigationViewDisplayMode == NavigationViewDisplayMode.Minimal ? 56 : 64;
+    // Collapsed, the buttons sit directly under the title (62 or 84 px), and the background above covers them.
+    private int ButtonPanelOffset => Common.NavigationViewDisplayMode == NavigationViewDisplayMode.Minimal ? 48 : 58;
 
     private CompositionPropertySet? _props;
     private CompositionPropertySet? _scrollerPropertySet;

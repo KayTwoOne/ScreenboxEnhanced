@@ -25,6 +25,9 @@ public interface ISettingsService
     int PersistentVolume { get; set; }
     string PersistentSubtitleLanguage { get; set; }
 
+    /// <summary>The audio language last picked in the player, as "tag,name", tried for every video.</summary>
+    string PersistentAudioLanguage { get; set; }
+
     /// <summary>
     /// Gets or sets the size of text subtitles, as a percentage of their original size.
     /// Applies to every video and can be changed while one is playing.
@@ -190,4 +193,37 @@ public interface ISettingsService
     /// exception message.
     /// </summary>
     string TmdbApiKey { get; set; }
+
+    /// <summary>Gets or sets where the accent colour comes from. The default is Ember.</summary>
+    AccentOption AccentMode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the colour picked for <see cref="AccentOption.Custom"/>, as <c>#RRGGBB</c>. Empty until one is
+    /// picked. <see cref="AccentPalette.Resolve"/> falls back to Ember when it does not parse.
+    /// </summary>
+    string CustomAccent { get; set; }
+
+    /// <summary>Gets or sets the size of library tiles. The default, Medium, is the original size.</summary>
+    TileSizeOption TileSize { get; set; }
+
+    /// <summary>Gets or sets whether the accent glow is drawn behind each page. On by default.</summary>
+    bool BackgroundGlow { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether Discord shows what is playing. Off by default, and while it is off the Discord helper is
+    /// never started and nothing listens to playback for it.
+    /// </summary>
+    bool DiscordEnabled { get; set; }
+
+    /// <summary>Gets or sets whether the Other folders section of the Videos library is collapsed. Off by default.</summary>
+    bool VideosOtherFoldersCollapsed { get; set; }
+
+    /// <summary>Gets or sets whether the Other folders section of the Music library is collapsed. Off by default.</summary>
+    bool MusicOtherFoldersCollapsed { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows a poster that came from the web. On by default.</summary>
+    bool DiscordShowArtwork { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows the episode's own title. On by default.</summary>
+    bool DiscordShowEpisodeTitle { get; set; }
 }

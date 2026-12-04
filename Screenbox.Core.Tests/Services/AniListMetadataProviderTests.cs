@@ -20,6 +20,32 @@ public sealed class AniListMetadataProviderTests
     }
 
     [Test]
+    public async Task GetPosterUrlAsync_AsksForThatIdAndReturnsItsCover()
+    {
+        const string body = """
+            {"data":{"Page":{"media":[{"id":113415,"title":{"romaji":"Jujutsu Kaisen","english":"JUJUTSU KAISEN"},
+            "coverImage":{"extraLarge":"https://img.example/xl.jpg","large":"https://img.example/l.jpg"}}]}}}
+            """;
+        StubHttpMessageHandler handler = new(HttpStatusCode.OK, body);
+        AniListMetadataProvider provider = new(new HttpClient(handler));
+
+        string? url = await provider.GetPosterUrlAsync("113415", CancellationToken.None);
+
+        await Assert.That(url).IsEqualTo("https://img.example/xl.jpg");
+        await Assert.That(handler.LastRequestBody).Contains("media(id: 113415, type: ANIME)");
+    }
+
+    [Test]
+    public async Task GetPosterUrlAsync_NonNumericId_AsksNothing()
+    {
+        StubHttpMessageHandler handler = new(HttpStatusCode.OK, "{}");
+        AniListMetadataProvider provider = new(new HttpClient(handler));
+
+        await Assert.That(await provider.GetPosterUrlAsync("1) { x }", CancellationToken.None)).IsNull();
+        await Assert.That(handler.CallCount).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task SearchAsync_NormalResultSet_MapsEnglishTitleSynopsisYearAndPoster()
     {
         const string body = """

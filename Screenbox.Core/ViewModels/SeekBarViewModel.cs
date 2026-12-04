@@ -118,6 +118,8 @@ public sealed partial class SeekBarViewModel :
     public void Receive(QueueCurrentItemChangedMessage message)
     {
         _lastTrackedPosition = TimeSpan.Zero;
+        // A Resume request lasts while its item is current. Every seek bar runs this, which is harmless.
+        if (_currentItem is not null && !ReferenceEquals(_currentItem, message.Value)) _currentItem.IsResumeRequested = false;
         _currentItem = message.Value;
         if (message.Value != null && _playbackProgressTracker.IsLoaded)
         {
@@ -275,7 +277,7 @@ public sealed partial class SeekBarViewModel :
 
         TimeSpan lastPosition = _playbackProgressTracker.GetPosition(media.Location);
         if (lastPosition <= TimeSpan.Zero) return;
-        if (_settingsService.RestorePlaybackPosition)
+        if (_settingsService.RestorePlaybackPosition || media.IsResumeRequested)
         {
             if (media.IsPlaying)
             {

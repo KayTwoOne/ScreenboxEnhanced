@@ -12,7 +12,7 @@
     DefaultButton="Primary"
     PrimaryButtonText="{x:Bind strings:Resources.Set}"
     SecondaryButtonText="{x:Bind strings:Resources.SetAndPlay}"
-    Style="{StaticResource DefaultContentDialogStyle}"
+    Style="{StaticResource EmberContentDialogStyle}"
     mc:Ignorable="d">
 
     <StackPanel Orientation="Vertical" Spacing="12">

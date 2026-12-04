@@ -25,6 +25,17 @@ When it is on, a lookup works as follows:
 
 Each service's own privacy policy governs what it does with the requests it receives. You can turn the feature off at any time. Already-downloaded posters, synopses and release years stay on your device until you change or remove them. A lookup never renames your folders: the names you see are always your own.
 
+## Optional Discord activity
+Screenbox Enhanced can show what you are playing on Discord. **This is off by default, and nothing is sent until you turn on Settings > Discord > Show what I'm playing on Discord.**
+
+When it is on, a small helper inside the app passes the activity to the Discord app running on your PC, and Discord shows it to your Discord friends:
+
+- **What is shared:** the name of the show, film or song, the episode number, the episode title (you can hide it), whether it is playing or paused, and that you are browsing when nothing plays.
+- **Artwork:** only a poster that came from AniList, Jikan, TMDB or an image link you pasted, and only while Show artwork is on. Your own files are never uploaded. Otherwise the Screenbox Enhanced icon shows.
+- **Never shared:** file paths, your library and your watch history.
+
+Discord's own privacy policy governs what Discord does with your activity. Turning the setting off clears it.
+
 ## Pasted image links
 When you paste an image link into Edit folder, the app downloads the image from that address over HTTPS (and, if the link is a web page, the image that page points to) and saves it on your device as the folder's poster.
 

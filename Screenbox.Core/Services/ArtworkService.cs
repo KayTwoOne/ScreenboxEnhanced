@@ -159,8 +159,8 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             bool recordedFileExists = metadata?.PosterFile is { Length: > 0 } recordedName
                 && await artworkFolder.TryGetItemAsync(recordedName) is not null;
 
-            // A manual or scraped choice is settled by the row alone: no scan of the folder is
-            // needed, which is what makes repeated realization of an established folder cheap.
+            // A manual choice is settled by the row alone: no scan of the folder is needed. A scraped
+            // poster still checks the folder, because a poster file the owner put there outranks it.
             if (ArtworkResolver.ResolveFromMetadata(metadata) is { } pinned)
             {
                 // The row is deliberately left intact so the user's choice is never forgotten, but
@@ -197,17 +197,46 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             }
 
             StorageFile? video = await FindFirstVideoAsync(folder, MaxRecursionDepth);
-            if (video is null)
-            {
-                _foldersWithoutArtwork.TryAdd(folder.Path, 0);
-                return null;
-            }
+            if (video is not null) return await GenerateFrameAsync(folder, video, ThumbnailMode.SingleItem);
 
-            return await GenerateFrameAsync(folder, video);
+            // No video, as in a music folder: the picture Windows has for the folder, usually the album art inside.
+            string? folderPicture = await GenerateFrameAsync(folder, folder, ThumbnailMode.MusicView);
+            if (folderPicture is null) _foldersWithoutArtwork.TryAdd(folder.Path, 0);
+            return folderPicture;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Failed to resolve poster artwork for '{Path}'.", folder.Path);
+            return null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<string?> GetKeyArtFileNameAsync(StorageFolder folder, FolderMetadataDto? metadata)
+    {
+        try
+        {
+            StorageFolder artworkFolder = await GetArtworkFolderAsync();
+            bool recordedFileExists = metadata?.PosterFile is { Length: > 0 } recordedName
+                && await artworkFolder.TryGetItemAsync(recordedName) is not null;
+
+            if (ArtworkResolver.ResolveFromMetadata(metadata) is { } pinned)
+            {
+                return recordedFileExists ? pinned.FileName : null;
+            }
+
+            StorageFile? conventionFile = await FindConventionFileAsync(folder);
+            if (conventionFile is null) return null;
+
+            // The same copy GetPosterFileNameAsync makes, so this never adds a second artwork file for a folder.
+            string conventionExtension = System.IO.Path.GetExtension(conventionFile.Name);
+            return ShouldSkipConventionCopy(metadata, conventionExtension, recordedFileExists)
+                ? metadata?.PosterFile
+                : await CopyIntoArtworkFolderAsync(folder, conventionFile, PosterSource.Convention);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to resolve key art for '{Path}'.", folder.Path);
             return null;
         }
     }
@@ -218,7 +247,10 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         try
         {
             _foldersWithoutArtwork.TryRemove(folder.Path, out _);
-            return await CopyIntoArtworkFolderAsync(folder, image, PosterSource.Manual);
+
+            // An image fetched from a pasted link keeps its address; one the user picked from disk has none.
+            _imageLinkUrls.TryRemove(image.Path, out string? posterUrl);
+            return await CopyIntoArtworkFolderAsync(folder, image, PosterSource.Manual, posterUrl);
         }
         catch (Exception e)
         {
@@ -287,7 +319,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             // guarantee that actually matters, since a manual poster could be set while the
             // download below is still in flight.
             FolderMetadataDto? existing = await _databaseService.LoadFolderMetadataAsync(folderPath);
-            if (IsProtectedByManualPoster(existing))
+            if (ArtworkResolver.IsUsersOwnPoster(existing))
             {
                 return false;
             }
@@ -303,7 +335,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             StorageFile target = await artworkFolder.CreateFileAsync(fileName, CreationCollisionOption.ReplaceExisting);
             await FileIO.WriteBytesAsync(target, bytes);
 
-            if (!await TryWriteScrapedPosterRowAsync(folderPath, fileName))
+            if (!await TryWriteScrapedPosterRowAsync(folderPath, fileName, posterUrl))
             {
                 // Lost a race against a manual poster set while the download was in flight -
                 // discard the file just written rather than leaving an orphaned image behind.
@@ -338,15 +370,15 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
     /// case (no prior poster) never touches it at all.
     /// </para>
     /// </summary>
-    internal async Task<bool> TryWriteScrapedPosterRowAsync(string folderPath, string fileName)
+    internal async Task<bool> TryWriteScrapedPosterRowAsync(string folderPath, string fileName, string? posterUrl = null)
     {
         FolderMetadataDto? existing = await _databaseService.LoadFolderMetadataAsync(folderPath);
-        if (IsProtectedByManualPoster(existing))
+        if (ArtworkResolver.IsUsersOwnPoster(existing))
         {
             return false;
         }
 
-        string? previousPosterFile = await _databaseService.SetFolderPosterAsync(folderPath, fileName, PosterSource.Scraped);
+        string? previousPosterFile = await _databaseService.SetFolderPosterAsync(folderPath, fileName, PosterSource.Scraped, posterUrl);
         if (previousPosterFile is { Length: > 0 }
             && !string.Equals(previousPosterFile, fileName, StringComparison.OrdinalIgnoreCase))
         {
@@ -356,16 +388,6 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
 
         return true;
     }
-
-    /// <summary>
-    /// True when a folder's stored poster came from the user directly. This is the single guard
-    /// that keeps a scrape from ever clobbering it: the scrape coordinator never writes poster
-    /// columns directly, only through <see cref="SetScrapedPosterAsync"/> (see
-    /// <c>MetadataScrapeCoordinator</c>), so this is the only place that guarantee is enforced at
-    /// write time.
-    /// </summary>
-    private static bool IsProtectedByManualPoster(FolderMetadataDto? metadata) =>
-        metadata is { PosterSource: PosterSource.Manual };
 
     private async Task<byte[]?> DownloadPosterBytesAsync(string posterUrl, CancellationToken ct)
     {
@@ -560,10 +582,14 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         return null;
     }
 
-    private async Task<string?> GenerateFrameAsync(StorageFolder folder, StorageFile video)
+    /// <summary>
+    /// Stores a picture of <paramref name="source"/> as the folder's generated artwork. Returns null when Windows only has
+    /// an icon for it, such as a folder with no album art.
+    /// </summary>
+    private async Task<string?> GenerateFrameAsync(StorageFolder folder, IStorageItemProperties source, ThumbnailMode mode)
     {
         using StorageItemThumbnail thumbnail =
-            await video.GetThumbnailAsync(ThumbnailMode.SingleItem, requestedSize: 1280, ThumbnailOptions.UseCurrentScale);
+            await source.GetThumbnailAsync(mode, requestedSize: 1280, ThumbnailOptions.UseCurrentScale);
         if (thumbnail is not { Type: ThumbnailType.Image }) return null;
 
         StorageFolder artworkFolder = await GetArtworkFolderAsync();
@@ -581,13 +607,13 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         return fileName;
     }
 
-    private async Task<string> CopyIntoArtworkFolderAsync(StorageFolder folder, StorageFile source, PosterSource kind)
+    private async Task<string> CopyIntoArtworkFolderAsync(StorageFolder folder, StorageFile source, PosterSource kind, string? posterUrl = null)
     {
         StorageFolder artworkFolder = await GetArtworkFolderAsync();
         string extension = System.IO.Path.GetExtension(source.Name);
         string fileName = BuildFileName(folder.Path, kind, extension);
         await source.CopyAsync(artworkFolder, fileName, NameCollisionOption.ReplaceExisting);
-        await RecordPosterAsync(folder.Path, fileName, kind, artworkFolder);
+        await RecordPosterAsync(folder.Path, fileName, kind, artworkFolder, posterUrl);
         return fileName;
     }
 
@@ -596,9 +622,10 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
     /// The write touches only the poster columns, so it cannot roll back a custom title saved
     /// between resolving the artwork and storing it.
     /// </summary>
-    private async Task RecordPosterAsync(string folderPath, string fileName, PosterSource source, StorageFolder artworkFolder)
+    private async Task RecordPosterAsync(
+        string folderPath, string fileName, PosterSource source, StorageFolder artworkFolder, string? posterUrl = null)
     {
-        string? supersededFileName = await _databaseService.SetFolderPosterAsync(folderPath, fileName, source);
+        string? supersededFileName = await _databaseService.SetFolderPosterAsync(folderPath, fileName, source, posterUrl);
         if (supersededFileName is not { Length: > 0 }
             || string.Equals(supersededFileName, fileName, StringComparison.OrdinalIgnoreCase))
         {

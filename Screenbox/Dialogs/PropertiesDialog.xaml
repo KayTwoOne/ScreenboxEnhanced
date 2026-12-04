@@ -9,7 +9,7 @@
     Title="{x:Bind strings:Resources.Properties}"
     CloseButtonText="{x:Bind strings:Resources.Close}"
     DefaultButton="Close"
-    Style="{StaticResource DefaultContentDialogStyle}"
+    Style="{StaticResource EmberContentDialogStyle}"
     mc:Ignorable="d">
 
     <Grid>

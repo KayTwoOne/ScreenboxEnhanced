@@ -25,7 +25,8 @@ using Windows.System;
 namespace Screenbox.Core.ViewModels;
 
 public sealed partial class SettingsPageViewModel : ObservableRecipient,
-    IRecipient<SettingsChangedMessage>
+    IRecipient<SettingsChangedMessage>,
+    IRecipient<DiscordStatusChangedMessage>
 {
     [ObservableProperty] public partial int PlayerAutoResize { get; set; }
     [ObservableProperty] public partial int PlayerRewindStep { get; set; }
@@ -51,6 +52,17 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     [ObservableProperty] public partial bool UseIndexer { get; set; }
     [ObservableProperty] public partial bool ShowRecent { get; set; }
     [ObservableProperty] public partial int Theme { get; set; }
+
+    /// <summary>Gets or sets the accent mode, as the index of an <see cref="AccentOption"/>.</summary>
+    [ObservableProperty] public partial int AccentMode { get; set; }
+
+    /// <summary>Gets or sets the custom accent colour, as <c>#RRGGBB</c>, or empty before one is picked.</summary>
+    [ObservableProperty] public partial string CustomAccent { get; set; }
+
+    /// <summary>Gets or sets the tile size, as the index of a <see cref="TileSizeOption"/>.</summary>
+    [ObservableProperty] public partial int TileSize { get; set; }
+
+    [ObservableProperty] public partial bool BackgroundGlow { get; set; }
     [ObservableProperty] public partial bool EnqueueAllFilesInFolder { get; set; }
     [ObservableProperty] public partial bool RestorePlaybackPosition { get; set; }
     [ObservableProperty] public partial bool SearchRemovableStorage { get; set; }
@@ -82,6 +94,18 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     [ObservableProperty] public partial int MetadataScanProgress { get; set; }
 
+    /// <summary>Gets or sets whether Discord shows what is playing.</summary>
+    [ObservableProperty] public partial bool DiscordEnabled { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows a poster from the web.</summary>
+    [ObservableProperty] public partial bool DiscordShowArtwork { get; set; }
+
+    /// <summary>Gets or sets whether Discord shows the episode's own title.</summary>
+    [ObservableProperty] public partial bool DiscordShowEpisodeTitle { get; set; }
+
+    /// <summary>Gets where the Discord activity stands.</summary>
+    [ObservableProperty] public partial DiscordStatus DiscordConnectionStatus { get; set; }
+
     public ObservableCollection<StorageFolder> MusicLocations { get; }
 
     public ObservableCollection<StorageFolder> VideoLocations { get; }
@@ -106,18 +130,22 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private readonly DispatcherQueueTimer _storageDeviceRefreshTimer;
     private readonly DeviceWatcher? _portableStorageDeviceWatcher;
     private readonly IPlaybackProgressTracker _playbackProgressTracker;
+    private readonly IDiscordPresenceService _discordPresenceService;
     private readonly ILogger<SettingsPageViewModel> _logger;
     private static InitialValues? _initialValues;
     private StorageLibrary? _videosLibrary;
     private StorageLibrary? _musicLibrary;
     private CancellationTokenSource? _metadataScanCts;
 
-    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, int Language)
+    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, int Language, int AccentMode, string CustomAccent, ThemeOption Theme)
     {
+        public ThemeOption Theme { get; } = Theme;
         public string GlobalArguments { get; } = GlobalArguments;
         public bool AdvancedMode { get; } = AdvancedMode;
         public int VideoUpscaling { get; } = VideoUpscaling;
         public int Language { get; } = Language;
+        public int AccentMode { get; } = AccentMode;
+        public string CustomAccent { get; } = CustomAccent;
     }
 
     public SettingsPageViewModel(
@@ -128,6 +156,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         ILibraryCoordinator libraryCoordinator,
         IMetadataScrapeCoordinator metadataScrapeCoordinator,
         IPlaybackProgressTracker playbackProgressTracker,
+        IDiscordPresenceService discordPresenceService,
         ILogger<SettingsPageViewModel> logger)
     {
         _settingsService = settingsService;
@@ -137,6 +166,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         _libraryCoordinator = libraryCoordinator;
         _metadataScrapeCoordinator = metadataScrapeCoordinator;
         _playbackProgressTracker = playbackProgressTracker;
+        _discordPresenceService = discordPresenceService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _storageDeviceRefreshTimer = _dispatcherQueue.CreateTimer();
@@ -159,6 +189,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         }
 
         Messenger.Register<SettingsChangedMessage>(this);
+        Messenger.Register<DiscordStatusChangedMessage>(this);
 
         // Load values
         PlayerAutoResize = (int)_settingsService.PlayerAutoResize;
@@ -179,7 +210,11 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         UseIndexer = _settingsService.UseIndexer;
         ShowRecent = _settingsService.ShowRecent;
         PersistPlaybackPosition = _settingsService.PersistPlaybackPosition;
-        Theme = ((int)_settingsService.Theme + 2) % 3;
+        Theme = ThemeOptionOrder.ToIndex(_settingsService.Theme);
+        AccentMode = (int)_settingsService.AccentMode;
+        CustomAccent = _settingsService.CustomAccent;
+        TileSize = (int)_settingsService.TileSize;
+        BackgroundGlow = _settingsService.BackgroundGlow;
         EnqueueAllFilesInFolder = _settingsService.EnqueueAllFilesInFolder;
         RestorePlaybackPosition = _settingsService.RestorePlaybackPosition;
         SearchRemovableStorage = _settingsService.SearchRemovableStorage;
@@ -192,6 +227,10 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         MetadataUseJikan = _settingsService.MetadataUseJikan;
         MetadataUseTmdb = _settingsService.MetadataUseTmdb;
         TmdbApiKey = _settingsService.TmdbApiKey;
+        DiscordEnabled = _settingsService.DiscordEnabled;
+        DiscordShowArtwork = _settingsService.DiscordShowArtwork;
+        DiscordShowEpisodeTitle = _settingsService.DiscordShowEpisodeTitle;
+        DiscordConnectionStatus = _discordPresenceService.Status;
         int maxVolume = _settingsService.MaxVolume;
         VolumeBoost = maxVolume switch
         {
@@ -205,16 +244,58 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         SelectedLanguage = AvailableLanguages.FindIndex(l => l.LanguageTag.Equals(currentLanguage));
 
         // Setting initial values for relaunch check
-        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, SelectedLanguage);
+        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, SelectedLanguage, AccentMode, CustomAccent, _settingsService.Theme);
         CheckForRelaunch();
     }
 
     partial void OnThemeChanged(int value)
     {
-        // The recommended theme option order is Light, Dark, System
-        // So we need to map the value to the correct ThemeOption
-        _settingsService.Theme = (ThemeOption)((value + 1) % 3);
+        // A selector reports -1 while it has nothing selected. That is never a choice to save.
+        if (value < 0) return;
+        _settingsService.Theme = ThemeOptionOrder.FromIndex(value);
         Messenger.Send(new SettingsChangedMessage(nameof(Theme), typeof(SettingsPageViewModel)));
+        CheckForRelaunch();
+    }
+
+    partial void OnAccentModeChanged(int value)
+    {
+        // A selector reports -1 while it has nothing selected. That is never a choice to save. Loading the page sets the
+        // stored value, which is not a change either.
+        if (value < 0 || (AccentOption)value == _settingsService.AccentMode) return;
+        _settingsService.AccentMode = (AccentOption)value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.AccentMode), typeof(SettingsPageViewModel)));
+        CheckForRelaunch();
+    }
+
+    partial void OnCustomAccentChanged(string value)
+    {
+        if (value == _settingsService.CustomAccent) return;
+        _settingsService.CustomAccent = value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.CustomAccent), typeof(SettingsPageViewModel)));
+        CheckForRelaunch();
+    }
+
+    partial void OnTileSizeChanged(int value)
+    {
+        if (value < 0) return;
+        _settingsService.TileSize = (TileSizeOption)value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.TileSize), typeof(SettingsPageViewModel)));
+    }
+
+    partial void OnBackgroundGlowChanged(bool value)
+    {
+        _settingsService.BackgroundGlow = value;
+        Messenger.Send(new SettingsChangedMessage(nameof(ISettingsService.BackgroundGlow), typeof(SettingsPageViewModel)));
+    }
+
+    /// <summary>Puts the accent, tile size and glow back to their defaults. The app theme is left as it is.</summary>
+    [RelayCommand]
+    private void ResetAppearance()
+    {
+        AccentMode = (int)AccentOption.Ember;
+        CustomAccent = string.Empty;
+        TileSize = (int)TileSizeOption.Medium;
+        BackgroundGlow = true;
     }
 
     partial void OnSelectedLanguageChanged(int value)
@@ -360,7 +441,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         _settingsService.ShowRecent = value;
         if (!value)
         {
-            ClearRecentContext();
+            _recentContext.ClearLoaded();
         }
 
         Messenger.Send(new SettingsChangedMessage(nameof(ShowRecent), typeof(SettingsPageViewModel)));
@@ -437,6 +518,34 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     {
         _settingsService.PersistPlaybackPosition = value;
         Messenger.Send(new SettingsChangedMessage(nameof(PersistPlaybackPosition), typeof(SettingsPageViewModel)));
+    }
+
+    // Each of these returns early while the constructor reads the setting in, which is not a change.
+    partial void OnDiscordEnabledChanged(bool value)
+    {
+        if (value == _settingsService.DiscordEnabled) return;
+        _settingsService.DiscordEnabled = value;
+        _discordPresenceService.SetEnabled(value);
+    }
+
+    partial void OnDiscordShowArtworkChanged(bool value)
+    {
+        if (value == _settingsService.DiscordShowArtwork) return;
+        _settingsService.DiscordShowArtwork = value;
+        _discordPresenceService.Refresh();
+    }
+
+    partial void OnDiscordShowEpisodeTitleChanged(bool value)
+    {
+        if (value == _settingsService.DiscordShowEpisodeTitle) return;
+        _settingsService.DiscordShowEpisodeTitle = value;
+        _discordPresenceService.Refresh();
+    }
+
+    /// <summary>Follows the Discord helper's status, which arrives on a background thread.</summary>
+    public void Receive(DiscordStatusChangedMessage message)
+    {
+        _dispatcherQueue.TryEnqueue(() => DiscordConnectionStatus = message.Value);
     }
 
     partial void OnMetadataEnabledChanged(bool value)
@@ -556,16 +665,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     [RelayCommand]
     private void ClearRecentHistory()
     {
-        ClearRecentContext();
-        StorageApplicationPermissions.MostRecentlyUsedList.Clear();
-    }
-
-    private void ClearRecentContext()
-    {
-        _recentContext.Recent.Clear();
-        _recentContext.PathToMruMappings.Clear();
-        _recentContext.TokenToMediaMappings.Clear();
-        _recentContext.IsLoaded = true;
+        _recentContext.Clear();
     }
 
     [RelayCommand]
@@ -777,7 +877,14 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         // Require relaunch when advanced mode is on and global arguments have been changed
         bool whenOnAndChanged = AdvancedMode && argsChanged;
 
+        // WinUI's controls keep the accent they started with, so only a restart finishes an accent change
+        bool accentChanged = _initialValues.AccentMode != AccentMode ||
+                             (AccentMode == (int)AccentOption.Custom && _initialValues.CustomAccent != CustomAccent);
+
+        // Ultra dark's colours are written at start-up, so only a restart moves into or out of it
+        bool ultraDarkChanged = (_initialValues.Theme == ThemeOption.UltraDark) != (_settingsService.Theme == ThemeOption.UltraDark);
+
         // Combine everything
-        IsRelaunchRequired = upscalingChanged || languageChanged || whenOn || whenOff || whenOnAndChanged;
+        IsRelaunchRequired = upscalingChanged || languageChanged || whenOn || whenOff || whenOnAndChanged || accentChanged || ultraDarkChanged;
     }
 }

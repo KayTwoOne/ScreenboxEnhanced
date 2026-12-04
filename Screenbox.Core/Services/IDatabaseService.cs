@@ -66,9 +66,14 @@ public interface IDatabaseService
     /// <summary>
     /// Records a folder's poster without reading or rewriting any other column, creating the row
     /// when it does not exist. Returns the poster file name that was stored before, or null when
-    /// there was none, so the caller can delete the superseded file.
+    /// there was none, so the caller can delete the superseded file. The poster's web address is written with it, so a
+    /// poster from a local file always clears the address its predecessor had.
     /// </summary>
-    Task<string?> SetFolderPosterAsync(string path, string posterFile, PosterSource source);
+    /// <param name="path">The folder.</param>
+    /// <param name="posterFile">The poster's file name in the artwork folder.</param>
+    /// <param name="source">Where the poster came from.</param>
+    /// <param name="posterUrl">Where the poster was downloaded from, or null for a local file.</param>
+    Task<string?> SetFolderPosterAsync(string path, string posterFile, PosterSource source, string? posterUrl = null);
 
     /// <summary>
     /// Sets a folder's custom display title, or clears it when <paramref name="customTitle"/> is

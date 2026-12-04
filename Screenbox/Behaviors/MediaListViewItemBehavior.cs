@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using CommunityToolkit.WinUI;
 using Microsoft.Xaml.Interactivity;
+using Screenbox.Controls;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
@@ -10,10 +11,27 @@ namespace Screenbox.Behaviors;
 
 internal sealed partial class MediaListViewItemBehavior : Behavior<Control>
 {
+    private const string NormalState = "Normal";
+    private const string PointerOverState = "PointerOver";
+    private const string PressedState = "Pressed";
+    private const string UnfocusedState = "Unfocused";
+    private const string KeyboardFocusedState = "KeyboardFocused";
+
     private SelectorItem? _selector;
     private ListViewBase? _listView;
     private ButtonBase? _playButton;
+    private PointerEventHandler? _pressedHandler;
+    private PointerEventHandler? _releasedHandler;
+    private bool _isPointerOver;
     private long _selectionModePropertyToken;
+
+    /// <summary>
+    /// A tile draws its own focus ring and scales its art, so focus and hover mean different things on it. On anything
+    /// else, such as a list row, focus still shows the hover look.
+    /// </summary>
+    private CommonGridViewItem? Tile => AssociatedObject as CommonGridViewItem;
+
+    private bool IsPlayButtonFocused => _playButton is not null && ReferenceEquals(FocusManager.GetFocusedElement(), _playButton);
 
     protected override void OnAttached()
     {
@@ -42,6 +60,12 @@ internal sealed partial class MediaListViewItemBehavior : Behavior<Control>
         selector.PointerExited -= SelectorOnPointerExited;
         selector.PointerCanceled -= SelectorOnPointerExited;
         selector.DoubleTapped -= SelectorOnDoubleTapped;
+        if (_pressedHandler is not null) selector.RemoveHandler(UIElement.PointerPressedEvent, _pressedHandler);
+        if (_releasedHandler is not null)
+        {
+            selector.RemoveHandler(UIElement.PointerReleasedEvent, _releasedHandler);
+            selector.RemoveHandler(UIElement.PointerCaptureLostEvent, _releasedHandler);
+        }
 
         if (_listView == null || _selectionModePropertyToken == default) return;
         _listView.UnregisterPropertyChangedCallback(ListViewBase.SelectionModeProperty, _selectionModePropertyToken);
@@ -67,6 +91,16 @@ internal sealed partial class MediaListViewItemBehavior : Behavior<Control>
         selector.PointerExited += SelectorOnPointerExited;
         selector.PointerCanceled += SelectorOnPointerExited;
         selector.DoubleTapped += SelectorOnDoubleTapped;
+
+        // The item marks pointer presses as handled itself, so a plain event subscription never sees them.
+        if (Tile is not null)
+        {
+            _pressedHandler = SelectorOnPointerPressed;
+            _releasedHandler = SelectorOnPointerReleased;
+            selector.AddHandler(UIElement.PointerPressedEvent, _pressedHandler, true);
+            selector.AddHandler(UIElement.PointerReleasedEvent, _releasedHandler, true);
+            selector.AddHandler(UIElement.PointerCaptureLostEvent, _releasedHandler, true);
+        }
 
         // Listen to selection mode change
         if (selector.FindAscendant<ListViewBase>() is not { } listView) return;
@@ -97,6 +131,9 @@ internal sealed partial class MediaListViewItemBehavior : Behavior<Control>
                     _ => button.Command
                 };
             }
+
+            // A list without its own play command plays on item click, so the button does the same as clicking the tile.
+            button.Command ??= ListViewExtensions.GetCommand(listView);
         }
     }
 
@@ -110,22 +147,56 @@ internal sealed partial class MediaListViewItemBehavior : Behavior<Control>
     {
         Control? control = FocusManager.GetFocusedElement() as Control;
         if (control?.FindAscendantOrSelf<SelectorItem>() == _selector) return;
-        VisualStateManager.GoToState(AssociatedObject, "Normal", false);
+        VisualStateManager.GoToState(AssociatedObject, UnfocusedState, false);
+        GoToPointerState(_isPointerOver ? PointerOverState : NormalState);
     }
 
     private void SelectorOnGettingFocus(UIElement sender, GettingFocusEventArgs args)
     {
-        VisualStateManager.GoToState(AssociatedObject, "PointerOver", false);
+        if (Tile is null)
+        {
+            VisualStateManager.GoToState(AssociatedObject, PointerOverState, false);
+            return;
+        }
+
+        // This also bubbles up when the tile's own play button is about to take focus. The button has its own focus
+        // visual, and has to be visible to be used.
+        bool isPlayButton = _playButton is not null && ReferenceEquals(args.NewFocusedElement, _playButton);
+        bool isKeyboard = args.FocusState == FocusState.Keyboard
+            || args.InputDevice is FocusInputDeviceKind.Keyboard or FocusInputDeviceKind.GameController;
+        VisualStateManager.GoToState(AssociatedObject, isKeyboard && !isPlayButton ? KeyboardFocusedState : UnfocusedState, false);
+        GoToPointerState(isPlayButton || _isPointerOver ? PointerOverState : NormalState);
     }
 
     private void SelectorOnPointerExited(object sender, PointerRoutedEventArgs e)
     {
-        VisualStateManager.GoToState(AssociatedObject, "Normal", false);
+        _isPointerOver = false;
+
+        // Hiding the play button while it has focus would leave a keyboard user on something they cannot see.
+        if (Tile is not null && IsPlayButtonFocused) return;
+        GoToPointerState(NormalState);
     }
 
     private void SelectorOnPointerEntered(object sender, PointerRoutedEventArgs e)
     {
-        VisualStateManager.GoToState(AssociatedObject, "PointerOver", false);
+        _isPointerOver = true;
+        GoToPointerState(PointerOverState);
+    }
+
+    private void SelectorOnPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        GoToPointerState(PressedState);
+    }
+
+    private void SelectorOnPointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        GoToPointerState(_isPointerOver || IsPlayButtonFocused ? PointerOverState : NormalState);
+    }
+
+    private void GoToPointerState(string state)
+    {
+        VisualStateManager.GoToState(AssociatedObject, state, false);
+        Tile?.UpdateArtScale(state);
     }
 
     private void SelectorFocusEngaged(Control sender, FocusEngagedEventArgs args)

@@ -387,7 +387,8 @@ public sealed class ArtworkCardServiceTests
         const string path = @"D:\Anime\Frieren";
         const string oldPoster = "g_old_poster.png";
         await SavePortraitPosterAsync(Path.Combine(artworkFixture.DirectoryPath, oldPoster), Orange, Magenta);
-        await db.SetFolderPosterAsync(path, oldPoster, PosterSource.Convention);
+        // A generated frame: the kind of poster a scrape may replace. The owner's own poster it may not.
+        await db.SetFolderPosterAsync(path, oldPoster, PosterSource.AutoFrame);
         await service.GetDisplayFileNameAsync(oldPoster);
         await Assert.That(CardFilesIn(artworkFixture.DirectoryPath)).Count().IsEqualTo(1);
 

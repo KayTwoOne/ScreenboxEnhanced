@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -36,6 +37,9 @@ public sealed partial class ArtworkService
 
     // Longer than any fetch plausibly takes, short enough that nothing is still around a day later.
     private static readonly TimeSpan StaleImageLinkAge = TimeSpan.FromHours(1);
+
+    // Where each fetched image came from, by its temporary file, so applying it as a poster can record the address.
+    private readonly ConcurrentDictionary<string, string> _imageLinkUrls = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Directory fetched link images are written to; empty means the app's temporary folder.</summary>
     internal string ImageLinkFolderPath { get; set; } = string.Empty;
@@ -120,7 +124,7 @@ public sealed partial class ArtworkService
             // nothing at all: hosts routinely serve real images as application/octet-stream (a
             // Dropbox ?dl=1 link, several CDNs). Content-Type is only a claim, so it is not what
             // decides. The size cap and the decode check in ReadAndSaveImageAsync are.
-            return await ReadAndSaveImageAsync(response.Content, ct);
+            return await ReadAndSaveImageAsync(response.Content, answeredBy, ct);
         }
 
         // A page where an image was expected: the image a page named turned out to be another
@@ -151,7 +155,7 @@ public sealed partial class ArtworkService
     /// Reads an image response within the size cap, checks that its bytes really decode as an
     /// image, and saves them to a temporary file named for the format they turned out to be.
     /// </summary>
-    private async Task<ImageLinkResult> ReadAndSaveImageAsync(HttpContent content, CancellationToken ct)
+    private async Task<ImageLinkResult> ReadAndSaveImageAsync(HttpContent content, Uri source, CancellationToken ct)
     {
         long limit = MaxImageLinkBytes;
 
@@ -187,6 +191,7 @@ public sealed partial class ArtworkService
         // image reported as "not an image". Plain file I/O does not.
         string path = Path.Combine(folderPath, $"link_{Guid.NewGuid():N}{extension}");
         await File.WriteAllBytesAsync(path, bytes, ct);
+        _imageLinkUrls[path] = source.AbsoluteUri;
         return ImageLinkResult.Succeeded(await StorageFile.GetFileFromPathAsync(path));
     }
 

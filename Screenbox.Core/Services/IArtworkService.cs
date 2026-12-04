@@ -26,6 +26,16 @@ public interface IArtworkService
     Task<string?> GetPosterFileNameAsync(StorageFolder folder, FolderMetadataDto? metadata);
 
     /// <summary>
+    /// Returns the poster file name within the local Artwork folder only when the folder has real key art: one the
+    /// user chose, one found online, or a poster file inside the folder. Unlike <see cref="GetPosterFileNameAsync"/>
+    /// this never generates a frame and never offers one it generated earlier, because a large poster column or hero
+    /// cannot show a frame grab as if it were a poster. Returns null when there is no such poster.
+    /// </summary>
+    /// <param name="folder">The folder to look in.</param>
+    /// <param name="metadata">The folder's stored metadata as the caller already read it, or null when it has no row.</param>
+    Task<string?> GetKeyArtFileNameAsync(StorageFolder folder, FolderMetadataDto? metadata);
+
+    /// <summary>
     /// Returns the file name within the local Artwork folder that should be DRAWN for a poster
     /// returned by <see cref="GetPosterFileNameAsync"/>. A portrait-ish poster (width under 1.4x its
     /// height) comes back as a derived wide card: the whole image, uncropped, centred on a blurred,
@@ -89,9 +99,9 @@ public interface IArtworkService
 
     /// <summary>
     /// Downloads a scraped poster from a provider's remote URL and stores it as the folder's
-    /// poster, recording <see cref="Enums.PosterSource.Scraped"/>. Refuses when the folder's
-    /// existing poster source is <see cref="Enums.PosterSource.Manual"/> - a manual poster is
-    /// user-authored and a scrape must never be able to replace it. A failed, cancelled, or
+    /// poster, recording <see cref="Enums.PosterSource.Scraped"/>. Refuses when the folder's poster is
+    /// the owner's own (<see cref="Enums.PosterSource.Manual"/>, or a poster file they put in the
+    /// folder): a scrape must never be able to replace it. A failed, cancelled, or
     /// incomplete download never throws and never touches the folder's existing poster.
     /// </summary>
     /// <param name="folderPath">Absolute folder path; the row this poster is recorded against.</param>

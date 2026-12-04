@@ -45,7 +45,11 @@ public sealed class FolderViewPageViewModelTests
             storageVmFactory: null!,
             artworkService: null!,
             databaseService: databaseService,
-            folderStatsService: null!);
+            folderStatsService: null!,
+            watchStateService: null!,
+            folderCategoryStore: null!,
+            settingsService: null!,
+            logger: NullLogger<FolderViewPageViewModel>.Instance);
     }
 
     private static FolderViewPageViewModel CreateViewModel(IDatabaseService databaseService, IArtworkService artworkService)
@@ -57,7 +61,11 @@ public sealed class FolderViewPageViewModelTests
             storageVmFactory: null!,
             artworkService: artworkService,
             databaseService: databaseService,
-            folderStatsService: null!);
+            folderStatsService: null!,
+            watchStateService: null!,
+            folderCategoryStore: null!,
+            settingsService: null!,
+            logger: NullLogger<FolderViewPageViewModel>.Instance);
     }
 
     /// <summary>
@@ -82,6 +90,7 @@ public sealed class FolderViewPageViewModelTests
         }
 
         public Task<string?> GetPosterFileNameAsync(StorageFolder folder, FolderMetadataDto? metadata) => throw new NotSupportedException();
+        public Task<string?> GetKeyArtFileNameAsync(StorageFolder folder, FolderMetadataDto? metadata) => throw new NotSupportedException();
         public Task<string?> GetDisplayFileNameAsync(string? posterFileName) => throw new NotSupportedException();
         public Task PruneOrphanedArtworkAsync(IReadOnlyList<string> libraryFolderPaths) => throw new NotSupportedException();
         public Task<bool> SetScrapedPosterAsync(string folderPath, string posterUrl, CancellationToken ct) => throw new NotSupportedException();

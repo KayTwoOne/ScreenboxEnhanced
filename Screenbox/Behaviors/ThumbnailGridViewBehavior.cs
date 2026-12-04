@@ -38,6 +38,7 @@ internal sealed partial class ThumbnailGridViewBehavior : Behavior<GridView>
                 {
                     await storageItem.Media.LoadThumbnailAsync();
                     storageItem.Media.RefreshWatchState(Ioc.Default.GetRequiredService<IWatchStateService>());
+                    await storageItem.LoadProgressDetailsAsync();
                 }
                 await storageItem.LoadArtworkAsync();
                 await storageItem.LoadFolderStatsAsync();

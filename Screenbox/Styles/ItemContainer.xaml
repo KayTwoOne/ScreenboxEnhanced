@@ -12,10 +12,10 @@
             <x:Double x:Key="TextFillColorSecondaryOpacity">0.775</x:Double>
             <x:Double x:Key="TextFillColorTertiaryOpacity">0.53</x:Double>
 
-            <StaticResource x:Key="MediaGridViewItemBackgroundPointerOver" ResourceKey="ControlFillColorDefaultBrush" />
-            <StaticResource x:Key="MediaGridViewItemBackgroundPressed" ResourceKey="ControlAltFillColorTertiaryBrush" />
+            <StaticResource x:Key="MediaGridViewItemBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="MediaGridViewItemBackgroundPressed" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="MediaGridViewItemForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-            <StaticResource x:Key="MediaGridViewItemBorderBrushPointerOver" ResourceKey="CardStrokeColorDefaultSolidBrush" />
+            <StaticResource x:Key="MediaGridViewItemBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
 
             <StaticResource x:Key="MediaListViewHeaderItemBackground" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="MediaListViewHeaderItemBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
@@ -31,10 +31,10 @@
             <x:Double x:Key="TextFillColorSecondaryOpacity">0.695</x:Double>
             <x:Double x:Key="TextFillColorTertiaryOpacity">0.5</x:Double>
 
-            <StaticResource x:Key="MediaGridViewItemBackgroundPointerOver" ResourceKey="ControlFillColorDefaultBrush" />
-            <StaticResource x:Key="MediaGridViewItemBackgroundPressed" ResourceKey="LayerFillColorDefaultBrush" />
+            <StaticResource x:Key="MediaGridViewItemBackgroundPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
+            <StaticResource x:Key="MediaGridViewItemBackgroundPressed" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="MediaGridViewItemForegroundPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-            <StaticResource x:Key="MediaGridViewItemBorderBrushPointerOver" ResourceKey="ControlStrokeColorSecondaryBrush" />
+            <StaticResource x:Key="MediaGridViewItemBorderBrushPointerOver" ResourceKey="SubtleFillColorTransparentBrush" />
 
             <StaticResource x:Key="MediaListViewHeaderItemBackground" ResourceKey="SubtleFillColorTransparentBrush" />
             <StaticResource x:Key="MediaListViewHeaderItemBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
@@ -68,9 +68,8 @@
     </ResourceDictionary.ThemeDictionaries>
 
     <CornerRadius x:Key="MediaItemCornerRadius">8,8,8,8</CornerRadius>
-    <x:Double x:Key="GridViewItemPressedScale">0.95</x:Double>
 
-    <!--  GridViewItem featuring a Pressed ScaleTransform animation and a custom PointerOver foreground brush  -->
+    <!--  GridViewItem with a custom PointerOver foreground brush. The tile inside draws hover, pressed and keyboard focus itself, so the container's own are clear.  -->
     <!--  https://github.com/microsoft/microsoft-ui-xaml/blob/v2.8.6/dev/CommonStyles/GridViewItem_themeresources.xaml  -->
     <contract13NotPresent:Style
         x:Key="GridViewItemMediaCardStyle"
@@ -90,9 +89,9 @@
         <!--<Setter Property="AllowDrop" Value="False" />-->
         <!--<Setter Property="UseSystemFocusVisuals" Value="{StaticResource UseSystemFocusVisuals}" />-->
         <!--<Setter Property="FocusVisualMargin" Value="-2" />-->
-        <!--<Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource GridViewItemFocusVisualPrimaryBrush}" />-->
+        <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource SystemControlTransparentBrush}" />
         <!--<Setter Property="FocusVisualPrimaryThickness" Value="2" />-->
-        <!--<Setter Property="FocusVisualSecondaryBrush" Value="{ThemeResource GridViewItemFocusVisualSecondaryBrush}" />-->
+        <Setter Property="FocusVisualSecondaryBrush" Value="{ThemeResource SystemControlTransparentBrush}" />
         <!--<Setter Property="FocusVisualSecondaryThickness" Value="1" />-->
         <Setter Property="Template">
             <Setter.Value>
@@ -119,89 +118,21 @@
                         FocusVisualSecondaryBrush="{TemplateBinding FocusVisualSecondaryBrush}"
                         FocusVisualSecondaryThickness="{TemplateBinding FocusVisualSecondaryThickness}"
                         PlaceholderBackground="{ThemeResource GridViewItemPlaceholderBackground}"
-                        PointerOverBackground="{ThemeResource GridViewItemBackgroundPointerOver}"
+                        PointerOverBackground="{ThemeResource MediaGridViewItemBackgroundPointerOver}"
                         PointerOverForeground="{ThemeResource MediaGridViewItemForegroundPointerOver}"
-                        PressedBackground="{ThemeResource GridViewItemBackgroundPressed}"
-                        RenderTransformOrigin="0.5,0.5"
+                        PressedBackground="{ThemeResource MediaGridViewItemBackgroundPressed}"
                         ReorderHintOffset="{ThemeResource GridViewItemReorderHintThemeOffset}"
                         SelectedBackground="{ThemeResource GridViewItemBackgroundSelected}"
                         SelectedForeground="{ThemeResource GridViewItemForegroundSelected}"
                         SelectedPointerOverBackground="{ThemeResource GridViewItemBackgroundSelectedPointerOver}"
                         SelectedPressedBackground="{ThemeResource GridViewItemBackgroundSelectedPressed}"
                         SelectionCheckMarkVisualEnabled="{ThemeResource GridViewItemSelectionCheckMarkVisualEnabled}">
-                        <ListViewItemPresenter.RenderTransform>
-                            <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
-                        </ListViewItemPresenter.RenderTransform>
-
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver" />
-
-                                <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="ScaleTransform.ScaleX" Value="{StaticResource GridViewItemPressedScale}" />
-                                        <Setter Target="ScaleTransform.ScaleY" Value="{StaticResource GridViewItemPressedScale}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Selected" />
-                                <VisualState x:Name="PointerOverSelected" />
-
-                                <VisualState x:Name="PressedSelected">
-                                    <VisualState.Setters>
-                                        <Setter Target="ScaleTransform.ScaleX" Value="{StaticResource GridViewItemPressedScale}" />
-                                        <Setter Target="ScaleTransform.ScaleY" Value="{StaticResource GridViewItemPressedScale}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition To="Pressed">
-                                        <Storyboard>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleX">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleY">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                        </Storyboard>
-                                    </VisualTransition>
-
-                                    <VisualTransition To="PressedSelected">
-                                        <Storyboard>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleX">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleY">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                        </Storyboard>
-                                    </VisualTransition>
-                                </VisualStateGroup.Transitions>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
                     </ListViewItemPresenter>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </contract13NotPresent:Style>
-    <!--  GridViewItem featuring a Pressed ScaleTransform animation, increased corner radius, custom PointerOver Border/Foreground/Background brush and custom Pressed Background brush  -->
+    <!--  GridViewItem with an increased corner radius and custom PointerOver Border/Foreground/Background and Pressed Background brushes. The tile inside draws hover, pressed and keyboard focus itself, so the container's own are clear.  -->
     <!--  https://github.com/microsoft/microsoft-ui-xaml/blob/v2.8.6/dev/CommonStyles/GridViewItem_themeresources_21h1.xaml  -->
     <contract13Present:Style
         x:Key="GridViewItemMediaCardStyle"
@@ -221,9 +152,9 @@
         <!--<Setter Property="AllowDrop" Value="True" />-->
         <!--<Setter Property="UseSystemFocusVisuals" Value="{StaticResource UseSystemFocusVisuals}" />-->
         <!--<Setter Property="FocusVisualMargin" Value="-3" />-->
-        <!--<Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource GridViewItemFocusVisualPrimaryBrush}" />-->
+        <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource SystemControlTransparentBrush}" />
         <!--<Setter Property="FocusVisualPrimaryThickness" Value="2" />-->
-        <!--<Setter Property="FocusVisualSecondaryBrush" Value="{ThemeResource GridViewItemFocusVisualSecondaryBrush}" />-->
+        <Setter Property="FocusVisualSecondaryBrush" Value="{ThemeResource SystemControlTransparentBrush}" />
         <!--<Setter Property="FocusVisualSecondaryThickness" Value="1" />-->
         <Setter Property="Template">
             <Setter.Value>
@@ -268,7 +199,6 @@
                         PointerOverBorderBrush="{ThemeResource MediaGridViewItemBorderBrushPointerOver}"
                         PointerOverForeground="{ThemeResource MediaGridViewItemForegroundPointerOver}"
                         PressedBackground="{ThemeResource MediaGridViewItemBackgroundPressed}"
-                        RenderTransformOrigin="0.5,0.5"
                         ReorderHintOffset="{ThemeResource GridViewItemReorderHintThemeOffset}"
                         SelectedBackground="{ThemeResource GridViewItemBackgroundSelected}"
                         SelectedBorderBrush="{ThemeResource GridViewItemSelectedBorderBrush}"
@@ -282,73 +212,6 @@
                         SelectedPressedBackground="{ThemeResource GridViewItemBackgroundSelectedPressed}"
                         SelectedPressedBorderBrush="{ThemeResource GridViewItemSelectedPressedBorderBrush}"
                         SelectionCheckMarkVisualEnabled="{ThemeResource GridViewItemSelectionCheckMarkVisualEnabled}">
-                        <ListViewItemPresenter.RenderTransform>
-                            <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
-                        </ListViewItemPresenter.RenderTransform>
-
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver" />
-
-                                <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="ScaleTransform.ScaleX" Value="{StaticResource GridViewItemPressedScale}" />
-                                        <Setter Target="ScaleTransform.ScaleY" Value="{StaticResource GridViewItemPressedScale}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Selected" />
-                                <VisualState x:Name="PointerOverSelected" />
-
-                                <VisualState x:Name="PressedSelected">
-                                    <VisualState.Setters>
-                                        <Setter Target="ScaleTransform.ScaleX" Value="{StaticResource GridViewItemPressedScale}" />
-                                        <Setter Target="ScaleTransform.ScaleY" Value="{StaticResource GridViewItemPressedScale}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition To="Pressed">
-                                        <Storyboard>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleX">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleY">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                        </Storyboard>
-                                    </VisualTransition>
-
-                                    <VisualTransition To="PressedSelected">
-                                        <Storyboard>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleX">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleY">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame
-                                                    KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
-                                                    KeyTime="{StaticResource ControlFastAnimationDuration}"
-                                                    Value="{StaticResource GridViewItemPressedScale}" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                        </Storyboard>
-                                    </VisualTransition>
-                                </VisualStateGroup.Transitions>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
                     </ListViewItemPresenter>
                 </ControlTemplate>
             </Setter.Value>

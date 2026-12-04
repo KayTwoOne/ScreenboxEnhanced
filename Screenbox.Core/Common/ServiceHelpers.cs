@@ -16,6 +16,7 @@ public static class ServiceHelpers
         services.AddTransient<PropertyViewModel>();
         services.AddTransient<ChapterViewModel>();
         services.AddTransient<CompositeTrackPickerViewModel>();
+        services.AddTransient<SkipOpeningViewModel>();
         services.AddTransient<SeekBarViewModel>();
         services.AddTransient<VideosPageViewModel>();
         services.AddTransient<NetworkPageViewModel>();
@@ -72,6 +73,8 @@ public static class ServiceHelpers
 
         // Services
         services.AddSingleton<IDatabaseService, DatabaseService>();
+        services.AddSingleton<IFolderCategoryStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
+        services.AddSingleton<IShowTrackDefaultsStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<IFilesService, FilesService>();
         services.AddSingleton<IArtworkService, ArtworkService>();
@@ -92,5 +95,9 @@ public static class ServiceHelpers
         // constructed at app startup. The factory constructs its single shared HttpClient lazily,
         // on first use, only after the coordinator has confirmed the user opted in.
         services.AddSingleton<IMetadataProviderFactory, MetadataProviderFactory>();
+
+        // Opt-in too. Constructing it subscribes to nothing; only turning it on starts the helper and follows playback.
+        // Its DiscordActivityLabels come from the app, which owns the strings.
+        services.AddSingleton<IDiscordPresenceService, DiscordPresenceService>();
     }
 }

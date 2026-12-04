@@ -195,6 +195,24 @@ public sealed class WatchStateServiceTests
     }
 
     [Test]
+    public async Task GetContinueWatching_LeavesOutSongs()
+    {
+        // A song stopped part way is not something to pick up on Home, and three of them would fill the row.
+        using var fixture = new TestDirectoryFixture();
+        (WatchStateService service, _) = await CreateAsync(fixture.DirectoryPath);
+        var duration = TimeSpan.FromMinutes(4);
+
+        await service.RecordProgressAsync(@"D:\Music\Relay Garden.mp3", TimeSpan.FromMinutes(1), duration);
+        await service.RecordProgressAsync(@"D:\Shows\Kestrel Road - S01E03.mkv", TimeSpan.FromMinutes(1), duration);
+        await service.RecordProgressAsync(@"D:\Music\Hours Orchard.flac", TimeSpan.FromMinutes(2), duration);
+
+        IReadOnlyList<WatchStateDto> result = service.GetContinueWatching(10);
+
+        await Assert.That(result.Count).IsEqualTo(1);
+        await Assert.That(result[0].Location).IsEqualTo(@"D:\SHOWS\KESTREL ROAD - S01E03.MKV");
+    }
+
+    [Test]
     public async Task GetContinueWatching_RespectsTheLimit()
     {
         using var fixture = new TestDirectoryFixture();

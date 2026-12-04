@@ -7,6 +7,7 @@ using Screenbox.Core;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Services;
 using Screenbox.Dialogs;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
 namespace Screenbox.Services;
@@ -18,6 +19,15 @@ namespace Screenbox.Services;
 public sealed class VlcDialogService : IVlcDialogService
 {
     private string? _progressTitle;
+
+    /// <summary>
+    /// Gets the app's dialog style, which a dialog made in code does not pick up on its own.
+    /// </summary>
+    private static Style DialogStyle
+    {
+        [DynamicWindowsRuntimeCast(typeof(Style))]
+        get => (Style)Application.Current.Resources["EmberContentDialogStyle"];
+    }
 
     /// <inheritdoc/>
     public void SetVlcDialogHandlers(LibVLC libVlc)
@@ -86,6 +96,7 @@ public sealed class VlcDialogService : IVlcDialogService
         if (token.IsCancellationRequested) return;
         var questionDialog = new ContentDialog
         {
+            Style = DialogStyle,
             Title = title,
             Content = text,
             CloseButtonText = cancelText,

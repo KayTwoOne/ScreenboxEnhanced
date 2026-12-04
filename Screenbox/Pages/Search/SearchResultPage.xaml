@@ -146,7 +146,7 @@
                         Padding="{StaticResource ContentPagePadding}">
                         <TextBlock
                             HorizontalAlignment="Left"
-                            Style="{StaticResource SubtitleTextBlockStyle}"
+                            Style="{StaticResource SectionHeaderTextBlockStyle}"
                             Text="{x:Bind strings:Resources.Artists}" />
                         <HyperlinkButton
                             HorizontalAlignment="Right"
@@ -176,7 +176,7 @@
                         Padding="{StaticResource ContentPagePadding}">
                         <TextBlock
                             HorizontalAlignment="Left"
-                            Style="{StaticResource SubtitleTextBlockStyle}"
+                            Style="{StaticResource SectionHeaderTextBlockStyle}"
                             Text="{x:Bind strings:Resources.Albums}" />
                         <HyperlinkButton
                             HorizontalAlignment="Right"
@@ -210,7 +210,7 @@
                         Padding="{StaticResource ContentPagePadding}">
                         <TextBlock
                             HorizontalAlignment="Left"
-                            Style="{StaticResource SubtitleTextBlockStyle}"
+                            Style="{StaticResource SectionHeaderTextBlockStyle}"
                             Text="{x:Bind strings:Resources.Songs}" />
                         <HyperlinkButton
                             HorizontalAlignment="Right"
@@ -249,7 +249,7 @@
                         Padding="{StaticResource ContentPagePadding}">
                         <TextBlock
                             HorizontalAlignment="Left"
-                            Style="{StaticResource SubtitleTextBlockStyle}"
+                            Style="{StaticResource SectionHeaderTextBlockStyle}"
                             Text="{x:Bind strings:Resources.Videos}" />
                         <HyperlinkButton
                             HorizontalAlignment="Right"
@@ -290,6 +290,8 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="HeaderText.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="HeaderText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
+                        <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="ArtistsResultHeader.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="ArtistGridView.Padding" Value="{StaticResource GridViewContentPageMinimalPadding}" />
                         <Setter Target="AlbumsResultHeader.Padding" Value="{StaticResource ContentPageMinimalPadding}" />

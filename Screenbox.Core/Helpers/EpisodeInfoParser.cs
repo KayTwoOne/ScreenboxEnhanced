@@ -12,7 +12,19 @@ namespace Screenbox.Core.Helpers;
 public static partial class EpisodeInfoParser
 {
     private static readonly string[] SpecialMarkers =
-        ["ncop", "nced", "oad", "ova", "special"];
+        ["ncop", "nced", "oad", "ova", "special", "creditless", "trailer"];
+
+    // Openings and endings named "OP", "ED2" or "NCOP1". Capitals only, so a title such as "Ed" is not one.
+    [GeneratedRegex(@"\b(?:NC)?(?:OP|ED)\d{0,2}\b", RegexOptions.CultureInvariant)]
+    private static partial Regex OpeningOrEndingRegex();
+
+    // "Show - Season 1 (3)" numbers its episodes in brackets, which StripTrailingTags would remove.
+    [GeneratedRegex(@"\bSeason\s*(\d{1,2})\s*\((\d{1,4})\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SeasonBracketEpisodeRegex();
+
+    // "Episode 3" and "Episode (3)" become "- 3", which the separated-number rule below reads.
+    [GeneratedRegex(@"\bEpisode\s*\(?(\d{1,4})\)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex EpisodeWordRegex();
 
     [GeneratedRegex(@"[Ss](\d{1,2})[Ee](\d{1,4})", RegexOptions.CultureInvariant)]
     private static partial Regex SeasonEpisodeRegex();
@@ -55,6 +67,7 @@ public static partial class EpisodeInfoParser
         int? season = null;
         int? episode = null;
         int? version = null;
+        int markerEnd = -1;
 
         Match sxe = SeasonEpisodeRegex().Match(withoutTags);
         Match sxxe = SeasonXEpisodeRegex().Match(withoutTags);
@@ -64,23 +77,81 @@ public static partial class EpisodeInfoParser
         {
             season = int.Parse(sxe.Groups[1].Value);
             episode = int.Parse(sxe.Groups[2].Value);
+            markerEnd = sxe.Index + sxe.Length;
         }
         else if (sxxe.Success)
         {
             season = int.Parse(sxxe.Groups[1].Value);
             episode = int.Parse(sxxe.Groups[2].Value);
+            markerEnd = sxxe.Index + sxxe.Length;
         }
         else if (sep.Success)
         {
             episode = int.Parse(sep.Groups[1].Value);
             if (sep.Groups[2].Success) version = int.Parse(sep.Groups[2].Value);
+            markerEnd = sep.Index + sep.Length;
         }
 
-        string? title = ExtractTitle(withoutTags);
+        string? title = markerEnd < 0 ? null : ExtractTitle(withoutTags[markerEnd..]);
         bool isMovie = episode is null && !isSpecial;
 
         return new EpisodeInfo(season, episode, title, version, isSpecial, isMovie);
     }
+
+    /// <summary>
+    /// Cleans a file name into a title a person would write: no extension, release group, bracketed tags, resolution,
+    /// source or codec, and spaces where a scene-style name has dots. <c>Your.Name.2016.1080p.BluRay.x264-[YTS].mkv</c>
+    /// becomes <c>Your Name</c>.
+    /// </summary>
+    /// <param name="fileName">File name, with or without extension.</param>
+    public static string CleanTitle(string fileName)
+    {
+        string name = PrepareTitle(fileName);
+        Match tags = ReleaseTagsRegex().Match(name);
+        if (tags.Success && tags.Index > 0)
+        {
+            // A year only counts as a tag when release tags follow it, so "Blade Runner 2049" keeps its number.
+            name = TrailingYearRegex().Replace(name[..tags.Index].TrimEnd(), string.Empty);
+        }
+
+        return TrimSeparators(name);
+    }
+
+    /// <summary>
+    /// Reads the show's name from a file name: the clean title up to the episode marker, so
+    /// <c>[Group] Show - S01E01 (1080p).mkv</c> gives <c>Show</c>. Empty when the name starts with the marker.
+    /// </summary>
+    /// <param name="fileName">File name, with or without extension.</param>
+    public static string ParseShowName(string fileName)
+    {
+        string name = PrepareTitle(fileName);
+        int marker = name.Length;
+        foreach (Match match in (ReadOnlySpan<Match>)[SeasonEpisodeRegex().Match(name), SeasonXEpisodeRegex().Match(name), SeparatedEpisodeRegex().Match(name)])
+        {
+            if (match.Success && match.Index < marker) marker = match.Index;
+        }
+
+        return marker == name.Length ? CleanTitle(fileName) : TrimSeparators(name[..marker]);
+    }
+
+    private static string PrepareTitle(string fileName)
+    {
+        string name = Normalize(StripGroupPrefix(StripExtension(fileName)));
+
+        // A name with no spaces at all is scene style, where dots stand in for them.
+        if (!name.Contains(' ')) name = name.Replace('.', ' ');
+        return StripTrailingTags(name);
+    }
+
+    private static string TrimSeparators(string name) =>
+        Regex.Replace(name, @"\s+", " ", RegexOptions.CultureInvariant).Trim(' ', '-', '.', '_', ',');
+
+    [GeneratedRegex(@"\b(?:2160p|1080p|720p|576p|480p|4k|uhd|blu-?ray|bdrip|brrip|web-?dl|web-?rip|hdtv|dvdrip|remux|x264|x265|h\.?264|h\.?265|hevc|10bit|merged)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ReleaseTagsRegex();
+
+    [GeneratedRegex(@"\s(?:19|20)\d{2}$", RegexOptions.CultureInvariant)]
+    private static partial Regex TrailingYearRegex();
 
     private static string StripExtension(string fileName)
     {
@@ -97,11 +168,15 @@ public static partial class EpisodeInfoParser
         return close < 0 ? name : name[(close + 1)..].TrimStart();
     }
 
-    private static string Normalize(string name) =>
-        name.Replace('_', ' ')
+    private static string Normalize(string name)
+    {
+        name = name.Replace('_', ' ')
             .Replace('–', '-')   // en-dash
             .Replace('—', '-')   // em-dash
             .Trim();
+        name = SeasonBracketEpisodeRegex().Replace(name, "S$1E$2");
+        return EpisodeWordRegex().Replace(name, "- $1");
+    }
 
     private static string StripTrailingTags(string name)
     {
@@ -118,37 +193,31 @@ public static partial class EpisodeInfoParser
 
     private static bool HasSpecialMarker(string name)
     {
+        if (OpeningOrEndingRegex().IsMatch(name)) return true;
         string lower = name.ToLowerInvariant();
         return SpecialMarkers.Any(marker =>
             Regex.IsMatch(lower, $@"\b{Regex.Escape(marker)}\b", RegexOptions.CultureInvariant));
     }
 
-    private static string? ExtractTitle(string name)
+    private static string? ExtractTitle(string afterMarker)
     {
-        // Extract title from everything after the episode number.
-        // "Jujutsu Kaisen - 001 - Ryoumen Sukuna" → "Ryoumen Sukuna"
-        // "Jujutsu Kaisen - 011 - Narrow-minded" → "Narrow-minded" (not "minded")
-        // "Jujutsu Kaisen - 005 - Curse Womb Must Die -II-" → "Curse Womb Must Die -II-"
+        // The title is whatever follows the episode marker.
+        // "Jujutsu Kaisen - 001 - Ryoumen Sukuna" gives "Ryoumen Sukuna"
+        // "Jujutsu Kaisen - 011 - Narrow-minded" gives "Narrow-minded" (not "minded")
+        // "Jujutsu Kaisen - 005 - Curse Womb Must Die -II-" gives "Curse Womb Must Die -II-"
+        // "Show - S01E02 - Cruelty" gives "Cruelty"
+        // The leading separator goes, and so does a scene name's dot.
+        string titleCandidate = afterMarker.Trim().TrimStart('-', '.', ' ');
 
-        Match sep = SeparatedEpisodeRegex().Match(name);
-        if (!sep.Success) return null;
-
-        // Everything after the episode number (and optional version)
-        int afterEpisode = sep.Groups[0].Index + sep.Groups[0].Length;
-        if (afterEpisode >= name.Length) return null;
-
-        string titleCandidate = name[afterEpisode..].Trim();
-
-        // Remove leading title separator hyphen (e.g., " - Narrow-minded" → "Narrow-minded")
-        while (titleCandidate.StartsWith("-"))
-        {
-            titleCandidate = titleCandidate[1..].Trim();
-        }
+        // Release tags are not a title: "Show.S01E01.1080p.WEB-DL" has none, and nor has "Show - 60_Merged".
+        Match tags = ReleaseTagsRegex().Match(titleCandidate);
+        if (tags.Success) titleCandidate = titleCandidate[..tags.Index].TrimEnd('-', '.', ' ');
+        if (!titleCandidate.Contains(' ')) titleCandidate = titleCandidate.Replace('.', ' ').Trim();
 
         if (titleCandidate.Length == 0)
             return null;
 
-        // Reject if it's only digits, hyphens, and whitespace—no actual text content.
+        // Reject if it's only digits, hyphens, and whitespace, with no actual text content.
         // This filters out pure disambiguators like "-2" while preserving real titles
         // that contain hyphens, digits, or Roman numerals.
         if (titleCandidate.All(c => char.IsDigit(c) || c == '-' || char.IsWhiteSpace(c)))
