@@ -44,8 +44,10 @@ public sealed partial class FolderViewPage : Page
 
     // Marks a drag as a folder being moved between categories, so drops from outside the app are left alone.
     private const string FolderDragKey = "ScreenboxFolderCategoryDrag";
-    private StorageItemViewModel? _draggedFolder;
-    private GridViewItem? _draggedContainer;
+    private List<StorageItemViewModel> _draggedFolders = [];
+    private List<GridViewItem> _draggedContainers = [];
+
+    private bool IsSelecting => FolderSelectionBar.Visibility == Visibility.Visible;
 
     public FolderViewPage()
     {
@@ -55,6 +57,8 @@ public sealed partial class FolderViewPage : Page
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
         FolderView.ChoosingItemContainer += FolderViewOnChoosingItemContainer;
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
+        // Ctrl+click starts choosing folders. Handled events too, because the grid handles its own presses.
+        FolderView.AddHandler(PointerPressedEvent, new PointerEventHandler(FolderView_OnPointerPressed), true);
     }
 
     private void FolderViewOnChoosingItemContainer(ListViewBase sender, ChoosingItemContainerEventArgs args)
@@ -92,6 +96,7 @@ public sealed partial class FolderViewPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        ExitSelection();
         ViewModel.OnNavigatedFrom();
     }
 
@@ -142,16 +147,141 @@ public sealed partial class FolderViewPage : Page
             Icon = new FontIcon { Glyph = "\uE8EC" }
         };
 
+        _selectFoldersItem = MenuItem(Strings.Resources.SelectFolders, "", () =>
+        {
+            EnterSelection(ViewModel.ContextItem);
+            return Task.CompletedTask;
+        });
+
         var flyout = new Windows.UI.Xaml.Controls.MenuFlyout();
         flyout.Items.Add(editItem);
         flyout.Items.Add(_moveToCategoryItem);
+        flyout.Items.Add(_selectFoldersItem);
         flyout.Opening += FolderFlyout_OnOpening;
         return flyout;
     }
 
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem? _selectFoldersItem;
+
     private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(FolderViewPageViewModel.IsGrouped)) UpdateItemsSource();
+        if (e.PropertyName == nameof(FolderViewPageViewModel.IsGrouped))
+        {
+            // A new items source drops the grid's selection, so the bar would count folders it no longer holds.
+            ExitSelection();
+            UpdateItemsSource();
+        }
+    }
+
+    /// <summary>Starts choosing folders at a library root, with <paramref name="first"/> already chosen.</summary>
+    private void EnterSelection(StorageItemViewModel? first)
+    {
+        if (!ViewModel.IsCategoryRoot) return;
+        FolderView.IsItemClickEnabled = false;
+        // A drag started in this mode crashed the app inside Windows' own XAML (an access violation in
+        // Windows.UI.Xaml, with none of this app's code on the stack), so chosen folders move with the bar's button.
+        FolderView.CanDragItems = false;
+        FolderView.SelectionMode = ListViewSelectionMode.Multiple;
+        FolderSelectionBar.Visibility = Visibility.Visible;
+        if (first is { IsFolder: true }) FolderView.SelectedItems.Add(first);
+        UpdateSelectionBar();
+    }
+
+    private void ExitSelection()
+    {
+        if (!IsSelecting) return;
+        FolderSelectionBar.Visibility = Visibility.Collapsed;
+        FolderView.SelectionMode = ListViewSelectionMode.None;
+        FolderView.IsItemClickEnabled = true;
+        FolderView.CanDragItems = ViewModel.IsGrouped;
+    }
+
+    private List<StorageItemViewModel> SelectedFolders() => FolderView.SelectedItems.OfType<StorageItemViewModel>().Where(item => item.IsFolder).ToList();
+
+    /// <summary>Folders that can be chosen now: those in sections that are open.</summary>
+    private List<StorageItemViewModel> SelectableFolders() =>
+        (ViewModel.IsGrouped ? ViewModel.Groups.SelectMany(group => group) : ViewModel.Items).Where(item => item.IsFolder).ToList();
+
+    private void FolderView_OnPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (IsSelecting || !ViewModel.IsCategoryRoot || (e.KeyModifiers & Windows.System.VirtualKeyModifiers.Control) == 0) return;
+        if ((e.OriginalSource as DependencyObject)?.FindAscendantOrSelf<GridViewItem>()?.Content is not StorageItemViewModel { IsFolder: true }) return;
+
+        // Only the mode changes here. The grid's own click, on release, then ticks the folder that was pressed.
+        EnterSelection(null);
+    }
+
+    private void FolderView_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsSelecting) return;
+        // Only folders have categories, so a loose file at the root is never kept in the selection.
+        foreach (StorageItemViewModel file in e.AddedItems.OfType<StorageItemViewModel>().Where(item => !item.IsFolder))
+        {
+            FolderView.SelectedItems.Remove(file);
+        }
+
+        UpdateSelectionBar();
+    }
+
+    private void UpdateSelectionBar()
+    {
+        int chosen = SelectedFolders().Count;
+        int all = SelectableFolders().Count;
+        SelectAllFoldersBox.Content = Strings.Resources.FoldersSelected(chosen);
+        SelectAllFoldersBox.IsChecked = chosen > 0 && chosen == all;
+        // The count is the box's name; what it does is its help text.
+        Windows.UI.Xaml.Automation.AutomationProperties.SetHelpText(SelectAllFoldersBox, Strings.Resources.SelectAll);
+        MoveSelectionButton.IsEnabled = chosen > 0;
+    }
+
+    private void SelectAllFolders_OnClick(object sender, RoutedEventArgs e)
+    {
+        List<StorageItemViewModel> all = SelectableFolders();
+        if (SelectedFolders().Count == all.Count)
+        {
+            FolderView.SelectedItems.Clear();
+        }
+        else
+        {
+            foreach (StorageItemViewModel folder in all.Where(folder => !FolderView.SelectedItems.Contains(folder)))
+            {
+                FolderView.SelectedItems.Add(folder);
+            }
+        }
+
+        UpdateSelectionBar();
+    }
+
+    private void CancelSelection_OnClick(object sender, RoutedEventArgs e) => ExitSelection();
+
+    /// <summary>Offers every category for the chosen folders, a new one made from them, and Other folders.</summary>
+    private void MoveSelection_OnClick(object sender, RoutedEventArgs e)
+    {
+        List<StorageItemViewModel> folders = SelectedFolders();
+        if (folders.Count == 0) return;
+
+        var flyout = new Windows.UI.Xaml.Controls.MenuFlyout { Placement = Windows.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight };
+        foreach (FolderCategoryDto category in ViewModel.Categories)
+        {
+            string id = category.Id;
+            flyout.Items.Add(MenuItem(category.Name, "", () => MoveSelectionAsync(folders, id),
+                folders.Any(folder => ViewModel.GetCategoryId(folder) != id)));
+        }
+
+        if (ViewModel.Categories.Count > 0) flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(MenuItem(Strings.Resources.NewCategoryWithSelection, "", async () =>
+        {
+            if (await ShowCategoryDialogAsync(null, folders.Select(folder => folder.Path))) ExitSelection();
+        }));
+        flyout.Items.Add(MenuItem(Strings.Resources.MoveToOtherFolders, "", () => MoveSelectionAsync(folders, null),
+            folders.Any(folder => ViewModel.GetCategoryId(folder) is not null)));
+        flyout.ShowAt(MoveSelectionButton);
+    }
+
+    private async Task MoveSelectionAsync(IReadOnlyList<StorageItemViewModel> folders, string? categoryId)
+    {
+        ExitSelection();
+        await ViewModel.MoveFoldersToCategoryAsync(folders, categoryId);
     }
 
     /// <summary>
@@ -168,19 +298,20 @@ public sealed partial class FolderViewPage : Page
     private void FolderView_OnDragItemsStarting(object sender, DragItemsStartingEventArgs e)
     {
         // Only folders have categories; a file in Other folders stays where it is.
-        if (!ViewModel.IsGrouped || e.Items.FirstOrDefault() is not StorageItemViewModel { IsFolder: true } folder)
+        List<StorageItemViewModel> folders = e.Items.OfType<StorageItemViewModel>().Where(item => item.IsFolder).ToList();
+        if (!ViewModel.IsGrouped || folders.Count == 0)
         {
             e.Cancel = true;
             return;
         }
 
-        _draggedFolder = folder;
+        _draggedFolders = folders;
         e.Data.Properties[FolderDragKey] = true;
         e.Data.RequestedOperation = DataPackageOperation.Move;
 
-        // The folder stays dimmed in place until it lands.
-        _draggedContainer = RealisedTiles().FirstOrDefault(tile => ReferenceEquals(tile.Content, folder));
-        if (_draggedContainer is not null) _draggedContainer.Opacity = 0.4;
+        // The folders stay dimmed in place until they land.
+        _draggedContainers = RealisedTiles().Where(tile => tile.Content is StorageItemViewModel item && folders.Contains(item)).ToList();
+        foreach (GridViewItem tile in _draggedContainers) tile.Opacity = 0.4;
     }
 
     // ContainerFromItem finds nothing while the grid is grouped, so tiles are found among those on screen.
@@ -189,12 +320,12 @@ public sealed partial class FolderViewPage : Page
 
     private void FolderView_OnDragOver(object sender, DragEventArgs e)
     {
-        if (!e.DataView.Properties.ContainsKey(FolderDragKey) || _draggedFolder is not { } folder) return;
+        if (!e.DataView.Properties.ContainsKey(FolderDragKey) || _draggedFolders.Count == 0) return;
         e.Handled = true;
 
-        FolderCategoryGroup? source = ViewModel.Groups.FirstOrDefault(g => g.Folders.Contains(folder));
+        FolderCategoryGroup? source = ViewModel.Groups.FirstOrDefault(g => g.Folders.Contains(_draggedFolders[0]));
         FolderCategoryGroup? target = FindDropGroup(e.GetPosition(FolderView));
-        if (target is null || ReferenceEquals(target, source))
+        if (target is null || _draggedFolders.All(folder => target.Folders.Contains(folder)))
         {
             // Its own section: nothing lights up and nothing happens.
             e.AcceptedOperation = DataPackageOperation.None;
@@ -220,14 +351,15 @@ public sealed partial class FolderViewPage : Page
     private async void FolderView_OnDrop(object sender, DragEventArgs e)
     {
         DropHighlight.Visibility = Visibility.Collapsed;
-        if (!e.DataView.Properties.ContainsKey(FolderDragKey) || _draggedFolder is not { } folder) return;
+        if (!e.DataView.Properties.ContainsKey(FolderDragKey) || _draggedFolders.Count == 0) return;
         e.Handled = true;
 
         FolderCategoryGroup? target = FindDropGroup(e.GetPosition(FolderView));
-        if (target is null || target.Folders.Contains(folder)) return;
+        List<StorageItemViewModel> moving = _draggedFolders.Where(folder => target is not null && !target.Folders.Contains(folder)).ToList();
+        if (target is null || moving.Count == 0) return;
         try
         {
-            await ViewModel.MoveFolderToCategoryAsync(folder, target.Id);
+            await ViewModel.MoveFoldersToCategoryAsync(moving, target.Id);
         }
         catch (Exception ex)
         {
@@ -238,9 +370,9 @@ public sealed partial class FolderViewPage : Page
     private void FolderView_OnDragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
     {
         DropHighlight.Visibility = Visibility.Collapsed;
-        if (_draggedContainer is not null) _draggedContainer.Opacity = 1;
-        _draggedContainer = null;
-        _draggedFolder = null;
+        foreach (GridViewItem tile in _draggedContainers) tile.Opacity = 1;
+        _draggedContainers = [];
+        _draggedFolders = [];
     }
 
     /// <summary>
@@ -316,9 +448,10 @@ public sealed partial class FolderViewPage : Page
     }
 
     /// <summary>Opens the dialog for a new category. The Videos and Music pages' header buttons call this.</summary>
-    public Task ShowNewCategoryDialogAsync() => ShowCategoryDialogAsync(null, []);
+    public Task ShowNewCategoryDialogAsync() => ShowCategoryDialogAsync(null, SelectedFolders().Select(folder => folder.Path));
 
-    private async Task ShowCategoryDialogAsync(string? categoryId, IEnumerable<string> tickedPaths)
+    /// <summary>Opens the category dialog. True when it saved.</summary>
+    private async Task<bool> ShowCategoryDialogAsync(string? categoryId, IEnumerable<string> tickedPaths)
     {
         try
         {
@@ -326,13 +459,13 @@ public sealed partial class FolderViewPage : Page
             var dialog = new FolderCategoryDialog(category?.Id, category?.Name ?? string.Empty,
                 ViewModel.Items.Where(item => item.IsFolder).ToList(), ViewModel.Categories, category?.FolderPaths ?? tickedPaths);
             FolderCategoryDialogResult? result = await dialog.GetResultAsync();
-            if (result is null) return;
-            await ViewModel.SaveCategoryAsync(category?.Id, result.Name, result.FolderPaths);
+            return result is not null && await ViewModel.SaveCategoryAsync(category?.Id, result.Name, result.FolderPaths);
         }
         catch (Exception ex)
         {
             // Opening a dialog while another is open throws; the categories must stay as they were.
             _logger.LogError(ex, "Failed to make or edit a folder category.");
+            return false;
         }
     }
 
@@ -388,6 +521,7 @@ public sealed partial class FolderViewPage : Page
         StorageItemViewModel? folder = ViewModel.ContextItem;
         _moveToCategoryItem.Items.Clear();
         _moveToCategoryItem.Visibility = ViewModel.IsCategoryRoot && folder is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (_selectFoldersItem is not null) _selectFoldersItem.Visibility = _moveToCategoryItem.Visibility;
         if (folder is null || !ViewModel.IsCategoryRoot) return;
 
         string? currentId = ViewModel.GetCategoryId(folder);

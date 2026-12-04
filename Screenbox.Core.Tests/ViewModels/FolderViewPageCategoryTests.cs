@@ -148,6 +148,20 @@ public sealed class FolderViewPageCategoryTests
     }
 
     [Test]
+    public async Task MoveFoldersToCategory_MovesASelectionTogetherAndBackOut()
+    {
+        using Library library = await Library.CreateAsync("Lantern Hours", "Northline", "Glass Orchard");
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        await vm.SaveCategoryAsync(null, "Anime", []);
+
+        await Assert.That(await vm.MoveFoldersToCategoryAsync([library.Folders[0], library.Folders[2]], vm.Groups[0].Id)).IsTrue();
+        await Assert.That(Describe(vm)).IsEqualTo("Anime: Lantern Hours, Glass Orchard | Other: Northline");
+
+        await vm.MoveFoldersToCategoryAsync([library.Folders[0], library.Folders[2]], null);
+        await Assert.That(Describe(vm)).IsEqualTo("Anime:  | Other: Lantern Hours, Northline, Glass Orchard");
+    }
+
+    [Test]
     public async Task SaveCategory_KeepsMembersThatAreNotInTheLibraryRightNow()
     {
         using Library library = await Library.CreateAsync("Lantern Hours");

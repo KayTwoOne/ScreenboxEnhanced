@@ -446,7 +446,20 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     /// <summary>Moves one folder into a category, or out of its category when <paramref name="categoryId"/> is null.</summary>
     public Task<bool> MoveFolderToCategoryAsync(StorageItemViewModel folder, string? categoryId) =>
-        WriteAsync(() => _folderCategoryStore.SetFolderCategoryAsync(Library, folder.Path, categoryId));
+        MoveFoldersToCategoryAsync([folder], categoryId);
+
+    /// <summary>
+    /// Moves several folders into a category at once, or out of their categories when <paramref name="categoryId"/> is
+    /// null, then regroups once.
+    /// </summary>
+    public Task<bool> MoveFoldersToCategoryAsync(IReadOnlyList<StorageItemViewModel> folders, string? categoryId) =>
+        WriteAsync(async () =>
+        {
+            foreach (StorageItemViewModel folder in folders)
+            {
+                await _folderCategoryStore.SetFolderCategoryAsync(Library, folder.Path, categoryId);
+            }
+        });
 
     public Task<bool> DeleteCategoryAsync(string id) => WriteAsync(() => _folderCategoryStore.DeleteFolderCategoryAsync(Library, id));
 

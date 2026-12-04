@@ -1593,6 +1593,24 @@
   <data name="SkipOpening" xml:space="preserve">
     <value>Skip opening</value>
   </data>
+  <data name="FoldersSelected_One" xml:space="preserve">
+    <value>{0} folder selected</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FoldersSelected_Other" xml:space="preserve">
+    <value>{0} folders selected</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="NewCategoryWithSelection" xml:space="preserve">
+    <value>New category with these folders</value>
+  </data>
+  <data name="MoveToOtherFolders" xml:space="preserve">
+    <value>Move to Other folders</value>
+  </data>
+  <data name="SelectFolders" xml:space="preserve">
+    <value>Select folders</value>
+    <comment>Folder menu entry that starts choosing several folders to move to a category at once</comment>
+  </data>
   <data name="MoveToCategoryCaption" xml:space="preserve">
     <value>Move to {0}</value>
     <comment>#Format[String category]</comment>
