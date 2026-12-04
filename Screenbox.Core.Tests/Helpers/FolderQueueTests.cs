@@ -6,24 +6,24 @@ public sealed class FolderQueueTests
 {
     private static readonly string[] Library =
     [
-        @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 057.mkv",
-        @"D:\Anime\JJK\Season 2\Jujutsu Kaisen - 030.mkv",
-        @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 048.mkv",
-        @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 056.mkv",
-        @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 049.mkv",
+        @"D:\Shows\LH\Season 3\Lantern Hours - 057.mkv",
+        @"D:\Shows\LH\Season 2\Lantern Hours - 030.mkv",
+        @"D:\Shows\LH\Season 3\Lantern Hours - 048.mkv",
+        @"D:\Shows\LH\Season 3\Lantern Hours - 056.mkv",
+        @"D:\Shows\LH\Season 3\Lantern Hours - 049.mkv",
     ];
 
     [Test]
     public async Task Build_KeepsOnlyTheFolder_InEpisodeOrder()
     {
-        List<string> queue = FolderQueue.Build(Library, l => l, @"d:\anime\jjk\season 3\Jujutsu Kaisen - 056.mkv");
+        List<string> queue = FolderQueue.Build(Library, l => l, @"d:\shows\lh\season 3\Lantern Hours - 056.mkv");
 
         string[] expected =
         [
-            @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 048.mkv",
-            @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 049.mkv",
-            @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 056.mkv",
-            @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 057.mkv",
+            @"D:\Shows\LH\Season 3\Lantern Hours - 048.mkv",
+            @"D:\Shows\LH\Season 3\Lantern Hours - 049.mkv",
+            @"D:\Shows\LH\Season 3\Lantern Hours - 056.mkv",
+            @"D:\Shows\LH\Season 3\Lantern Hours - 057.mkv",
         ];
         await Assert.That(string.Join("|", queue)).IsEqualTo(string.Join("|", expected));
     }
@@ -31,7 +31,7 @@ public sealed class FolderQueueTests
     [Test]
     public async Task Build_IsEmpty_WhenTheItemIsNotInTheLibrary()
     {
-        List<string> queue = FolderQueue.Build(Library, l => l, @"D:\Anime\JJK\Season 3\Jujutsu Kaisen - 060.mkv");
+        List<string> queue = FolderQueue.Build(Library, l => l, @"D:\Shows\LH\Season 3\Lantern Hours - 060.mkv");
 
         await Assert.That(queue).IsEmpty();
     }
