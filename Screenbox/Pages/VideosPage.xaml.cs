@@ -131,7 +131,6 @@ public sealed partial class VideosPage : Page, IContentFrame
             UpdateSelectedNavItem(e.SourcePageType);
         }
 
-        ViewModel.OnContentFrameNavigated(sender, e);
         ObserveFolderCount();
     }
 

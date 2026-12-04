@@ -191,27 +191,11 @@
             </interactivity:Interaction.Behaviors>
 
             <Grid Margin="{StaticResource TopMediumMargin}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <muxc:BreadcrumbBar
-                    x:Name="BreadcrumbBar"
-                    Grid.Row="0"
-                    Margin="{StaticResource ContentPagePadding}"
-                    ItemsSource="{x:Bind ViewModel.Breadcrumbs}" />
-
-                <Frame
-                    x:Name="ContentFrame"
-                    Grid.Row="1"
-                    Navigated="ContentFrame_OnNavigated" />
+                <Frame x:Name="ContentFrame" Navigated="ContentFrame_OnNavigated" />
 
                 <!--  Empty library  -->
                 <ScrollViewer
                     x:Name="NoVideosViewer"
-                    Grid.Row="0"
-                    Grid.RowSpan="2"
                     Margin="{x:Bind Common.FooterBottomPaddingMargin, Mode=OneWay}"
                     Padding="{StaticResource ContentPagePadding}"
                     HorizontalScrollBarVisibility="Disabled"
@@ -265,7 +249,6 @@
                         <Setter Target="HeaderAddFolderButton.Visibility" Value="Collapsed" />
                         <Setter Target="HeaderNewCategoryButton.Visibility" Value="Collapsed" />
                         <Setter Target="FolderCountHost.Visibility" Value="Collapsed" />
-                        <Setter Target="BreadcrumbBar.Visibility" Value="Collapsed" />
                         <Setter Target="ContentFrame.Visibility" Value="Collapsed" />
                         <Setter Target="NoVideosViewer.Visibility" Value="Visible" />
                         <Setter Target="NoVideosPanel.IsOpen" Value="True" />
@@ -273,16 +256,6 @@
                 </VisualState>
             </VisualStateGroup>
 
-            <VisualStateGroup x:Name="BrowsingTypes">
-                <VisualState x:Name="FileView">
-                    <VisualState.StateTriggers>
-                        <StateTrigger IsActive="{x:Bind AllVideosMenuItem.IsSelected, Mode=OneWay}" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="BreadcrumbBar.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
             <VisualStateGroup x:Name="NavigationViewStates">
                 <VisualState x:Name="Expanded" />
                 <VisualState x:Name="Compact" />
@@ -305,7 +278,6 @@
                         <Setter Target="HeaderNewCategoryButton.Margin" Value="0,0,0,4" />
                         <Setter Target="HeaderNewCategoryButton.Padding" Value="11,0" />
                         <Setter Target="HeaderNewCategoryButtonText.Visibility" Value="Collapsed" />
-                        <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="NoVideosViewer.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="NoVideosPanelIcon.Margin" Value="0,0,0,0" />
                         <Setter Target="NoVideosPanelIcon.FontSize" Value="{StaticResource NoContentPanelMinimalIconFontSize}" />
