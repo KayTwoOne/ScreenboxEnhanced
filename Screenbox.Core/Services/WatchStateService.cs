@@ -128,7 +128,9 @@ public sealed class WatchStateService : IWatchStateService
     /// <inheritdoc/>
     public IReadOnlyList<WatchStateDto> GetContinueWatching(int limit) =>
         _cache.Values
-            .Where(state => !state.Completed && state.LastPlayed is not null)
+            // Videos only: a song stopped part way is not something to pick up, on Home or in a folder.
+            .Where(state => !state.Completed && state.LastPlayed is not null
+                            && FilesHelpers.SupportedVideoFormats.Contains(System.IO.Path.GetExtension(state.Location).ToLowerInvariant()))
             .OrderByDescending(state => state.LastPlayed!.Value)
             .Take(limit)
             .ToList();

@@ -444,7 +444,7 @@
                         <TextBlock
                             Foreground="{ThemeResource EmberTextMutedBrush}"
                             Style="{StaticResource FigureTextBlockStyle}"
-                            Text="{x:Bind helpers:ItemLabelHelper.FormatCount(ViewModel.ContinueWatchingCount), Mode=OneWay}" />
+                            Text="{x:Bind strings:Resources.ItemsCount(ViewModel.ContinueWatchingCount), Mode=OneWay}" />
                     </StackPanel>
                 </Grid>
 
