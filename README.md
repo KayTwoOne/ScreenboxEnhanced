@@ -15,7 +15,7 @@ Screenbox is licensed under GPL-3.0, and so is this fork. Credit for the player 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/assets/images/docs/PC-HeroVideosPage-Dark.png?raw=true">
   <source media="(prefers-color-scheme: light)" srcset="/assets/images/docs/PC-HeroVideosPage-Light.png?raw=true">
-  <img alt="Screenshot of the Screenbox Enhanced video library, showing series posters with episode counts, runtimes and unwatched totals." src="/assets/images/docs/PC-HeroVideosPage-Dark.png?raw=true" width="1248">
+  <img alt="Screenshot of the Screenbox Enhanced video library, with series posters grouped into categories, and episode counts, runtimes and unwatched totals under each." src="/assets/images/docs/PC-HeroVideosPage-Dark.png?raw=true" width="1248">
 </picture>
 
 ## What this fork adds
@@ -26,17 +26,29 @@ Every folder shows how many episodes it holds, their total runtime and how many 
 
 Artwork comes from a `poster.jpg` or `folder.jpg` in the folder, an image you pick yourself, or a frame from the first episode. With [online metadata](#optional-online-posters) switched on, it can also come from AniList, Jikan or TMDB.
 
+### Categories
+
+Sort your folders into categories of your own, such as Anime and Films. Each category is a section you can collapse, rename, reorder or delete, and you can drag a folder from one to another. To move several at once, Ctrl+click them (or right-click one and choose Select folders), then use Move to category. Folders you haven't sorted wait under Other folders. Music has a Folders tab of its own, with its own categories.
+
 ### Watched tracking
 
 Episodes are marked watched as you finish them, and partly watched ones show how far you got. Right-click any episode to mark it watched or unwatched yourself, for something you watched elsewhere or skipped through.
 
 ![Screenshot of a season, with watched ticks on finished episodes, a progress bar on the episode in progress, and the Mark as watched menu open.](/assets/images/docs/PC-WatchedTracking-Dark.png)
 
-### Continue Watching
+### Pick up where you left off
 
-Home picks up where you left off, with a Continue Watching row above your recent media.
+Home opens on the episode you were last watching, with a Resume button, followed by a Continue Watching row and your recent media.
 
-![Screenshot of the Home page with a Continue Watching row and the mini player.](/assets/images/docs/PC-HomeContinueWatching-Dark.png)
+![Screenshot of the Home page, with the last episode watched and its Resume button, and a Continue Watching row below.](/assets/images/docs/PC-HomeContinueWatching-Dark.png)
+
+### Skip the opening
+
+When an episode has a chapter called Opening, OP or Intro, a Skip opening button appears in the corner for the first half of it, then fades away.
+
+### Audio and subtitles that stay put
+
+The audio language you choose carries over to the next video. Right-click a track in the audio and subtitles menu, or middle-click it, to use it for every episode of that show, including seasons kept in other folders. If an episode doesn't have that track, a small ! on the button tells you.
 
 ### Make each folder your own
 
@@ -50,6 +62,16 @@ Make subtitles larger or smaller, from 50% to 250%, while a video plays. Use the
 
 The first size change on a file reads its subtitle track, which can take up to a minute for a large film on a hard drive. The video keeps playing at the original subtitle size until then.
 
+### Your colours
+
+Choose a dark, light or Ultra dark theme, and an accent colour: the warm Ember orange, your Windows accent, or one of your own. Tiles come in three sizes, and a soft glow behind each page can be turned off.
+
+![Screenshot of the Appearance settings, with the theme, accent colour, tile size and background glow, and a live preview.](/assets/images/docs/PC-Appearance-Dark.png)
+
+### Discord
+
+Show what you're watching or listening to on Discord, with the show and episode, or the song and artist. It is off by default. See the [privacy policy](PRIVACY.md) for exactly what is shared.
+
 ### Optional online posters
 
 Turn on online metadata in Settings to fetch posters from AniList, Jikan (an unofficial MyAnimeList API) and TMDB, using your own TMDB key. It is off by default and sends nothing until you switch it on. Only a cleaned-up folder name is sent, and your folder names are never changed. See the [privacy policy](PRIVACY.md).
@@ -58,9 +80,9 @@ Turn on online metadata in Settings to fetch posters from AniList, Jikan (an uno
 
 ## Everything from Screenbox
 
-![Screenshot of the Screenbox video player](/assets/images/docs/PC-HeroPlayerPageVideo_Dark.png)
+![Screenshot of the Screenbox Enhanced video player, paused, with its controls showing.](/assets/images/docs/PC-HeroPlayerPageVideo_Dark.png)
 
-- Fluent design user interface
+- Plays almost any format, through VLC
 - Gesture support for seeking and changing volume
 - Window resize hotkeys (number row `1`-`4`)
 - YouTube-inspired hotkey layout
