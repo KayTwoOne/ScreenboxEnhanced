@@ -58,6 +58,12 @@ public sealed partial class CompositeTrackPicker : UserControl
         SubtitleTrackListView.AddHandler(PointerPressedEvent, new PointerEventHandler(TrackList_OnPointerPressed), true);
     }
 
+    /// <summary>
+    /// Almost every file has one video track, often named only "und" (language undetermined). A section with a single
+    /// row offers no choice, so it shows only when there are two or more.
+    /// </summary>
+    public static Visibility VisibleWhenThereIsAChoice(int count) => count > 1 ? Visibility.Visible : Visibility.Collapsed;
+
     /// <summary>Why the show's default could not be used for this episode, or empty.</summary>
     public static string GetWarningText(TrackPreference? missingAudio, TrackPreference? missingSubtitle, bool failed, string? showName)
     {
@@ -79,9 +85,12 @@ public sealed partial class CompositeTrackPicker : UserControl
         return warning.Length == 0 ? name : Strings.Resources.AudioAndCaptionWarning(warning);
     }
 
-    /// <summary>Formats a track's display name, falling back to "Track N" when the label is empty.</summary>
+    /// <summary>
+    /// Formats a track's display name, falling back to "Track N" when the label is empty or only "und", the code files
+    /// carry for a language nobody set.
+    /// </summary>
     private static string GetTrackDisplayName(string trackLabel, int oneBasedIndex) =>
-        !string.IsNullOrEmpty(trackLabel)
+        !string.IsNullOrEmpty(trackLabel) && !trackLabel.Equals("und", StringComparison.OrdinalIgnoreCase)
             ? trackLabel
             : Screenbox.Strings.Resources.TrackIndex(oneBasedIndex);
 

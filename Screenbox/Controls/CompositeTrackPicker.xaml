@@ -51,7 +51,7 @@
             SelectedIndex="{x:Bind ViewModel.VideoTrackIndex, Mode=TwoWay}"
             SelectionMode="Single"
             SingleSelectionFollowsFocus="False"
-            Visibility="{x:Bind ViewModel.VideoTracks.Count, Mode=OneWay, Converter={StaticResource GreaterThanZeroVisibilityConverter}}">
+            Visibility="{x:Bind controls:CompositeTrackPicker.VisibleWhenThereIsAChoice(ViewModel.VideoTracks.Count), Mode=OneWay}">
             <ListView.Header>
                 <Grid MinHeight="{StaticResource ListViewItemMinHeight}" Margin="4,0">
                     <TextBlock
