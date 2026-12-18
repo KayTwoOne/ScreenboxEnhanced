@@ -79,6 +79,9 @@ public sealed partial class ClipViewModel : ObservableRecipient
 
     public bool HasLimitedAudio => LimitedAudio is not null;
 
+    /// <summary>Whether the clip has an audio track, which can always be converted for sharing.</summary>
+    [ObservableProperty] public partial bool HasAudio { get; set; }
+
     /// <summary>Whether the chosen subtitles come from a file of their own, which the clip cannot include.</summary>
     [ObservableProperty] public partial bool HasSeparateSubtitles { get; set; }
 
@@ -160,17 +163,19 @@ public sealed partial class ClipViewModel : ObservableRecipient
         if (_source is not { } file) return;
         int? selected = _audioTracks?.SelectedIndex;
         var (audioOf, _, audioPosition) = SelectedTracks();
-        string? limited = await Task.Run(async () =>
+        var (hasAudio, limited) = await Task.Run(async () =>
         {
             using Stream stream = await OpenAsync(file);
-            if (IsMp4(file)) return ClipTracks.LimitedAudioName(audioPosition is { } p ? Mp4ClipWriter.AudioCodec(stream, p) : null);
+            if (IsMp4(file)) return (audioPosition is not null, ClipTracks.LimitedAudioName(audioPosition is { } p ? Mp4ClipWriter.AudioCodec(stream, p) : null));
             MatroskaHeader? header = MatroskaSubtitleReader.ReadHeader(stream);
             ulong? number = header is null ? null : audioOf(header);
-            return ClipTracks.LimitedAudioName(header?.Tracks.FirstOrDefault(t => t.Number == number)?.CodecId);
+            return (number is not null, ClipTracks.LimitedAudioName(header?.Tracks.FirstOrDefault(t => t.Number == number)?.CodecId));
         });
 
         // Another video or track may have been chosen while this one was read.
-        if (ReferenceEquals(file, _source) && _audioTracks?.SelectedIndex == selected) LimitedAudio = limited;
+        if (!ReferenceEquals(file, _source) || _audioTracks?.SelectedIndex != selected) return;
+        HasAudio = hasAudio;
+        LimitedAudio = limited;
     }
 
     /// <summary>Moves Mark in to the playhead, or starts clipping.</summary>
@@ -216,7 +221,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
 
         string type = source.FileType.ToLowerInvariant();
         bool fromMp4 = IsMp4(source);
-        bool convert = ConvertAudio && HasLimitedAudio;
+        bool convert = ConvertAudio && HasAudio;
         string name = SafeFileName($"{_playQueue.CurrentItem?.Media.Name ?? source.DisplayName}, {(int)start.TotalMinutes}m{start.Seconds:00}s");
 
         // The source's own format comes first, so it is the default; a Matroska clip can also go into an MP4.
@@ -329,6 +334,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
         MarkOut = null;
         Problem = null;
         LimitedAudio = null;
+        HasAudio = false;
     }
 
     /// <summary>
