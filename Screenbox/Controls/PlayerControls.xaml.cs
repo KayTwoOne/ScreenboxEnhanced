@@ -455,7 +455,7 @@ public sealed partial class PlayerControls : UserControl
     private void UpdateClipControls(double width, bool isTight, double scale)
     {
         double S(double value) => Math.Round(value * scale);
-        bool hasWords = PlayBarLayouts.ShowsClipWords(width / scale, Clip.HasLimitedAudio);
+        bool hasWords = PlayBarLayouts.ShowsClipWords(width / scale, Clip.HasAudio);
         bool hasConvertWords = PlayBarLayouts.ShowsConvertWords(width / scale);
         double gap = isTight ? 4 : 8;
         Thickness wordPadding = new(20, 0, 20, 0);
