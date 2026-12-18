@@ -145,3 +145,16 @@ A typical workflow for translating resources:
 1. Copy over any missing files from the `en-US` folder. 
 1. Translate the `.resw` and `.md` files in the directory.
 1. Once you're done, commit your changes, push to GitHub, and make a pull request.
+
+---
+
+\<p align="center">
+&#x20; \<sub>
+&#x20;   \*\*Development Transparency\*\*
+&#x20;   \<br>\<br>
+&#x20;   This project has been developed primarily through hands-on implementation, with occasional AI assistance used as a supplementary development tool for research, troubleshooting and selected coding tasks. The majority of the development, feature implementation and refinement has been carried out manually.
+&#x20;   \<br>\<br>
+&#x20;   \<em>AI-assisted where useful, built by hand wherever possible.\</em>
+&#x20; \</sub>
+\</p>
+
