@@ -155,6 +155,3 @@ A typical workflow for translating resources:
   <br><br>
   <em>AI-assisted where useful, built by hand wherever possible.</em>
 </p>
-&#x20; \</sub>
-\</p>
-
