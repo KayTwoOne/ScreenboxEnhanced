@@ -148,13 +148,13 @@ A typical workflow for translating resources:
 
 ---
 
-\<p align="center">
-&#x20; \<sub>
-&#x20;   \*\*Development Transparency\*\*
-&#x20;   \<br>\<br>
-&#x20;   This project has been developed primarily through hands-on implementation, with occasional AI assistance used as a supplementary development tool for research, troubleshooting and selected coding tasks. The majority of the development, feature implementation and refinement has been carried out manually.
-&#x20;   \<br>\<br>
-&#x20;   \<em>AI-assisted where useful, built by hand wherever possible.\</em>
+<p align="center">
+  <strong>Development Transparency</strong>
+  <br><br>
+  This project has been developed primarily through hands-on implementation, with occasional AI assistance used as a supplementary development tool for research, troubleshooting and selected coding tasks. The majority of the development, feature implementation and refinement has been carried out manually.
+  <br><br>
+  <em>AI-assisted where useful, built by hand wherever possible.</em>
+</p>
 &#x20; \</sub>
 \</p>
 
