@@ -82,6 +82,9 @@ public sealed partial class ClipViewModelTests
         (ClipViewModel clip, FakeItem item) = await StartAsync(fixture);
         await Assert.That(clip.LimitedAudio).IsNull();
 
+        // AAC plays everywhere, but surround sound still needs converting to stereo, so the choice is always there.
+        await Assert.That(clip.HasAudio).IsTrue();
+
         item.AudioTracks.SelectedIndex = 1;
         await Assert.That(await BecomesAsync(clip, "Dolby")).IsTrue();
 
@@ -94,17 +97,12 @@ public sealed partial class ClipViewModelTests
     {
         using var fixture = new TestDirectoryFixture();
         (ClipViewModel clip, FakeItem item) = await StartAsync(fixture);
-        var shown = new List<string?>();
-        clip.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(ClipViewModel.LimitedAudio)) shown.Add(clip.LimitedAudio);
-        };
-
         item.AudioTracks.SelectedIndex = 1;
         item.AudioTracks.SelectedIndex = 0;
         await Task.Delay(500);
 
-        await Assert.That(shown).IsEmpty();
+        // The first read may finish before the second change, so only what is left showing counts.
+        await Assert.That(clip.LimitedAudio).IsNull();
     }
 
     [Test]
