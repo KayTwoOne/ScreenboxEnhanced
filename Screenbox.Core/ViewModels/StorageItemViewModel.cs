@@ -60,6 +60,9 @@ public sealed partial class StorageItemViewModel : ObservableObject
     /// <summary>Gets or sets whether the tile is a portrait poster rather than wide.</summary>
     [ObservableProperty] public partial bool IsPosterTile { get; set; }
 
+    /// <summary>Gets or sets whether everything here is a film, so that a count never calls one an episode.</summary>
+    [ObservableProperty] public partial bool IsFilms { get; set; }
+
     /// <summary>Gets whether <see cref="Thumbnail"/> is too wide for a portrait tile, such as a video frame.</summary>
     [ObservableProperty] public partial bool IsFrame { get; set; }
     [ObservableProperty] public partial string DisplayName { get; set; }
@@ -291,13 +294,20 @@ public sealed partial class StorageItemViewModel : ObservableObject
 
         try
         {
-            Stats = await _folderStatsService.GetAsync(folder.Path);
-            _folderStatsLoaded = true;
+            FolderStats stats = await _folderStatsService.GetAsync(folder.Path);
+            if (!_folderStatsLoaded) SetStats(stats);
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Failed to load folder stats for '{Path}'.", Path);
         }
+    }
+
+    /// <summary>Shows statistics counted elsewhere. They then stand in for the database's, which are not asked for again.</summary>
+    internal void SetStats(FolderStats stats)
+    {
+        Stats = stats;
+        _folderStatsLoaded = true;
     }
 
     /// <summary>Filling a portrait tile with a picture this much wider would cut off its sides, so it is shown whole.</summary>

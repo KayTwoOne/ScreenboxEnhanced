@@ -48,6 +48,24 @@
                 </Setter>
             </Style>
 
+            <!--  The Videos root as a list. The same grid holds it, so choosing, dragging and right-clicking work as they do on posters.  -->
+            <DataTemplate x:Name="FolderRowTemplate" x:DataType="viewModels:StorageItemViewModel">
+                <controls:FolderListRow
+                    IsWatched="{x:Bind Media.IsWatched, Mode=OneWay}"
+                    Item="{x:Bind}"
+                    Duration="{x:Bind Media.Duration, Mode=OneWay}" />
+            </DataTemplate>
+            <ItemsPanelTemplate x:Name="FolderRowsPanel">
+                <ItemsStackPanel />
+            </ItemsPanelTemplate>
+            <Style
+                x:Name="FolderRowStyle"
+                BasedOn="{StaticResource DefaultGridViewItemStyle}"
+                TargetType="GridViewItem">
+                <Setter Property="Margin" Value="4,0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+
             <flyouts:MediaMenuFlyout
                 x:Key="ItemFlyout"
                 AddToQueueCommand="{x:Bind ViewModel.AddToQueueCommand}"
@@ -359,7 +377,7 @@
                 Padding="{StaticResource MediaContentPagePadding}"
                 Categories="{x:Bind ViewModel.WaitingCategories, Mode=OneWay}"
                 IsActive="{x:Bind ViewModel.IsWaiting, Mode=OneWay}"
-                TileKind="{x:Bind GetSkeletonKind(ViewModel.ShowsPosters), Mode=OneWay}" />
+                TileKind="{x:Bind GetSkeletonKind(ViewModel.ShowsPosters, ViewModel.IsList), Mode=OneWay}" />
 
             <!--  Empty content  -->
             <sbuc:ContentUnavailableView
@@ -370,6 +388,16 @@
                 VerticalAlignment="Top"
                 IsOpen="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"
                 Message="{x:Bind strings:Resources.EmptyFolder}" />
+
+            <!--  Nothing left by the choice in Show  -->
+            <sbuc:ContentUnavailableView
+                x:Name="NoMatchesPanel"
+                Grid.Column="1"
+                Margin="{StaticResource TopLargeMargin}"
+                Padding="{StaticResource ContentPagePadding}"
+                VerticalAlignment="Top"
+                IsOpen="{x:Bind ViewModel.HasNoMatches, Mode=OneWay}"
+                Message="{x:Bind strings:Resources.NoFoldersMatch}" />
 
             <!--  A folder that could not be read  -->
             <sbuc:ContentUnavailableView
@@ -475,6 +503,7 @@
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="FolderView.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
                         <Setter Target="NoContentPanel.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="NoMatchesPanel.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="HeaderArt.Margin" Value="16,8,0,16" />
                         <Setter Target="Skeleton.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
                         <Setter Target="LoadErrorPanel.Padding" Value="{StaticResource ContentPageMinimalPadding}" />

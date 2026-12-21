@@ -1005,6 +1005,58 @@
   <data name="SortBy" xml:space="preserve">
     <value>Sort by</value>
   </data>
+  <data name="Unwatched" xml:space="preserve">
+    <value>Unwatched</value>
+  </data>
+  <data name="Film" xml:space="preserve">
+    <value>Film</value>
+  </data>
+  <data name="FilmsCount_One" xml:space="preserve">
+    <value>{0} film</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FilmsCount_Other" xml:space="preserve">
+    <value>{0} films</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FolderShowOption" xml:space="preserve">
+    <value>Show: {0}</value>
+    <comment>#Format[String option]</comment>
+  </data>
+  <data name="FolderShowAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="FolderShowInProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="FolderSortName" xml:space="preserve">
+    <value>A to Z</value>
+  </data>
+  <data name="FolderSortRecentlyAdded" xml:space="preserve">
+    <value>Recently added</value>
+  </data>
+  <data name="FolderSortMostUnwatched" xml:space="preserve">
+    <value>Most left to watch</value>
+  </data>
+  <data name="FolderViewPosters" xml:space="preserve">
+    <value>Posters</value>
+  </data>
+  <data name="FolderViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="NoFoldersMatch" xml:space="preserve">
+    <value>No folders match. Choose All to see everything.</value>
+  </data>
+  <data name="PosterScanTitle" xml:space="preserve">
+    <value>Finding posters</value>
+  </data>
+  <data name="PosterScanProgress" xml:space="preserve">
+    <value>{0} of {1} · {2}</value>
+    <comment>#Format[Int32 folder, Int32 folderCount, String title]</comment>
+  </data>
+  <data name="PosterScanFinished" xml:space="preserve">
+    <value>Finished looking for posters</value>
+  </data>
   <data name="SortByAutomationName" xml:space="preserve">
     <value>Sort by {0} option selected</value>
     <comment>#Format[String sortBy]</comment>

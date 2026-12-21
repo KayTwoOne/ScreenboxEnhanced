@@ -28,6 +28,8 @@ namespace Screenbox.Core.ViewModels;
 public partial class FolderViewPageViewModel : ObservableRecipient,
     IRecipient<RefreshFolderMessage>,
     IRecipient<QueueCurrentItemChangedMessage>,
+    IRecipient<PropertyChangedMessage<VideosLibrary>>,
+    IRecipient<WatchedStateChangedMessage>,
     IRecipient<PropertyChangedMessage<PlayerVisibilityState>>
 {
     /// <summary>Twice the column's 339 px height, so the poster stays sharp at 200% display scaling.</summary>
@@ -108,6 +110,56 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     /// <summary>Gets whether the page shows <see cref="Groups"/> rather than <see cref="Items"/>.</summary>
     [ObservableProperty] public partial bool IsGrouped { get; set; }
 
+    /// <summary>
+    /// Gets what the page shows while it is not grouped: <see cref="Items"/> itself, or the folders that
+    /// <see cref="Filter"/> and <see cref="SortBy"/> leave at the Videos root. <see cref="Items"/> always holds them all.
+    /// </summary>
+    [ObservableProperty] public partial IReadOnlyList<StorageItemViewModel> ShownItems { get; set; }
+
+    /// <summary>Gets whether there are folders and <see cref="Filter"/> leaves none of them.</summary>
+    [ObservableProperty] public partial bool HasNoMatches { get; set; }
+
+    /// <summary>Gets or sets which of the Videos root's folders to show.</summary>
+    public FolderFilter Filter
+    {
+        get => _libraryContext.VideosFilter;
+        set
+        {
+            if (value == Filter) return;
+            _libraryContext.VideosFilter = value;
+            OnPropertyChanged();
+            Regroup();
+        }
+    }
+
+    /// <summary>Gets or sets the order of the Videos root's folders, inside each category.</summary>
+    public FolderSortOrder SortBy
+    {
+        get => _librarySettings.VideosSortOrder;
+        set
+        {
+            if (value == SortBy) return;
+            _librarySettings.VideosSortOrder = value;
+            OnPropertyChanged();
+            Regroup();
+        }
+    }
+
+    /// <summary>Gets or sets whether the Videos root shows rows rather than posters.</summary>
+    public bool IsList
+    {
+        get => _librarySettings.VideosAsList;
+        set
+        {
+            if (value == IsList) return;
+            _librarySettings.VideosAsList = value;
+            foreach (StorageItemViewModel item in Items) item.IsPosterTile = ShowsPosters || value;
+            OnPropertyChanged();
+        }
+    }
+
+    private bool IsVideosRoot => IsCategoryRoot && Library is MediaPlaybackType.Video;
+
     /// <summary>Gets the owner's categories in their order.</summary>
     public IReadOnlyList<FolderCategoryDto> Categories => _categories;
 
@@ -129,6 +181,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     private object? _source;
     private int _posterGeneration;
     private List<FolderCategoryDto> _categories = [];
+    private List<StorageItemViewModel> _shown = [];
 
     public FolderViewPageViewModel(IFilesService filesService, INavigationService navigationService,
         StorageItemViewModelFactory storageVmFactory, IArtworkService artworkService, IDatabaseService databaseService,
@@ -149,10 +202,13 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _loadingTimer = _dispatcherQueue.CreateTimer();
+        ShownItems = Items;
 
         Messenger.Register<RefreshFolderMessage>(this);
         Messenger.Register<QueueCurrentItemChangedMessage>(this);
         Messenger.Register<PropertyChangedMessage<PlayerVisibilityState>>(this);
+        Messenger.Register<PropertyChangedMessage<VideosLibrary>>(this);
+        Messenger.Register<WatchedStateChangedMessage>(this);
     }
 
     public void Receive(QueueCurrentItemChangedMessage message)
@@ -167,6 +223,21 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         // Coming back from the player is when an episode has most likely just been left part way through.
         if (!_isActive) return;
         _dispatcherQueue.TryEnqueue(UpdateResumeItem);
+        _dispatcherQueue.TryEnqueue(Rearrange);
+    }
+
+    public void Receive(PropertyChangedMessage<VideosLibrary> message)
+    {
+        // The library may still be loading when the page opens, and a scan can find something new. Until a scan is done
+        // its list has only some of the videos, and going by that would drop folders and put them back again.
+        if (!_isActive || !IsVideosRoot || _libraryContext.IsLoadingVideos) return;
+        _dispatcherQueue.TryEnqueue(Rearrange);
+    }
+
+    public void Receive(WatchedStateChangedMessage message)
+    {
+        if (!_isActive) return;
+        _dispatcherQueue.TryEnqueue(Rearrange);
     }
 
     public void Receive(RefreshFolderMessage message)
@@ -282,6 +353,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         // The column belongs to a real folder, and the library's root list has none of its own to show.
         await (posterTask ?? LoadPosterAsync());
         await LoadResumeItemAsync();
+
+        // Loading the watch state is what tells which folders have been started.
+        Rearrange();
     }
 
     /// <summary>
@@ -429,25 +503,90 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
     }
 
+    /// <summary>
+    /// Gets or sets whether the folders must stay where they are, while some are being chosen or dragged. Anything that
+    /// would have moved them in the meantime does so afterwards.
+    /// </summary>
+    public bool IsHeld
+    {
+        get;
+        set
+        {
+            field = value;
+            if (!value) Rearrange();
+        }
+    }
+
+    /// <summary>Chooses and orders the folders again, and leaves the page alone if that changes nothing.</summary>
+    internal void Rearrange()
+    {
+        if (IsHeld || !IsVideosRoot || Arrange().SequenceEqual(_shown)) return;
+        Relisting?.Invoke();
+        Regroup();
+    }
+
+    /// <summary>The folders to show, in order. Everywhere but the Videos root, that is all of them as they were listed.</summary>
+    private List<StorageItemViewModel> Arrange()
+    {
+        if (!IsVideosRoot) return [.. Items];
+
+        Dictionary<string, FolderTally> tallies =
+            FolderTallies.Count(Items.Select(item => item.Path), _libraryContext.Videos.Videos, _watchStateService);
+        bool isCounted = _libraryContext.Videos.Videos.Count > 0 && !_libraryContext.IsLoadingVideos;
+        foreach (StorageItemViewModel item in Items)
+        {
+            FolderTally tally = tallies[item.Path];
+            if (isCounted && item.IsFolder) item.SetStats(new FolderStats(tally.Videos, tally.Duration, tally.Unwatched));
+            item.IsFilms = tally.Videos > 0 && tally.Films == tally.Videos;
+            item.IsPosterTile = ShowsPosters || IsList;
+        }
+
+        IEnumerable<StorageItemViewModel> shown = Filter switch
+        {
+            FolderFilter.Unwatched => Items.Where(item => tallies[item.Path].Unwatched > 0),
+            FolderFilter.InProgress => Items.Where(item => tallies[item.Path].IsInProgress),
+            _ => Items
+        };
+
+        // Folders that tie stay in the order of their names.
+        return SortBy switch
+        {
+            FolderSortOrder.DateAdded => [.. shown.OrderByDescending(item => tallies[item.Path].LastAdded)],
+            FolderSortOrder.Unwatched => [.. shown.OrderByDescending(item => tallies[item.Path].Unwatched)],
+            _ => [.. shown]
+        };
+    }
+
     private void Regroup()
     {
+        _shown = Arrange();
+        HasNoMatches = Items.Count > 0 && _shown.Count == 0;
+        if (FolderCount is not null) FolderCount = _shown.Count(item => item.IsFolder);
         Groups.Clear();
         if (_categories.Count == 0)
         {
+            // The list itself where nothing is left out or moved, so folders appear as they are found.
+            ShownItems = _shown.SequenceEqual(Items) ? Items : _shown;
             IsGrouped = false;
             return;
         }
 
         // Files too, should the root ever list any: they land in Other folders rather than vanishing.
         IReadOnlyList<FolderCategoryGrouping<StorageItemViewModel>> groupings =
-            FolderCategories.Group(Items.ToList(), item => item.Path, _categories);
+            FolderCategories.Group(_shown, item => item.Path, _categories);
+
+        // An empty category is an invitation to fill it, but only while nothing is being left out.
+        bool showsAll = !IsVideosRoot || Filter is FolderFilter.All;
+        if (!showsAll) groupings = groupings.Where(g => g.Folders.Count > 0).ToList();
         int lastCategory = groupings.Count(g => g.Category is not null) - 1;
         for (int i = 0; i < groupings.Count; i++)
         {
             FolderCategoryDto? category = groupings[i].Category;
             Groups.Add(new FolderCategoryGroup(category, groupings[i].Folders,
                 category?.IsCollapsed ?? IsOtherFoldersCollapsed,
-                isFirst: i == 0, canMoveUp: category is not null && i > 0, canMoveDown: category is not null && i < lastCategory));
+                // Moving past a category that is not shown would look like nothing had happened.
+                isFirst: i == 0, canMoveUp: showsAll && category is not null && i > 0,
+                canMoveDown: showsAll && category is not null && i < lastCategory));
         }
 
         IsGrouped = true;
@@ -468,11 +607,18 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     public string? GetCategoryId(StorageItemViewModel folder) =>
         Groups.FirstOrDefault(group => !group.IsOther && group.Folders.Contains(folder))?.Id;
 
+    /// <summary>Counts everything listed in a category, with what <see cref="Filter"/> leaves out of <paramref name="group"/>.</summary>
+    public int CountFolders(FolderCategoryGroup group)
+    {
+        var paths = new HashSet<string>(_categories.FirstOrDefault(c => c.Id == group.Id)?.FolderPaths ?? [], StringComparer.OrdinalIgnoreCase);
+        return Items.Count(item => paths.Contains(item.Path));
+    }
+
     /// <summary>
     /// Creates a category, or updates the one with <paramref name="id"/>, holding exactly <paramref name="folderPaths"/>
     /// from the library. Members that are not in the library right now, such as folders on an unplugged drive, stay in it.
     /// </summary>
-    public Task<bool> SaveCategoryAsync(string? id, string name, IReadOnlyList<string> folderPaths)
+    public async Task<bool> SaveCategoryAsync(string? id, string name, IReadOnlyList<string> folderPaths)
     {
         FolderCategoryDto? existing = _categories.FirstOrDefault(category => category.Id == id);
         var listed = new HashSet<string>(Items.Select(item => item.Path), StringComparer.OrdinalIgnoreCase);
@@ -480,7 +626,11 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         var category = new FolderCategoryDto(existing?.Id ?? Guid.NewGuid().ToString("N"), FolderCategories.CleanName(name),
             existing?.Position ?? (_categories.Count == 0 ? 0 : _categories.Max(c => c.Position) + 1),
             existing?.IsCollapsed ?? false, paths);
-        return WriteAsync(() => _folderCategoryStore.SaveFolderCategoryAsync(Library, category));
+        if (!await WriteAsync(() => _folderCategoryStore.SaveFolderCategoryAsync(Library, category))) return false;
+
+        // A new category with nothing in it that Filter lets through would look as if it had not been saved.
+        if (existing is null && IsVideosRoot && Groups.All(group => group.Id != category.Id)) Filter = FolderFilter.All;
+        return true;
     }
 
     /// <summary>Moves one folder into a category, or out of its category when <paramref name="categoryId"/> is null.</summary>
@@ -586,6 +736,12 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             Messenger.SendQueueAndPlay(item.Media, _playableItems, true);
         }
     }
+
+    [RelayCommand]
+    private void SetFilter(FolderFilter value) => Filter = value;
+
+    [RelayCommand]
+    private void SetSortBy(FolderSortOrder value) => SortBy = value;
 
     [RelayCommand]
     private void PlayNext(StorageItemViewModel? item)
@@ -790,7 +946,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         IsEmpty = Items.Count == 0;
 
         // Leaving the page stops the reading early, which leaves the list short.
-        FolderCount = _isActive ? Items.Count(item => item.IsFolder) : null;
+        FolderCount = _isActive ? (IsCategoryRoot ? _shown : [.. Items]).Count(item => item.IsFolder) : null;
     }
 
     private async Task FetchFolderContentAsync(StorageLibrary library)

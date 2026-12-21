@@ -20,6 +20,8 @@ public sealed partial class LibrarySettingsContext : SettingsContextBase<Library
     private const string MetadataTmdbApiKeyKey = "Metadata/TmdbApiKey";
     private const string VideosOtherFoldersCollapsedKey = "Videos/OtherFoldersCollapsed";
     private const string MusicOtherFoldersCollapsedKey = "Music/OtherFoldersCollapsed";
+    private const string PersistentVideosSortOrderKey = "Values/Videos/SortOrder";
+    private const string VideosAsListKey = "Videos/AsList";
 
     /// <summary>Online metadata is opt-in: nothing is looked up until the user turns this and a source on.</summary>
     public bool MetadataEnabled
@@ -86,6 +88,19 @@ public sealed partial class LibrarySettingsContext : SettingsContextBase<Library
     {
         get => Get(PersistentAlbumsSortOrderKey, AlbumSortOrder.Title);
         set => Set(PersistentAlbumsSortOrderKey, value);
+    }
+
+    public FolderSortOrder VideosSortOrder
+    {
+        get => Get(PersistentVideosSortOrderKey, FolderSortOrder.Name);
+        set => Set(PersistentVideosSortOrderKey, value);
+    }
+
+    /// <summary>Whether the Videos library's folders are rows of a list rather than posters.</summary>
+    public bool VideosAsList
+    {
+        get => Get(VideosAsListKey, false);
+        set => Set(VideosAsListKey, value);
     }
 
     public LibrarySettingsContext(ISettingsStorage storage) : base(storage)

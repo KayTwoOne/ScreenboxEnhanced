@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core;
+using Screenbox.Core.Contexts;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
@@ -41,6 +42,8 @@ public sealed partial class MainPage : Page, IContentFrame
 
     private MainPageViewModel ViewModel => (MainPageViewModel)DataContext;
 
+    private MetadataScanContext Scan { get; } = Ioc.Default.GetRequiredService<MetadataScanContext>();
+
     private static readonly FontWeight NavItemWeight = new() { Weight = 400 };
     private static readonly FontWeight SelectedNavItemWeight = new() { Weight = 800 };
 
@@ -48,6 +51,9 @@ public sealed partial class MainPage : Page, IContentFrame
     private readonly Dictionary<string, TextBlock> _navItemTexts;
     private readonly ILogger<MainPage> _logger;
     private readonly DispatcherQueue _dispatcherQueue;
+
+    // The scan's progress while the pane is only wide enough for icons.
+    private readonly PathIcon _scanIcon = new();
 
     // Held in fields because their change events stop firing once these are collected.
     private readonly AccessibilitySettings _accessibilitySettings = new();
@@ -83,6 +89,8 @@ public sealed partial class MainPage : Page, IContentFrame
         DataContext = Ioc.Default.GetRequiredService<MainPageViewModel>();
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ContentFrame.Navigating += ContentFrame_Navigating;
+        Scan.PropertyChanged += Scan_PropertyChanged;
+        UpdateScanIcon();
 
         _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
         UpdateWindowBackground();
@@ -224,6 +232,9 @@ public sealed partial class MainPage : Page, IContentFrame
     {
         switch (ContentFrame.Content, args.InvokedItemContainer?.Tag)
         {
+            case (_, "scan"):
+                NavView_Navigate("settings");
+                break;
             case (VideosPage page, "videos"):
                 page.ReturnToTop();
                 break;
@@ -356,8 +367,32 @@ public sealed partial class MainPage : Page, IContentFrame
         ViewModel.NavigationViewDisplayMode = (Windows.UI.Xaml.Controls.NavigationViewDisplayMode)args.DisplayMode;
     }
 
+    private void Scan_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MetadataScanContext.Percentage))
+        {
+            UpdateScanIcon();
+        }
+        else if (e.PropertyName == nameof(MetadataScanContext.IsScanning))
+        {
+            // Only the start and the end: a scan passes a folder every few seconds. One that was stopped has not finished.
+            if (Scan.IsScanning) AnnouncementHelper.Announce(NavView, Strings.Resources.PosterScanTitle);
+            else if (Scan.Progress.Folder == Scan.Progress.FolderCount) AnnouncementHelper.Announce(NavView, Strings.Resources.PosterScanFinished);
+        }
+    }
+
+    private void UpdateScanIcon() => _scanIcon.Data = ProgressRingGeometry.Create(Scan.Percentage);
+
+    private string GetScanDetail(MetadataScanProgress progress) => progress.FolderCount == 0
+        ? Strings.Resources.SettingsMetadataScanStarting
+        : Strings.Resources.PosterScanProgress(progress.Folder, progress.FolderCount, progress.Title);
+
+    private string GetScanName(MetadataScanProgress progress) =>
+        ItemLabelHelper.FormatAccessibleName(Strings.Resources.PosterScanTitle, GetScanDetail(progress));
+
     private void UpdateNavigationViewState(NavigationViewDisplayMode displayMode, bool paneOpen)
     {
+        ScanNavItem.Icon = paneOpen ? null : _scanIcon;
         if (ViewModel.PlayerVisible)
         {
             VisualStateManager.GoToState(this, "Hidden", MotionHelper.IsMotionAllowed);

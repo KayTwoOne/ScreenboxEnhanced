@@ -556,7 +556,7 @@ public sealed class MetadataScrapeCoordinatorTests
         await coordinator.ScrapeLibraryAsync(progress, CancellationToken.None);
 
         await Assert.That(provider.CallCount).IsEqualTo(2);
-        await Assert.That(progress.Reports.SequenceEqual([new(1, 2), new(2, 2)])).IsTrue();
+        await Assert.That(progress.Reports.SequenceEqual([new(1, 2, "Dan Da Dan"), new(2, 2, "Frieren")])).IsTrue();
     }
 
     private sealed class RecordingProgress : IProgress<MetadataScanProgress>

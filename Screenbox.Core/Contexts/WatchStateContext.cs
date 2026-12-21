@@ -4,9 +4,11 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Factories;
 using Screenbox.Core.Helpers;
+using Screenbox.Core.Messages;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.ViewModels;
@@ -243,6 +245,7 @@ public sealed partial class WatchStateContext : ObservableObject
             // After the write, not before: folder statistics are computed from the database, so
             // dropping them early would let the next request cache the old answer again.
             _folderStatsService.Invalidate();
+            WeakReferenceMessenger.Default.Send(new WatchedStateChangedMessage());
 
             // Nothing on screen to correct until the list has been loaded once; the Home page
             // loads it itself.

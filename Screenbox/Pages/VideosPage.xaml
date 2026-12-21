@@ -112,6 +112,16 @@
             </StackPanel>
         </Grid>
 
+        <!--  On the tabs' own line, and before them so that it is not after every folder for the Tab key.  -->
+        <controls:FolderToolsBar
+            x:Name="FolderTools"
+            Grid.Row="1"
+            Height="48"
+            Margin="{StaticResource ContentPagePadding}"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Canvas.ZIndex="1" />
+
         <muxc:NavigationView
             x:Name="LibraryNavView"
             Grid.Row="1"
@@ -249,6 +259,8 @@
                         <Setter Target="HeaderAddFolderButton.Visibility" Value="Collapsed" />
                         <Setter Target="HeaderNewCategoryButton.Visibility" Value="Collapsed" />
                         <Setter Target="FolderCountHost.Visibility" Value="Collapsed" />
+                        <Setter Target="FolderTools.Opacity" Value="0" />
+                        <Setter Target="FolderTools.IsEnabled" Value="False" />
                         <Setter Target="ContentFrame.Visibility" Value="Collapsed" />
                         <Setter Target="NoVideosViewer.Visibility" Value="Visible" />
                         <Setter Target="NoVideosPanel.IsOpen" Value="True" />
@@ -271,6 +283,8 @@
                         <Setter Target="FolderCountHost.Margin" Value="0,0,0,4" />
                         <Setter Target="FolderCountText.Visibility" Value="Collapsed" />
                         <Setter Target="FolderCountShortText.Visibility" Value="Visible" />
+                        <Setter Target="FolderTools.IsCompact" Value="True" />
+                        <Setter Target="FolderTools.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="TabsLeadingSpacer.Width" Value="2" />
                         <Setter Target="HeaderAddFolderButton.Margin" Value="0,0,0,4" />
                         <Setter Target="HeaderAddFolderButton.Padding" Value="11,0" />

@@ -1,0 +1,119 @@
+<UserControl
+    x:Class="Screenbox.Controls.FolderToolsBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:enums="using:Screenbox.Core.Enums"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    xmlns:strings="using:Screenbox.Strings">
+
+    <StackPanel Orientation="Horizontal" Spacing="4">
+        <muxc:DropDownButton
+            Height="36"
+            AutomationProperties.Name="{x:Bind GetFilterName(ViewModel.Filter), Mode=OneWay}"
+            Background="Transparent"
+            BorderBrush="Transparent">
+            <muxc:DropDownButton.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                    <muxc:RadioMenuFlyoutItem
+                        Command="{x:Bind ViewModel.SetFilterCommand, Mode=OneWay}"
+                        CommandParameter="{x:Bind enums:FolderFilter.All}"
+                        GroupName="FolderFilter"
+                        IsChecked="{x:Bind IsFilter(ViewModel.Filter, enums:FolderFilter.All), Mode=OneWay}"
+                        Text="{x:Bind GetFilterText(enums:FolderFilter.All)}" />
+                    <muxc:RadioMenuFlyoutItem
+                        Command="{x:Bind ViewModel.SetFilterCommand, Mode=OneWay}"
+                        CommandParameter="{x:Bind enums:FolderFilter.Unwatched}"
+                        GroupName="FolderFilter"
+                        IsChecked="{x:Bind IsFilter(ViewModel.Filter, enums:FolderFilter.Unwatched), Mode=OneWay}"
+                        Text="{x:Bind GetFilterText(enums:FolderFilter.Unwatched)}" />
+                    <muxc:RadioMenuFlyoutItem
+                        Command="{x:Bind ViewModel.SetFilterCommand, Mode=OneWay}"
+                        CommandParameter="{x:Bind enums:FolderFilter.InProgress}"
+                        GroupName="FolderFilter"
+                        IsChecked="{x:Bind IsFilter(ViewModel.Filter, enums:FolderFilter.InProgress), Mode=OneWay}"
+                        Text="{x:Bind GetFilterText(enums:FolderFilter.InProgress)}" />
+                </MenuFlyout>
+            </muxc:DropDownButton.Flyout>
+            <StackPanel Orientation="Horizontal">
+                <FontIcon FontSize="16" Glyph="&#xE71C;" />
+                <TextBlock
+                    x:Name="ShowText"
+                    Margin="8,0,0,0"
+                    Text="{x:Bind GetFilterText(ViewModel.Filter), Mode=OneWay}" />
+            </StackPanel>
+        </muxc:DropDownButton>
+        <muxc:DropDownButton
+            Height="36"
+            AccessKey="{x:Bind strings:KeyboardResources.CommandSortByKey}"
+            AutomationProperties.Name="{x:Bind GetSortName(ViewModel.SortBy), Mode=OneWay}"
+            Background="Transparent"
+            BorderBrush="Transparent">
+            <muxc:DropDownButton.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                    <muxc:RadioMenuFlyoutItem
+                        Command="{x:Bind ViewModel.SetSortByCommand, Mode=OneWay}"
+                        CommandParameter="{x:Bind enums:FolderSortOrder.Name}"
+                        GroupName="FolderSort"
+                        IsChecked="{x:Bind IsSortBy(ViewModel.SortBy, enums:FolderSortOrder.Name), Mode=OneWay}"
+                        Text="{x:Bind GetSortText(enums:FolderSortOrder.Name)}" />
+                    <muxc:RadioMenuFlyoutItem
+                        Command="{x:Bind ViewModel.SetSortByCommand, Mode=OneWay}"
+                        CommandParameter="{x:Bind enums:FolderSortOrder.DateAdded}"
+                        GroupName="FolderSort"
+                        IsChecked="{x:Bind IsSortBy(ViewModel.SortBy, enums:FolderSortOrder.DateAdded), Mode=OneWay}"
+                        Text="{x:Bind GetSortText(enums:FolderSortOrder.DateAdded)}" />
+                    <muxc:RadioMenuFlyoutItem
+                        Command="{x:Bind ViewModel.SetSortByCommand, Mode=OneWay}"
+                        CommandParameter="{x:Bind enums:FolderSortOrder.Unwatched}"
+                        GroupName="FolderSort"
+                        IsChecked="{x:Bind IsSortBy(ViewModel.SortBy, enums:FolderSortOrder.Unwatched), Mode=OneWay}"
+                        Text="{x:Bind GetSortText(enums:FolderSortOrder.Unwatched)}" />
+                </MenuFlyout>
+            </muxc:DropDownButton.Flyout>
+            <StackPanel Orientation="Horizontal">
+                <FontIcon FontSize="16" Glyph="&#xE8CB;" />
+                <TextBlock
+                    x:Name="SortText"
+                    Margin="8,0,0,0"
+                    Text="{x:Bind GetSortText(ViewModel.SortBy), Mode=OneWay}" />
+            </StackPanel>
+        </muxc:DropDownButton>
+        <!--  The view in use has an edge, so it never relies on a change of fill.  -->
+        <ToggleButton
+            x:Name="PostersButton"
+            Width="36"
+            Height="36"
+            Padding="0"
+            AutomationProperties.Name="{x:Bind strings:Resources.FolderViewPosters}"
+            Click="PostersButton_OnClick"
+            Style="{StaticResource SubtleToggleButtonStyle}"
+            ToolTipService.ToolTip="{x:Bind strings:Resources.FolderViewPosters}">
+            <Grid Width="34" Height="34">
+                <FontIcon FontSize="16" Glyph="&#xF0E2;" />
+                <Border
+                    x:Name="PostersEdge"
+                    BorderBrush="{ThemeResource EmberTextBrush}"
+                    BorderThickness="2"
+                    CornerRadius="{ThemeResource ControlCornerRadius}" />
+            </Grid>
+        </ToggleButton>
+        <ToggleButton
+            x:Name="ListButton"
+            Width="36"
+            Height="36"
+            Padding="0"
+            AutomationProperties.Name="{x:Bind strings:Resources.FolderViewList}"
+            Click="ListButton_OnClick"
+            Style="{StaticResource SubtleToggleButtonStyle}"
+            ToolTipService.ToolTip="{x:Bind strings:Resources.FolderViewList}">
+            <Grid Width="34" Height="34">
+                <FontIcon FontSize="16" Glyph="&#xEA37;" />
+                <Border
+                    x:Name="ListEdge"
+                    BorderBrush="{ThemeResource EmberTextBrush}"
+                    BorderThickness="2"
+                    CornerRadius="{ThemeResource ControlCornerRadius}" />
+            </Grid>
+        </ToggleButton>
+    </StackPanel>
+</UserControl>

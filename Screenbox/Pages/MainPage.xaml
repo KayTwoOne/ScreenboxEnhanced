@@ -181,6 +181,30 @@
                 </muxc:NavigationViewItem>
             </muxc:NavigationView.MenuItems>
             <muxc:NavigationView.FooterMenuItems>
+                <!--  Shown while a library scan runs, whichever page is open. It opens Settings, where the scan can be stopped.  -->
+                <muxc:NavigationViewItem
+                    x:Name="ScanNavItem"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.Name="{x:Bind GetScanName(Scan.Progress), Mode=OneWay}"
+                    SelectsOnInvoked="False"
+                    Tag="scan"
+                    ToolTipService.ToolTip="{x:Bind GetScanName(Scan.Progress), Mode=OneWay}"
+                    Visibility="{x:Bind Scan.IsScanning, Mode=OneWay}">
+                    <StackPanel Width="224" Padding="0,12">
+                        <TextBlock Text="{x:Bind strings:Resources.PosterScanTitle}" />
+                        <muxc:ProgressBar
+                            Margin="0,8,0,6"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Maximum="100"
+                            Value="{x:Bind Scan.Percentage, Mode=OneWay}" />
+                        <TextBlock
+                            FontSize="12.6"
+                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                            Text="{x:Bind GetScanDetail(Scan.Progress), Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap" />
+                    </StackPanel>
+                </muxc:NavigationViewItem>
                 <!--  Reimplement settings nav item to allow transition  -->
                 <muxc:NavigationViewItem
                     x:Name="SettingsNavItem"
