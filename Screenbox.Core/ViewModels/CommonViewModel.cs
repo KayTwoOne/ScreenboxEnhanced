@@ -39,6 +39,7 @@ public sealed partial class CommonViewModel : ObservableRecipient,
     private readonly IQueueService _queueService;
     private readonly PlaylistsContext _playlistsContext;
     private readonly WatchStateContext _watchStateContext;
+    private readonly IHiddenPathsService _hiddenPathsService;
     private readonly ILogger<CommonViewModel> _logger;
     private readonly Dictionary<string, object> _pageStates;
 
@@ -49,6 +50,7 @@ public sealed partial class CommonViewModel : ObservableRecipient,
         IQueueService queueService,
         PlaylistsContext playlistsContext,
         WatchStateContext watchStateContext,
+        IHiddenPathsService hiddenPathsService,
         ILogger<CommonViewModel> logger)
     {
         _navigationService = navigationService;
@@ -58,6 +60,7 @@ public sealed partial class CommonViewModel : ObservableRecipient,
         _queueService = queueService;
         _playlistsContext = playlistsContext;
         _watchStateContext = watchStateContext;
+        _hiddenPathsService = hiddenPathsService;
         _logger = logger;
         NavigationViewDisplayMode = Messenger.Send<NavigationViewDisplayModeRequestMessage>();
         NavigationStates = new Dictionary<Type, string>();
@@ -157,6 +160,27 @@ public sealed partial class CommonViewModel : ObservableRecipient,
             _logger.LogError(e, "Failed to change the watched state of '{Location}'.", media.Location);
         }
     }
+
+    /// <summary>Hides a file or folder from the library, and offers to undo it.</summary>
+    [RelayCommand]
+    private async Task HideAsync(object? item)
+    {
+        (string? path, string name) = item switch
+        {
+            StorageItemViewModel storageItem => (storageItem.Path, storageItem.DisplayName),
+            MediaViewModel media => (media.Location, media.Name),
+            _ => (null, string.Empty)
+        };
+        if (string.IsNullOrEmpty(path) || !await _hiddenPathsService.SetHiddenAsync(path, true)) return;
+
+        Messenger.Send(new NotificationMessage(NotificationLevel.Info, NotificationKind.ItemHidden, title: name,
+            actionCommand: new AsyncRelayCommand(async () =>
+            {
+                Messenger.Send<CloseNotificationMessage>();
+                await _hiddenPathsService.SetHiddenAsync(path, false);
+            })).SetDuration(TimeSpan.FromSeconds(10)));
+    }
+
     private static MediaViewModel? TryGetMedia(object? item) => item switch
     {
         MediaViewModel media => media,

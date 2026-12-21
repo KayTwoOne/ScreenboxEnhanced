@@ -93,6 +93,66 @@ public sealed class FolderRootListingTests
     }
 
     [Test]
+    public async Task HidingAFolder_TakesItOffThePage_AndShowingItAgainPutsItBackInItsCategory()
+    {
+        StorageFolder first = await CreateFolderAsync("Lantern Hours");
+        StorageFolder second = await CreateFolderAsync("Northline");
+        FolderViewPageViewModel vm = CreateViewModel(first.Path, Task.CompletedTask, first, second);
+        await vm.OnNavigatedTo(null);
+        SynchronizationContext.SetSynchronizationContext(null);
+        await vm.FetchRootContentAsync(first);
+
+        _library.Hidden = new HiddenPaths([first.Path]);
+        vm.ApplyHidden(HiddenPaths.None);
+        await Assert.That(Describe(vm)).IsEqualTo("Anime:  | Other: Northline");
+        await Assert.That(vm.FolderCount).IsEqualTo(1);
+
+        // Coming back to the page finds it still hidden, though the disk still has it.
+        await vm.FetchRootContentAsync(first);
+        await Assert.That(Describe(vm)).IsEqualTo("Anime:  | Other: Northline");
+
+        HiddenPaths before = _library.Hidden;
+        _library.Hidden = HiddenPaths.None;
+        vm.ApplyHidden(before);
+        await Assert.That(Describe(vm)).IsEqualTo("Anime: Lantern Hours | Other: Northline");
+        await Assert.That(vm.FolderCount).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task HidingWhileFoldersAreHeld_WaitsUntilTheyAreLetGo()
+    {
+        StorageFolder first = await CreateFolderAsync("Lantern Hours");
+        StorageFolder second = await CreateFolderAsync("Northline");
+        FolderViewPageViewModel vm = CreateViewModel(first.Path, Task.CompletedTask, first, second);
+        await vm.OnNavigatedTo(null);
+        SynchronizationContext.SetSynchronizationContext(null);
+        await vm.FetchRootContentAsync(first);
+
+        vm.IsHeld = true;
+        _library.Hidden = new HiddenPaths([first.Path]);
+        vm.ApplyHidden(HiddenPaths.None);
+        await Assert.That(vm.Items.Count).IsEqualTo(2);
+
+        vm.IsHeld = false;
+        await Assert.That(vm.Items.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task HidingEverything_SaysThePageIsEmpty()
+    {
+        StorageFolder folder = await CreateFolderAsync("Lantern Hours");
+        FolderViewPageViewModel vm = CreateViewModel(folder.Path, Task.CompletedTask, folder);
+        await vm.OnNavigatedTo(null);
+        SynchronizationContext.SetSynchronizationContext(null);
+        await vm.FetchRootContentAsync(folder);
+
+        _library.Hidden = new HiddenPaths([folder.Path]);
+        vm.ApplyHidden(HiddenPaths.None);
+
+        await Assert.That(vm.IsEmpty).IsTrue();
+    }
+
+    [Test]
     public async Task Folder_ReadOnlyPartWay_ShowsTheErrorInsteadOfAShortList()
     {
         StorageFolder folder = await CreateFolderAsync("Lantern Hours");

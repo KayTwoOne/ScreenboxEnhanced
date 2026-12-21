@@ -147,6 +147,28 @@ public sealed class RecentMediaCoordinatorTests
     }
 
     [Test]
+    public async Task WhatIsHidden_LeavesTheList_AndComesBackInItsPlace()
+    {
+        using var fixture = new TestDirectoryFixture();
+        var (coordinator, recentContext, libraryContext, _, dbService, _) = CreateCoordinator(fixture.DirectoryPath);
+        await dbService.InitializeAsync();
+        await coordinator.HandleQueueSessionStartedAsync(QueueOrigin.ForMediaCollection("Extras", @"C:\Media\Extras", token: "tok_a"));
+        MediaViewModel single = CreateDummyMedia("single");
+        await coordinator.HandleQueueSessionStartedAsync(QueueOrigin.ForSingleMedia(single), single);
+
+        HiddenPaths hidden = new([@"C:\Media"]);
+        libraryContext.Hidden = hidden;
+        coordinator.Receive(new PropertyChangedMessage<HiddenPaths>(libraryContext, nameof(LibraryContext.Hidden), HiddenPaths.None, hidden));
+        await Assert.That(recentContext.Recent.Count).IsEqualTo(1);
+        await Assert.That(recentContext.Recent[0]).IsTypeOf<RecentMediaItemViewModel>();
+
+        libraryContext.Hidden = HiddenPaths.None;
+        coordinator.Receive(new PropertyChangedMessage<HiddenPaths>(libraryContext, nameof(LibraryContext.Hidden), hidden, HiddenPaths.None));
+        await Assert.That(recentContext.Recent.Count).IsEqualTo(2);
+        await Assert.That(recentContext.Recent[1]).IsTypeOf<MediaCollectionViewModel>();
+    }
+
+    [Test]
     public async Task HandleQueueSessionStartedAsync_PromotesFolderShortcut_AndTracksLooseFilesIndividually()
     {
         using var fixture = new TestDirectoryFixture();

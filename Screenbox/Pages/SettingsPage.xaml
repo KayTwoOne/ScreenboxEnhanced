@@ -160,6 +160,19 @@
             </ctc:SettingsCard>
         </DataTemplate>
 
+        <DataTemplate x:Key="HiddenItemTemplate" x:DataType="models:HiddenItem">
+            <ctc:SettingsCard
+                AutomationProperties.Name="{x:Bind Name}"
+                Description="{x:Bind helpers:ItemLabelHelper.GetHiddenPlace(IsFile, Parent)}"
+                Header="{x:Bind Name}">
+                <Button
+                    AutomationProperties.Name="{x:Bind strings:Resources.ShowNamedAgain(Name)}"
+                    Click="ShowAgain_OnClick"
+                    Content="{x:Bind strings:Resources.ShowAgain}"
+                    Tag="{x:Bind}" />
+            </ctc:SettingsCard>
+        </DataTemplate>
+
         <DataTemplate x:Key="MusicLibraryLocationTemplate" x:DataType="storage:StorageFolder">
             <ctc:SettingsCard Description="{x:Bind Path}" Header="{x:Bind DisplayName}">
                 <Button
@@ -843,6 +856,19 @@
                             <TextBlock Margin="8,0,0,0" Text="{x:Bind strings:Resources.AddFolder}" />
                         </StackPanel>
                     </Button>
+                </ctc:SettingsExpander>
+
+                <ctc:SettingsExpander
+                    x:Name="HiddenItemsExpander"
+                    Margin="{StaticResource SettingsCardMargin}"
+                    Description="{x:Bind helpers:ItemLabelHelper.GetHiddenSummary(ViewModel.HiddenItems.Count), Mode=OneWay}"
+                    Header="{x:Bind strings:Resources.SettingsHiddenItemsHeader}"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xED1A;}"
+                    ItemTemplate="{StaticResource HiddenItemTemplate}"
+                    ItemsSource="{x:Bind ViewModel.HiddenItems, Mode=OneWay}">
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:SettingsExpanderXYNavigationBehavior />
+                    </interactivity:Interaction.Behaviors>
                 </ctc:SettingsExpander>
 
                 <ctc:SettingsExpander

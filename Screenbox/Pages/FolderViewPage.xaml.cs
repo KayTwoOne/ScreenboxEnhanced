@@ -82,6 +82,7 @@ public sealed partial class FolderViewPage : Page
         Loading += (_, _) => UpdateItemsSource();
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
         ViewModel.Relisting += ViewModel_OnRelisting;
+        ViewModel.TakingOut += ViewModel_OnTakingOut;
         // Ctrl+click starts choosing folders. Handled events too, because the grid handles its own presses.
         FolderView.AddHandler(PointerPressedEvent, new PointerEventHandler(FolderView_OnPointerPressed), true);
     }
@@ -163,6 +164,24 @@ public sealed partial class FolderViewPage : Page
         {
             FolderView.UpdateLayout();
             RestoreScrollVerticalOffset();
+        });
+    }
+
+    /// <summary>Hiding the last tile of a section would otherwise send the focus to the top of the window.</summary>
+    [DynamicWindowsRuntimeCast(typeof(GridViewItem))]
+    private void ViewModel_OnTakingOut(IReadOnlyCollection<StorageItemViewModel> items)
+    {
+        if (FocusManager.GetFocusedElement() is not GridViewItem { Content: StorageItemViewModel focused } tile || !items.Contains(focused)) return;
+        FocusState state = tile.FocusState;
+        List<StorageItemViewModel> tiles = FolderView.Items.OfType<StorageItemViewModel>().ToList();
+        int index = tiles.IndexOf(focused);
+        StorageItemViewModel? next = tiles.Skip(index + 1).Concat(tiles.Take(index).Reverse()).FirstOrDefault(item => !items.Contains(item));
+        if (next is null) return;
+
+        Windows.System.DispatcherQueue.GetForCurrentThread().TryEnqueue(() =>
+        {
+            FolderView.UpdateLayout();
+            (FolderView.ContainerFromItem(next) as GridViewItem)?.Focus(state);
         });
     }
 
@@ -290,11 +309,16 @@ public sealed partial class FolderViewPage : Page
     {
         var editItem = new Windows.UI.Xaml.Controls.MenuFlyoutItem
         {
-            Text = Strings.Resources.EditFolder
+            Text = Strings.Resources.EditFolder,
+            Icon = new FontIcon { Glyph = "\uE70F" }
         };
         editItem.Click += EditFolder_OnClick;
 
-        _findMatchItem = new Windows.UI.Xaml.Controls.MenuFlyoutItem { Text = Strings.Resources.FindMatch };
+        _findMatchItem = new Windows.UI.Xaml.Controls.MenuFlyoutItem
+        {
+            Text = Strings.Resources.FindMatch,
+            Icon = new FontIcon { Glyph = "\uE721" }
+        };
         _findMatchItem.Click += FindMatch_OnClick;
 
         _moveToCategoryItem = new MenuFlyoutSubItem
@@ -309,17 +333,28 @@ public sealed partial class FolderViewPage : Page
             return Task.CompletedTask;
         });
 
+        _hideItem = new Windows.UI.Xaml.Controls.MenuFlyoutItem
+        {
+            Text = Strings.Resources.HideFromLibrary,
+            Icon = new FontIcon { Glyph = "\uED1A" },
+            Command = Common.HideCommand
+        };
+
         var flyout = new Windows.UI.Xaml.Controls.MenuFlyout();
         flyout.Items.Add(editItem);
         flyout.Items.Add(_findMatchItem);
         flyout.Items.Add(_moveToCategoryItem);
         flyout.Items.Add(_selectFoldersItem);
+        flyout.Items.Add(_hideSeparator = new MenuFlyoutSeparator());
+        flyout.Items.Add(_hideItem);
         flyout.Opening += FolderFlyout_OnOpening;
         return flyout;
     }
 
     private Windows.UI.Xaml.Controls.MenuFlyoutItem? _selectFoldersItem;
     private Windows.UI.Xaml.Controls.MenuFlyoutItem? _findMatchItem;
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem? _hideItem;
+    private MenuFlyoutSeparator? _hideSeparator;
 
     private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -695,6 +730,14 @@ public sealed partial class FolderViewPage : Page
     /// <summary>Fills the folder menu's Move to category list for the folder it opened on.</summary>
     private void FolderFlyout_OnOpening(object? sender, object e)
     {
+        if (_hideItem is not null && _hideSeparator is not null)
+        {
+            _hideItem.CommandParameter = ViewModel.ContextItem;
+            // Not while folders are being chosen, which must stay where they are.
+            _hideItem.Visibility = _hideSeparator.Visibility =
+                ViewModel.Library is MediaPlaybackType.Video && !IsSelecting ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         // Matches come from TV and film catalogues, so only video folders have one to find.
         if (_findMatchItem is not null) _findMatchItem.Visibility = ViewModel.Library is MediaPlaybackType.Video ? Visibility.Visible : Visibility.Collapsed;
         if (_moveToCategoryItem is null) return;

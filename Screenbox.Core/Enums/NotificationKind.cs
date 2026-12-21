@@ -29,4 +29,5 @@ public enum NotificationKind
 
     ResumePosition,
     UpdateAvailable,
+    ItemHidden,
 }

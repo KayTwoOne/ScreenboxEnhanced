@@ -2268,4 +2268,43 @@
     <value>Remove {0}</value>
     <comment>#Format[String folder]</comment>
   </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="HideFromLibrary" xml:space="preserve">
+    <value>Hide from library</value>
+  </data>
+  <data name="ItemHiddenNotificationTitle" xml:space="preserve">
+    <value>{0} is hidden. Its files are untouched.</value>
+    <comment>#Format[String name]</comment>
+  </data>
+  <data name="SettingsHiddenItemsHeader" xml:space="preserve">
+    <value>Hidden items</value>
+  </data>
+  <data name="SettingsHiddenItemsNone" xml:space="preserve">
+    <value>Nothing is hidden. Right-click a title to hide it.</value>
+  </data>
+  <data name="HiddenItemsCount_One" xml:space="preserve">
+    <value>{0} hidden. Its files are untouched.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="HiddenItemsCount_Other" xml:space="preserve">
+    <value>{0} hidden. Their files are untouched.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="HiddenFolderPlace" xml:space="preserve">
+    <value>Folder in {0}</value>
+    <comment>#Format[String parent]</comment>
+  </data>
+  <data name="HiddenFilePlace" xml:space="preserve">
+    <value>File in {0}</value>
+    <comment>#Format[String parent]</comment>
+  </data>
+  <data name="ShowAgain" xml:space="preserve">
+    <value>Show again</value>
+  </data>
+  <data name="ShowNamedAgain" xml:space="preserve">
+    <value>Show {0} again</value>
+    <comment>#Format[String name]</comment>
+  </data>
 </root>

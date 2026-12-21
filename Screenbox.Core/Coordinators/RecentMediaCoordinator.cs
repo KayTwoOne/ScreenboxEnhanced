@@ -30,7 +30,8 @@ namespace Screenbox.Core.Coordinators;
 /// </summary>
 public sealed partial class RecentMediaCoordinator : ObservableRecipient, IRecentMediaCoordinator,
     IRecipient<QueueSessionStartedMessage>,
-    IRecipient<PropertyChangedMessage<MusicLibrary>>
+    IRecipient<PropertyChangedMessage<MusicLibrary>>,
+    IRecipient<PropertyChangedMessage<HiddenPaths>>
 {
     private readonly RecentContext _recentContext;
     private readonly LibraryContext _libraryContext;
@@ -83,7 +84,11 @@ public sealed partial class RecentMediaCoordinator : ObservableRecipient, IRecen
 
         Messenger.Register<QueueSessionStartedMessage>(this);
         Messenger.Register<PropertyChangedMessage<MusicLibrary>>(this);
+        Messenger.Register<PropertyChangedMessage<HiddenPaths>>(this);
     }
+
+    /// <inheritdoc/>
+    public void Receive(PropertyChangedMessage<HiddenPaths> message) => PublishSnapshot();
 
     /// <inheritdoc/>
     public async void Receive(QueueSessionStartedMessage message)
@@ -582,8 +587,19 @@ public sealed partial class RecentMediaCoordinator : ObservableRecipient, IRecen
     private static IRecentItem[] ToSnapshot(List<IRecentItem> items) =>
         items.Count == 0 ? [] : [.. items];
 
-    private void PublishSnapshot() =>
-        _recentContext.Recent = Volatile.Read(ref _items);
+    /// <summary>Shows the list without what is hidden. The list itself keeps it, for when it is shown again.</summary>
+    private void PublishSnapshot()
+    {
+        IRecentItem[] items = Volatile.Read(ref _items);
+        _recentContext.Recent = Array.Exists(items, IsHidden) ? Array.FindAll(items, item => !IsHidden(item)) : items;
+    }
+
+    private bool IsHidden(IRecentItem item) => _libraryContext.Hidden.Contains(item switch
+    {
+        RecentMediaItemViewModel { Media.MediaType: not MediaPlaybackType.Music } recent => recent.Media.Location,
+        MediaCollectionViewModel collection => collection.SourcePath,
+        _ => null
+    });
 
     private MediaViewModel? FindMusicLibrarySong(string location)
     {

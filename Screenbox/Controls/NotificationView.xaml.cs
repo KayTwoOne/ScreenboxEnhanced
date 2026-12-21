@@ -57,6 +57,11 @@ public sealed partial class NotificationView : UserControl
                 Content = Strings.Resources.GoToPosition(actionContent),
                 Command = actionCommand,
             },
+            NotificationKind.ItemHidden => new Button
+            {
+                Content = Strings.Resources.Undo,
+                Command = actionCommand,
+            },
             _ => null
         };
     }
@@ -86,6 +91,7 @@ public sealed partial class NotificationView : UserControl
             NotificationKind.PlaylistItemsAdded when numericValue is double count => Strings.Resources.PlaylistItemsAddedNotificationTitle(count, title ?? string.Empty),
             NotificationKind.ResumePosition => Strings.Resources.ResumePositionNotificationTitle,
             NotificationKind.UpdateAvailable => Strings.Resources.UpdateAvailableNotificationTitle(title ?? string.Empty),
+            NotificationKind.ItemHidden => Strings.Resources.ItemHiddenNotificationTitle(title ?? string.Empty),
             NotificationKind.ShowDefaultSet => Strings.Resources.ShowDefaultSetNotification(message ?? string.Empty, title ?? string.Empty),
             NotificationKind.ShowDefaultCleared => Strings.Resources.ShowDefaultClearedNotification(message ?? string.Empty, title ?? string.Empty),
             _ => null,

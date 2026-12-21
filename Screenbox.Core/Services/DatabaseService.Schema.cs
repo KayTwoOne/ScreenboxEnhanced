@@ -98,6 +98,7 @@ public sealed partial class DatabaseService
         EnsureDurableTable(connection, MusicFolderCategoriesTableName, FolderCategoriesColumns);
         EnsureDurableTable(connection, MusicFolderCategoryMembersTableName, FolderCategoryMembersColumns);
         EnsureDurableTable(connection, ShowTrackDefaultsTableName, ShowTrackDefaultsColumns);
+        EnsureDurableTable(connection, HiddenPathsTableName, HiddenPathsColumns);
         migrationComplete = await TryImportLegacyPlaylistsAsync(connection);
         transaction.Commit();
         ExecuteNonQuery(connection, "PRAGMA foreign_keys=ON;");
@@ -111,7 +112,7 @@ public sealed partial class DatabaseService
     /// <summary>
     /// Recovery for a database file SQLite reports as corrupt. The damaged file is kept beside the new one with a
     /// <c>.corrupt</c> suffix, not deleted. Playlists are salvaged into the new file; the other durable tables
-    /// (folder titles and posters, watch state, categories and track defaults) start empty and survive only in the
+    /// (folder titles and posters, watch state, categories, track defaults and hidden items) start empty and survive only in the
     /// kept file.
     /// </summary>
     private async Task RecoverCorruptDatabaseAsync(string dbPath, string connectionString)
@@ -141,6 +142,7 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, BuildCreateTableSql(MusicFolderCategoriesTableName, FolderCategoriesColumns));
         ExecuteNonQuery(connection, BuildCreateTableSql(MusicFolderCategoryMembersTableName, FolderCategoryMembersColumns));
         ExecuteNonQuery(connection, BuildCreateTableSql(ShowTrackDefaultsTableName, ShowTrackDefaultsColumns));
+        ExecuteNonQuery(connection, BuildCreateTableSql(HiddenPathsTableName, HiddenPathsColumns));
         ExecuteNonQuery(connection, $"PRAGMA user_version = {CurrentDurableSchemaVersion};");
 
         if (salvagedPlaylists.Count > 0)
@@ -928,5 +930,16 @@ public sealed partial class DatabaseService
         ("subtitle_label", "TEXT NOT NULL DEFAULT ''"),
         ("subtitle_language", "TEXT NOT NULL DEFAULT ''"),
         ("subtitle_tag", "TEXT NOT NULL DEFAULT ''")
+    ];
+
+    private const string HiddenPathsTableName = "hidden_paths";
+
+    /// <summary>
+    /// The single source of truth for the <c>hidden_paths</c> shape: the files and folders the owner hid from the video
+    /// library, without a trailing separator.
+    /// </summary>
+    private static readonly (string Name, string Definition)[] HiddenPathsColumns =
+    [
+        ("path", "TEXT PRIMARY KEY COLLATE NOCASE NOT NULL")
     ];
 }

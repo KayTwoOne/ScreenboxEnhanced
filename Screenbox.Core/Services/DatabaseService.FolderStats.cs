@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
 
 namespace Screenbox.Core.Services;
@@ -30,7 +31,10 @@ public sealed partial class DatabaseService
             FROM media_records m
             LEFT JOIN watch_state w
                 ON UPPER(w.location) = UPPER(m.path)
-            WHERE UPPER(m.path) LIKE UPPER(@prefix) ESCAPE '\';
+            WHERE UPPER(m.path) LIKE UPPER(@prefix) ESCAPE '\'
+                AND (m.media_type <> @video OR NOT EXISTS (
+                    SELECT 1 FROM hidden_paths h
+                    WHERE substr(m.path || '\', 1, length(h.path) + 1) = h.path || '\' COLLATE NOCASE));
             """;
 
         string prefix = folderPath.TrimEnd(Path.DirectorySeparatorChar)
@@ -38,6 +42,9 @@ public sealed partial class DatabaseService
         // The % must be appended AFTER EscapeLike; escaping the wildcard itself makes every
         // query silently return nothing.
         cmd.Parameters.AddWithValue("@prefix", EscapeLike(prefix) + "%");
+
+        // Only videos can be hidden, and a music folder may be inside a hidden one.
+        cmd.Parameters.AddWithValue("@video", (int)MediaPlaybackType.Video);
 
         using SqliteDataReader reader = cmd.ExecuteReader();
         if (!reader.Read()) return default;

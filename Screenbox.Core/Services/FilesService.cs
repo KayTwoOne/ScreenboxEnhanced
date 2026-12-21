@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Screenbox.Core.Contexts;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.MediaSources;
 using Screenbox.Core.Playback;
@@ -24,10 +25,12 @@ public sealed class FilesService : IFilesService
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(5);
 
     private readonly ILogger<FilesService> _logger;
+    private readonly LibraryContext? _libraryContext;
 
-    public FilesService(ILogger<FilesService> logger)
+    public FilesService(ILogger<FilesService> logger, LibraryContext? libraryContext = null)
     {
         _logger = logger;
+        _libraryContext = libraryContext;
     }
 
     public async Task<StorageFileQueryResult?> GetNeighboringFilesQueryAsync(StorageFile file, QueryOptions? options = null)
@@ -52,13 +55,20 @@ public sealed class FilesService : IFilesService
         GetNeighborAsync(currentFile, neighboringFilesQuery, -1);
 
     /// <summary>Steps through the query's supported files in episode order. The query's own order puts 10 after 1.</summary>
-    private static async Task<StorageFile?> GetNeighborAsync(IStorageFile currentFile, StorageFileQueryResult query, int step)
+    private async Task<StorageFile?> GetNeighborAsync(IStorageFile currentFile, StorageFileQueryResult query, int step)
     {
         List<StorageFile> files = (await query.GetFilesAsync())
-            .Where(file => file.IsSupported())
+            .Where(file => file.IsSupported() && _libraryContext?.Hidden.Hides(file.Path, currentFile.Path) is not true)
             .OrderBy(file => file.Name, EpisodeComparer.Instance)
             .ToList();
-        int index = files.FindIndex(file => file.IsEqual(currentFile));
+
+        // IsEqual blocks until a Windows storage worker answers, and this can be running on one of those few workers:
+        // enough of these at once wait on each other for ever. It is only for files with no path to compare.
+        string path = currentFile.Path;
+        int index = string.IsNullOrEmpty(path)
+            ? -1
+            : files.FindIndex(file => string.Equals(file.Path, path, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) index = files.FindIndex(file => file.IsEqual(currentFile));
         return index < 0 ? null : files.ElementAtOrDefault(index + step);
     }
 

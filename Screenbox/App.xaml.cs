@@ -225,6 +225,8 @@ sealed partial class App : Application
             _logger.LogWarning(ex, "Failed to retrieve NeighboringFilesQuery during file activation.");
         }
 
+        // The files beside this one join the queue, without the hidden ones.
+        await _services.GetRequiredService<IHiddenPathsService>().LoadAsync();
         await WeakReferenceMessenger.Default.PlayFilesAsync(
             args.Files,
             queueService,
@@ -317,6 +319,8 @@ sealed partial class App : Application
         {
             _logger.LogError(e, "Database initialization failed at startup.");
         }
+
+        await _services.GetRequiredService<IHiddenPathsService>().LoadAsync();
     }
 
     [DynamicWindowsRuntimeCast(typeof(Frame))]

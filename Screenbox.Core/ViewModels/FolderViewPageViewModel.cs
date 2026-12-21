@@ -30,6 +30,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     IRecipient<QueueCurrentItemChangedMessage>,
     IRecipient<PropertyChangedMessage<VideosLibrary>>,
     IRecipient<PropertyChangedMessage<bool>>,
+    IRecipient<PropertyChangedMessage<HiddenPaths>>,
     IRecipient<WatchedStateChangedMessage>,
     IRecipient<PropertyChangedMessage<PlayerVisibilityState>>
 {
@@ -184,6 +185,10 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     private bool _isActive;
     private object? _source;
     private int _posterGeneration;
+    private int _listGeneration;
+
+    // What was hidden before the first change that arrived while IsHeld.
+    private HiddenPaths? _hiddenBeforeHold;
     private List<FolderCategoryDto> _categories = [];
     private List<StorageItemViewModel> _shown = [];
     private IReadOnlyDictionary<string, IReadOnlyList<MediaGenre>> _matchGenres = new Dictionary<string, IReadOnlyList<MediaGenre>>();
@@ -215,6 +220,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         Messenger.Register<PropertyChangedMessage<VideosLibrary>>(this);
         Messenger.Register<WatchedStateChangedMessage>(this);
         Messenger.Register<PropertyChangedMessage<bool>>(this);
+        Messenger.Register<PropertyChangedMessage<HiddenPaths>>(this);
     }
 
     public void Receive(QueueCurrentItemChangedMessage message)
@@ -237,6 +243,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         // The library may still be loading when the page opens, and a scan can find something new. Until a scan is done
         // its list has only some of the videos, and going by that would drop folders and put them back again.
         if (!_isActive || !IsVideosRoot || _libraryContext.IsLoadingVideos) return;
+
+        // Only the library tells which folders have nothing left to show.
+        _dispatcherQueue.TryEnqueue(() => ApplyHidden(_libraryContext.Hidden));
         _dispatcherQueue.TryEnqueue(Rearrange);
     }
 
@@ -260,6 +269,73 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             }
         }
     }
+
+    public void Receive(PropertyChangedMessage<HiddenPaths> message)
+    {
+        if (!_isActive) return;
+        _dispatcherQueue.TryEnqueue(() => ApplyHidden(message.OldValue));
+    }
+
+    /// <summary>Takes what has just been hidden off the page, or lists the folder again if something may be back.</summary>
+    internal void ApplyHidden(HiddenPaths before)
+    {
+        if (Library is not MediaPlaybackType.Video) return;
+        if (IsHeld)
+        {
+            _hiddenBeforeHold ??= before;
+            return;
+        }
+
+        string? open = CurrentFolder?.Path;
+        if (before.Paths.Any(path => !_libraryContext.Hidden.Contains(path)
+            && (string.IsNullOrEmpty(open) || new HiddenPaths([open]).Contains(path))))
+        {
+            Relisting?.Invoke();
+            if (IsCategoryRoot && _libraryContext.RootListings.TryGetValue(Library, out IReadOnlyList<IStorageItem>? known))
+            {
+                ShowRoot(known, _categories);
+                FinishItems();
+            }
+            else
+            {
+                RefreshFolderContent();
+            }
+
+            return;
+        }
+
+        List<StorageItemViewModel> hidden = Items.Where(item => IsHidden(item.Path)).ToList();
+        if (hidden.Count == 0) return;
+        TakingOut?.Invoke(hidden);
+        foreach (StorageItemViewModel item in hidden)
+        {
+            Items.Remove(item);
+            if (item.Media is not null) _playableItems.Remove(item.Media);
+        }
+
+        if (!TakeOutOfGroups(hidden))
+        {
+            Relisting?.Invoke();
+            Regroup();
+        }
+
+        FinishItems();
+        if (ResumeItem is not null && hidden.Contains(ResumeItem)) UpdateResumeItem();
+    }
+
+    /// <summary>Takes items out of their sections, unless that would leave a section that is not shown when it is empty.</summary>
+    private bool TakeOutOfGroups(List<StorageItemViewModel> items)
+    {
+        if (!IsGrouped || Groups.Any(group => (group.IsOther || !ShowsEmptyCategories) && group.Folders.All(items.Contains))) return false;
+        foreach (FolderCategoryGroup group in Groups) group.TakeOut(items);
+        _shown.RemoveAll(items.Contains);
+        return true;
+    }
+
+    /// <summary>Whether to leave something off this page. A page inside a hidden folder shows all of it.</summary>
+    private bool IsHidden(string path) =>
+        Library is MediaPlaybackType.Video && !_libraryContext.Hidden.Contains(CurrentFolder?.Path)
+        && (_libraryContext.Hidden.Contains(path) || _libraryContext.Videos.HidesAllIn(path));
 
     public void Receive(WatchedStateChangedMessage message)
     {
@@ -460,6 +536,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     public void OnNavigatedFrom()
     {
         _isActive = false;
+        _loadingTimer.Stop();
     }
 
     /// <summary>
@@ -540,7 +617,14 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         set
         {
             field = value;
-            if (!value) Rearrange();
+            if (value) return;
+            if (_hiddenBeforeHold is { } before)
+            {
+                _hiddenBeforeHold = null;
+                ApplyHidden(before);
+            }
+
+            Rearrange();
         }
     }
 
@@ -589,6 +673,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         };
     }
 
+    /// <summary>An empty category is an invitation to fill it, but only while nothing is being left out.</summary>
+    private bool ShowsEmptyCategories => !IsVideosRoot || (Filter is FolderFilter.All && Genre is null);
+
     private void Regroup()
     {
         _shown = Arrange();
@@ -607,8 +694,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         IReadOnlyList<FolderCategoryGrouping<StorageItemViewModel>> groupings =
             FolderCategories.Group(_shown, item => item.Path, _categories);
 
-        // An empty category is an invitation to fill it, but only while nothing is being left out.
-        bool showsAll = !IsVideosRoot || (Filter is FolderFilter.All && Genre is null);
+        bool showsAll = ShowsEmptyCategories;
         if (!showsAll) groupings = groupings.Where(g => g.Folders.Count > 0).ToList();
         int lastCategory = groupings.Count(g => g.Category is not null) - 1;
         for (int i = 0; i < groupings.Count; i++)
@@ -843,7 +929,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     private void AddItems(IReadOnlyList<IStorageItem> items)
     {
-        List<StorageItemViewModel> added = items.Select(_storageVmFactory.GetInstance).ToList();
+        List<StorageItemViewModel> added = items.Where(item => !IsHidden(item.Path)).Select(_storageVmFactory.GetInstance).ToList();
         ChooseShape(added);
         foreach (StorageItemViewModel item in added)
         {
@@ -928,6 +1014,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
     }
 
+    /// <summary>Raised just before tiles are taken off the page, so the page can move the focus to one that stays.</summary>
+    public event Action<IReadOnlyCollection<StorageItemViewModel>>? TakingOut;
+
     /// <summary>Raised just before tiles already on screen are replaced, so the page can keep its place.</summary>
     public event Action? Relisting;
 
@@ -951,6 +1040,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     private async Task FetchFolderContentAsync(StorageFolder folder)
     {
+        int generation = ++_listGeneration;
         Items.Clear();
         IsWaiting = true;
         _playableItems.Clear();
@@ -958,11 +1048,14 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         ShowLoadingLineLater();
         await foreach (IReadOnlyList<IStorageItem> items in _filesService.GetSupportedItemsAsync(folder))
         {
+            // Being listed again already: adding these too would show everything twice.
+            if (generation != _listGeneration) return;
             AddItems(items);
             if (!_isActive) break;
             ShowLoadingLineLater();
         }
 
+        if (generation != _listGeneration) return;
         SortItems();
         FinishItems();
     }
@@ -1007,6 +1100,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     private void FinishItems()
     {
+        _loadingTimer.Stop();
         IsEmpty = Items.Count == 0;
 
         // Leaving the page stops the reading early, which leaves the list short.
@@ -1033,7 +1127,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         else
         {
             Items.Clear();
-            foreach (StorageFolder folder in library.Folders)
+            foreach (StorageFolder folder in library.Folders.Where(folder => !IsHidden(folder.Path)))
             {
                 StorageItemViewModel item = _storageVmFactory.GetInstance(folder);
                 item.IsInMusicLibrary = Library is MediaPlaybackType.Music;

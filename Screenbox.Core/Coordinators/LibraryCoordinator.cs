@@ -34,6 +34,7 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
     private readonly ILogger<LibraryCoordinator> _logger;
     private readonly IDatabaseService _database;
     private readonly MediaViewModelFactory _mediaFactory;
+    private readonly IHiddenPathsService _hiddenPaths;
 
     private readonly DispatcherQueueTimer _musicRefreshTimer;
     private readonly DispatcherQueueTimer _videosRefreshTimer;
@@ -55,10 +56,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         LibrarySettingsContext librarySettings,
         IDatabaseService database,
         MediaViewModelFactory mediaFactory,
+        IHiddenPathsService hiddenPaths,
         ILogger<LibraryCoordinator> logger)
     {
         _database = database;
         _mediaFactory = mediaFactory;
+        _hiddenPaths = hiddenPaths;
         _context = context;
         _libraryService = libraryService;
         _librarySettings = librarySettings;
@@ -89,7 +92,7 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         _context.FolderTitles = titles;
 
         string prefix = message.Path.TrimEnd('\\') + '\\';
-        foreach (MediaViewModel media in _context.Videos.Videos.Where(media =>
+        foreach (MediaViewModel media in _context.Videos.All.Where(media =>
                      media.Location.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
         {
             _mediaFactory.Describe(media);
@@ -194,6 +197,7 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         try
         {
             await LoadFolderTitlesAsync();
+            await _hiddenPaths.LoadAsync();
             var progress = new Progress<VideosLibrary>(report =>
             {
                 SetVideos(report, isPartial: true);
@@ -240,7 +244,7 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
             }
         }
 
-        _context.Videos = videos;
+        _context.Videos = videos.Without(_context.Hidden);
     }
 
     public void Dispose()

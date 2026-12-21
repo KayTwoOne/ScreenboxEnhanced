@@ -70,6 +70,7 @@
                 x:Key="ItemFlyout"
                 AddToQueueCommand="{x:Bind ViewModel.AddToQueueCommand}"
                 ContextItem="{x:Bind ViewModel.ContextItem, Mode=OneWay}"
+                HideCommand="{x:Bind Common.HideCommand}"
                 IsAdvancedModeEnabled="{x:Bind Common.IsAdvancedModeEnabled}"
                 PlayCommand="{x:Bind ViewModel.PlayCommand}"
                 PlayNextCommand="{x:Bind ViewModel.PlayNextCommand}"
@@ -316,7 +317,7 @@
                                                 Foreground="{ThemeResource EmberTextMutedBrush}"
                                                 LineHeight="36"
                                                 Style="{StaticResource FigureTextBlockStyle}"
-                                                Text="{x:Bind pages:FolderViewPage.GetFolderCountLabel(FolderCount, FileCount)}" />
+                                                Text="{x:Bind pages:FolderViewPage.GetFolderCountLabel(FolderCount, FileCount), Mode=OneWay}" />
                                         </StackPanel>
                                     </Button>
                                     <!--  An edge for the section without a box: a hairline that fades out to the right.  -->

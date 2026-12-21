@@ -19,6 +19,14 @@ public static class ItemLabelHelper
     private const string ItemSeparator = "; ";
     private const string SpaceSeparator = " ";
 
+    /// <summary>Gets how many things are hidden, or how to hide one.</summary>
+    public static string GetHiddenSummary(int count) =>
+        count == 0 ? Strings.Resources.SettingsHiddenItemsNone : Strings.Resources.HiddenItemsCount(count);
+
+    /// <summary>Gets where a hidden file or folder is.</summary>
+    public static string GetHiddenPlace(bool isFile, string parent) =>
+        isFile ? Strings.Resources.HiddenFilePlace(parent) : Strings.Resources.HiddenFolderPlace(parent);
+
     /// <summary>
     /// Formats an accessible name using a primary title and a secondary subtitle.
     /// </summary>
