@@ -29,6 +29,8 @@
         <!--<x:Double x:Key="SettingsCardActionIconMaxSize">14</x:Double>-->
         <Thickness x:Key="SettingsCardMargin">0,0,0,4</Thickness>
         <x:Double x:Key="SettingsCardButtonMinWidth">120</x:Double>
+        <x:Double x:Key="SettingsChoiceWidth">112</x:Double>
+        <x:Double x:Key="SettingsChoiceSpacing">8</x:Double>
 
         <!--  Section header text style  -->
         <Style
@@ -47,6 +49,31 @@
                 <Setter Property="Padding" Value="18,10,44,12" />
                 <Setter Property="CornerRadius" Value="0" />
             </Style.Setters>
+        </Style>
+
+        <!--
+            Choices in reading order, all one width, wrapping by rows. WinUI's own layout fills column by column, which put
+            90% alone under 75%. The page sets the columns: four, or two when four do not fit, so Bar size never leaves 125% alone.
+        -->
+        <Style x:Key="ChoiceRadioButtonsStyle" TargetType="muxc:RadioButtons">
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="TabNavigation" Value="Once" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="muxc:RadioButtons">
+                        <muxc:ItemsRepeater x:Name="InnerRepeater">
+                            <muxc:ItemsRepeater.Layout>
+                                <muxc:UniformGridLayout
+                                    ItemsStretch="Fill"
+                                    MaximumRowsOrColumns="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=MaxColumns}"
+                                    MinColumnSpacing="{StaticResource SettingsChoiceSpacing}"
+                                    MinItemWidth="{StaticResource SettingsChoiceWidth}"
+                                    MinRowSpacing="{StaticResource SettingsChoiceSpacing}" />
+                            </muxc:ItemsRepeater.Layout>
+                        </muxc:ItemsRepeater>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!--  An accent swatch: a colour dot and its name in an outlined button. The chosen one gains a tick, weight 800 and a 2 px border.  -->
@@ -125,6 +152,15 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!--  A choice in a settings card, as wide as its column. WinUI's own 120 px minimum would overflow a narrow column.  -->
+        <Style
+            x:Key="ChoiceRadioButtonStyle"
+            BasedOn="{StaticResource AccentSwatchRadioButtonStyle}"
+            TargetType="RadioButton">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
 
         <!--  Cards keep their corners whatever the button shape, so only the controls on them change.  -->
@@ -513,57 +549,44 @@
 
                         <ctc:SettingsCard
                             Margin="{StaticResource SettingsCardMargin}"
+                            HorizontalContentAlignment="Stretch"
+                            ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsButtonShapeDescription}"
                             Header="{x:Bind strings:Resources.SettingsButtonShapeHeader}"
                             HeaderIcon="{ui:FontIcon Glyph=&#xE743;}">
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsButtonShapeHeader}"
-                                MaxColumns="3"
-                                SelectedIndex="{x:Bind ViewModel.ButtonShape, Mode=TwoWay}">
-                                <muxc:RadioButtons.Resources>
-                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
-                                </muxc:RadioButtons.Resources>
-                                <RadioButton
-                                    MinWidth="120"
-                                    Content="{x:Bind strings:Resources.ButtonShapeStandard}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton
-                                    MinWidth="120"
-                                    Content="{x:Bind strings:Resources.ButtonShapeRounder}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton
-                                    MinWidth="120"
-                                    Content="{x:Bind strings:Resources.ButtonShapeSquare}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                MaxColumns="4"
+                                SelectedIndex="{x:Bind ViewModel.ButtonShape, Mode=TwoWay}"
+                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
+                                Style="{StaticResource ChoiceRadioButtonsStyle}">
+                                <RadioButton Content="{x:Bind strings:Resources.ButtonShapeStandard}" Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.ButtonShapeRounder}" Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.ButtonShapeSquare}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                             </muxc:RadioButtons>
                         </ctc:SettingsCard>
 
                         <ctc:SettingsCard
                             Margin="{StaticResource SettingsCardMargin}"
+                            HorizontalContentAlignment="Stretch"
+                            ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsPlayBarDescription}"
                             Header="{x:Bind strings:Resources.SettingsPlayBarHeader}"
                             HeaderIcon="{ui:FontIcon Glyph=&#xE768;}">
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsPlayBarHeader}"
-                                MaxColumns="2"
-                                SelectedIndex="{x:Bind ViewModel.PlayBarStyle, Mode=TwoWay}">
-                                <muxc:RadioButtons.Resources>
-                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
-                                </muxc:RadioButtons.Resources>
-                                <RadioButton
-                                    MinWidth="130"
-                                    Content="{x:Bind strings:Resources.PlayBarStandard}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton
-                                    MinWidth="130"
-                                    Content="{x:Bind strings:Resources.PlayBarExpressive}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                MaxColumns="4"
+                                SelectedIndex="{x:Bind ViewModel.PlayBarStyle, Mode=TwoWay}"
+                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
+                                Style="{StaticResource ChoiceRadioButtonsStyle}">
+                                <RadioButton Content="{x:Bind strings:Resources.PlayBarStandard}" Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.PlayBarExpressive}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                             </muxc:RadioButtons>
                         </ctc:SettingsCard>
 
                         <ctc:SettingsCard
                             Margin="{StaticResource SettingsCardMargin}"
-                            HorizontalContentAlignment="Left"
+                            HorizontalContentAlignment="Stretch"
                             ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsPlayBarSizeDescription}"
                             Header="{x:Bind strings:Resources.SettingsPlayBarSizeHeader}"
@@ -571,77 +594,54 @@
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsPlayBarSizeHeader}"
                                 MaxColumns="4"
-                                SelectedIndex="{x:Bind ViewModel.PlayBarSize, Mode=TwoWay}">
-                                <muxc:RadioButtons.Resources>
-                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
-                                </muxc:RadioButtons.Resources>
+                                SelectedIndex="{x:Bind ViewModel.PlayBarSize, Mode=TwoWay}"
+                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
+                                Style="{StaticResource ChoiceRadioButtonsStyle}">
+                                <RadioButton Content="75%" Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="90%" Style="{StaticResource ChoiceRadioButtonStyle}" />
                                 <RadioButton
-                                    MinWidth="140"
-                                    HorizontalAlignment="Stretch"
-                                    Content="75%"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton
-                                    MinWidth="140"
-                                    HorizontalAlignment="Stretch"
-                                    Content="90%"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton
-                                    MinWidth="140"
-                                    HorizontalAlignment="Stretch"
                                     AutomationProperties.Name="{x:Bind strings:Resources.PlayBarSizeDefaultName}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="100%" />
-                                        <TextBlock Foreground="{ThemeResource EmberTextMutedBrush}" Text="{x:Bind strings:Resources.PlayBarSizeDefault}" />
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton
-                                    MinWidth="140"
-                                    HorizontalAlignment="Stretch"
-                                    Content="125%"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                    Content="100%"
+                                    Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="125%" Style="{StaticResource ChoiceRadioButtonStyle}" />
                             </muxc:RadioButtons>
                         </ctc:SettingsCard>
 
                         <ctc:SettingsCard
                             Margin="{StaticResource SettingsCardMargin}"
+                            HorizontalContentAlignment="Stretch"
+                            ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsPosterShapeDescription}"
                             Header="{x:Bind strings:Resources.SettingsPosterShapeHeader}"
                             HeaderIcon="{ui:FontIcon Glyph=&#xE8B9;}">
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsPosterShapeHeader}"
-                                MaxColumns="2"
-                                SelectedIndex="{x:Bind ViewModel.PosterShape, Mode=TwoWay}">
-                                <muxc:RadioButtons.Resources>
-                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
-                                </muxc:RadioButtons.Resources>
-                                <RadioButton
-                                    MinWidth="130"
-                                    Content="{x:Bind strings:Resources.PosterShapePortrait}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton
-                                    MinWidth="130"
-                                    Content="{x:Bind strings:Resources.PosterShapeWide}"
-                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                MaxColumns="4"
+                                SelectedIndex="{x:Bind ViewModel.PosterShape, Mode=TwoWay}"
+                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
+                                Style="{StaticResource ChoiceRadioButtonsStyle}">
+                                <RadioButton Content="{x:Bind strings:Resources.PosterShapePortrait}" Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.PosterShapeWide}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                             </muxc:RadioButtons>
                         </ctc:SettingsCard>
 
                         <ctc:SettingsCard
                             Margin="{StaticResource SettingsCardMargin}"
+                            HorizontalContentAlignment="Stretch"
+                            ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsTileSizeDescription}"
                             Header="{x:Bind strings:Resources.SettingsTileSizeHeader}"
                             HeaderIcon="{ui:FontIcon Glyph=&#xF0E2;}">
-                            <!--  The same chips as Accent colour, so a choice looks chosen the same way everywhere. Columns share the widest width.  -->
+                            <!--  The same chips as Accent colour, so a choice looks chosen the same way everywhere.  -->
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsTileSizeHeader}"
-                                MaxColumns="3"
-                                SelectedIndex="{x:Bind ViewModel.TileSize, Mode=TwoWay}">
-                                <muxc:RadioButtons.Resources>
-                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
-                                </muxc:RadioButtons.Resources>
-                                <RadioButton Content="{x:Bind strings:Resources.TileSizeSmall}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton Content="{x:Bind strings:Resources.TileSizeMedium}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
-                                <RadioButton Content="{x:Bind strings:Resources.TileSizeLarge}" Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                MaxColumns="4"
+                                SelectedIndex="{x:Bind ViewModel.TileSize, Mode=TwoWay}"
+                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
+                                Style="{StaticResource ChoiceRadioButtonsStyle}">
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeSmall}" Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeMedium}" Style="{StaticResource ChoiceRadioButtonStyle}" />
+                                <RadioButton Content="{x:Bind strings:Resources.TileSizeLarge}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                             </muxc:RadioButtons>
                         </ctc:SettingsCard>
 
@@ -670,6 +670,7 @@
                             Padding="14,0"
                             Command="{x:Bind ViewModel.ResetAppearanceCommand}"
                             Content="{x:Bind strings:Resources.ResetAppearance}"
+                            CornerRadius="{ThemeResource MediumControlCornerRadius}"
                             Style="{StaticResource OutlineButtonStyle}" />
                     </StackPanel>
 

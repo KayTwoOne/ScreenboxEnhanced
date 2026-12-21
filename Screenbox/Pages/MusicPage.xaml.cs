@@ -42,6 +42,8 @@ public sealed partial class MusicPage : Page, IContentFrame
         this.InitializeComponent();
         DataContext = Ioc.Default.GetRequiredService<MusicPageViewModel>();
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
+        _ = new HeaderButtonLabels(PageHeader, LayoutRoot, HeaderButtons, (HeaderNewCategoryButton, HeaderNewCategoryButtonText),
+            (HeaderAddFolderButton, HeaderAddFolderButtonText));
         _header = new LibraryFolderHeader(ContentFrame, FolderCountText, FolderCountShortText, FolderCountHost,
             HeaderNewCategoryButton, () => ViewModel.HasContent);
 

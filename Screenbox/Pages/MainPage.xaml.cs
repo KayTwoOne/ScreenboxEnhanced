@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.DependencyInjection;
+using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core;
 using Screenbox.Core.Contexts;
@@ -21,6 +22,7 @@ using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media.Animation;
 using Windows.UI.Xaml.Navigation;
+using Windows.UI.Xaml.Shapes;
 
 using NavigationView = Microsoft.UI.Xaml.Controls.NavigationView;
 using NavigationViewBackRequestedEventArgs = Microsoft.UI.Xaml.Controls.NavigationViewBackRequestedEventArgs;
@@ -34,6 +36,12 @@ namespace Screenbox.Pages;
 
 public sealed partial class MainPage : Page, IContentFrame
 {
+    /// <summary>The page's top edge below the title bar, as MainPage.xaml sets it.</summary>
+    internal const double ContentFrameTop = 32;
+
+    /// <summary>The page's top edge while the app's name sits over the page: 24 px further down, clear of the name.</summary>
+    private const double ContentFrameNarrowTop = ContentFrameTop + 24;
+
     public Type ContentSourcePageType => ContentFrame.SourcePageType;
 
     public object? FrameContent => ContentFrame.Content;
@@ -57,6 +65,7 @@ public sealed partial class MainPage : Page, IContentFrame
 
     // The scan's progress while the pane is only wide enough for icons.
     private readonly PathIcon _scanIcon = new();
+    private bool _areNavigationItemsShaped;
 
     // Held in fields because their change events stop firing once these are collected.
     private readonly AccessibilitySettings _accessibilitySettings = new();
@@ -166,6 +175,7 @@ public sealed partial class MainPage : Page, IContentFrame
         SystemNavigationManager.GetForCurrentView().BackRequested += System_BackRequested;
         Window.Current.CoreWindow.PointerPressed += CoreWindow_PointerPressed;
         ViewModel.NavigationViewDisplayMode = (Windows.UI.Xaml.Controls.NavigationViewDisplayMode)NavView.DisplayMode;
+        ShapeNavigationItems();
 
         if (!ViewModel.PlayerVisible)
         {
@@ -417,9 +427,43 @@ public sealed partial class MainPage : Page, IContentFrame
     private string GetScanName(MetadataScanProgress progress) =>
         ItemLabelHelper.FormatAccessibleName(GetScanTitle(progress), GetScanDetail(progress));
 
+    /// <summary>
+    /// Gives the sidebar's 36 px items the corners of their height. Rounder's half circle at an item's left end would
+    /// slice the selection marker, so the marker moves in clear of the curve.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
+    private void ShapeNavigationItems()
+    {
+        // The shape only changes at start-up, and MainPage can load again.
+        if (_areNavigationItemsShaped) return;
+        _areNavigationItemsShaped = true;
+        double inset = AppearanceResources.MediumControlRadius > 8 ? 6 : 0;
+        IEnumerable<NavigationViewItem> items = NavView.MenuItems.Concat(NavView.FooterMenuItems)
+            .OfType<NavigationViewItem>().Append(ScanNavItem).Distinct();
+        foreach (NavigationViewItem item in items)
+        {
+            item.CornerRadius = new CornerRadius(AppearanceResources.MediumControlRadius);
+            if (inset == 0) continue;
+
+            // WinUI wraps the marker in a grid of its own so that the marker's offset, which its slide between items
+            // animates, stays at zero. Moving the wrapper keeps that.
+            void Indent() =>
+                (item.FindDescendant<Rectangle>(r => r.Name == "SelectionIndicator")?.Parent as FrameworkElement)?
+                    .SetValue(MarginProperty, new Thickness(inset, 0, 0, 0));
+            item.Loaded += (_, _) => Indent();
+            Indent();
+        }
+    }
+
     private void UpdateNavigationViewState(NavigationViewDisplayMode displayMode, bool paneOpen)
     {
         ScanNavItem.Icon = paneOpen ? null : _scanIcon;
+
+        // The app's name sits over the page's top left corner unless the full sidebar is open beside it, so the page
+        // moves down clear of it. Home raises its banner past this margin, so the banner still reaches the top edge.
+        bool isNameOverPage = !(displayMode == NavigationViewDisplayMode.Expanded && paneOpen);
+        ContentFrame.Margin = new Thickness(0, isNameOverPage ? ContentFrameNarrowTop : ContentFrameTop, 0, 0);
+
         if (ViewModel.PlayerVisible)
         {
             VisualStateManager.GoToState(this, "Hidden", MotionHelper.IsMotionAllowed);

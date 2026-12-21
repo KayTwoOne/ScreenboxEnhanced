@@ -164,7 +164,7 @@
                 Text="{x:Bind strings:Resources.Home}" />
         </Grid>
 
-        <!--  Raised past ContentFrame's 32 px top margin, so the hero runs to the window's top edge. The code keeps the scroll bar where it was.  -->
+        <!--  Raised past ContentFrame's top margin, so the hero runs to the window's top edge. RaiseToWindowTop sets the margin and keeps the scroll bar where it was.  -->
         <ScrollViewer
             x:Name="ContentViewer"
             Grid.Row="1"
@@ -486,6 +486,7 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         AutomationProperties.Name="{x:Bind strings:Resources.ClearRecentName}"
+                        CornerRadius="{ThemeResource MediumControlCornerRadius}"
                         Style="{StaticResource OutlineButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <FontIcon FontSize="16" Glyph="&#xE74D;" />
@@ -525,6 +526,7 @@
                                             Click="ClearRecentFlyoutButton_OnClick"
                                             Command="{x:Bind ViewModel.ClearRecentCommand}"
                                             Content="{x:Bind strings:Resources.ClearRecentConfirm}"
+                                            CornerRadius="{ThemeResource MediumControlCornerRadius}"
                                             Style="{StaticResource AccentButtonStyle}" />
                                         <Button
                                             x:Name="ClearRecentCancelButton"
@@ -532,7 +534,8 @@
                                             Height="36"
                                             HorizontalAlignment="Stretch"
                                             Click="ClearRecentFlyoutButton_OnClick"
-                                            Content="{x:Bind strings:Resources.Cancel}" />
+                                            Content="{x:Bind strings:Resources.Cancel}"
+                                            CornerRadius="{ThemeResource MediumControlCornerRadius}" />
                                     </Grid>
                                 </StackPanel>
                             </Flyout>

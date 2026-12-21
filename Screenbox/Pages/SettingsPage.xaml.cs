@@ -187,6 +187,18 @@ public sealed partial class SettingsPage : Page
     private string GetReduceMotionDescription(bool followsWindows) =>
         followsWindows ? Strings.Resources.SettingsReduceMotionUnavailable : Strings.Resources.SettingsReduceMotionDescription;
 
+    /// <summary>
+    /// A card's choices in four columns, or two when four do not fit: three would leave Bar size's 125% alone. Every
+    /// card switches at the same width, so the choices stay one width down the page.
+    /// </summary>
+    [DynamicWindowsRuntimeCast(typeof(Microsoft.UI.Xaml.Controls.RadioButtons))]
+    private void ChoiceRadioButtons_OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double choiceWidth = (double)Resources["SettingsChoiceWidth"];
+        double spacing = (double)Resources["SettingsChoiceSpacing"];
+        ((Microsoft.UI.Xaml.Controls.RadioButtons)sender).MaxColumns = e.NewSize.Width >= 4 * choiceWidth + 3 * spacing ? 4 : 2;
+    }
+
     private CornerRadius GetButtonCorners(int shape) => new(ButtonShapes.GetTallControlRadius((ButtonShapeOption)shape));
 
     /// <summary>Draws each theme's card as the chosen app theme would show it, before the restart Ultra dark needs.</summary>

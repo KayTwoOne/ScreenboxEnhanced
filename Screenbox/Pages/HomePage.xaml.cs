@@ -46,6 +46,9 @@ public sealed partial class HomePage : Page
 
     private readonly SelectDeselectAllCommand _selectionCommand;
     private ScrollBar? _pageScrollBar;
+    private Frame? _raisedFrame;
+    private long _frameMarginToken;
+    private long _headerVisibilityToken;
     private double _heroWidth;
 
     public HomePage()
@@ -159,11 +162,31 @@ public sealed partial class HomePage : Page
     private void ContentViewer_OnLoaded(object sender, RoutedEventArgs e)
     {
         Common.PropertyChanged += Common_OnPropertyChanged;
+        // Kept, so the callback comes off the frame it went on even if the page has left it by Unloaded.
+        _raisedFrame = Frame;
+        if (_raisedFrame is not null) _frameMarginToken = _raisedFrame.RegisterPropertyChangedCallback(MarginProperty, (_, _) => RaiseToWindowTop());
+        _headerVisibilityToken = HeaderGrid.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => RaiseToWindowTop());
+        RaiseToWindowTop();
     }
 
     private void ContentViewer_OnUnloaded(object sender, RoutedEventArgs e)
     {
         Common.PropertyChanged -= Common_OnPropertyChanged;
+        _raisedFrame?.UnregisterPropertyChangedCallback(MarginProperty, _frameMarginToken);
+        _raisedFrame = null;
+        HeaderGrid.UnregisterPropertyChangedCallback(VisibilityProperty, _headerVisibilityToken);
+    }
+
+    /// <summary>
+    /// Raises the page past ContentFrame's top margin, so the hero runs to the window's top edge. MainPage deepens the
+    /// margin while the app's name sits over the page, which moves the page's own title down without moving the hero.
+    /// With no hero the page has a title instead, and what follows keeps its usual distance below it.
+    /// </summary>
+    private void RaiseToWindowTop()
+    {
+        double raise = HeaderGrid.Visibility == Visibility.Visible ? MainPage.ContentFrameTop : Frame?.Margin.Top ?? 0;
+        ContentViewer.Margin = new Thickness(0, -raise, 0, 0);
+        ApplyPageScrollBarMargin();
     }
 
     private void ContentViewer_OnSizeChanged(object sender, SizeChangedEventArgs e)

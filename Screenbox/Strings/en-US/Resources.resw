@@ -1513,10 +1513,7 @@
     <value>Bar size</value>
   </data>
   <data name="SettingsPlayBarSizeDescription" xml:space="preserve">
-    <value>How large the play bar's buttons are</value>
-  </data>
-  <data name="PlayBarSizeDefault" xml:space="preserve">
-    <value>Default</value>
+    <value>How large the play bar's buttons are. 100% is the default</value>
   </data>
   <data name="PlayBarSizeDefaultName" xml:space="preserve">
     <value>100%, default</value>

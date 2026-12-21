@@ -43,6 +43,8 @@ public sealed partial class VideosPage : Page, IContentFrame
         this.InitializeComponent();
         DataContext = Ioc.Default.GetRequiredService<VideosPageViewModel>();
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
+        _ = new HeaderButtonLabels(PageHeader, LayoutRoot, HeaderButtons, (HeaderNewCategoryButton, HeaderNewCategoryButtonText),
+            (HeaderAddFolderButton, HeaderAddFolderButtonText));
         _header = new LibraryFolderHeader(ContentFrame, FolderCountText, FolderCountShortText, FolderCountHost,
             HeaderNewCategoryButton, () => ViewModel.HasVideos);
 

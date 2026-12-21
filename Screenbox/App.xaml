@@ -95,9 +95,11 @@
                             <x:Double x:Key="ContentPageBottomPaddingHeight">148</x:Double>
 
                             <CornerRadius x:Key="CircularCornerRadius">99</CornerRadius>
-                            <!--  AppearanceResources replaces these three at start-up, for the button shape and the theme's tiles. Read them with ThemeResource.  -->
+                            <!--  AppearanceResources replaces these at start-up, for the button shape and the theme's tiles. Read them with ThemeResource.  -->
+                            <CornerRadius x:Key="MediumControlCornerRadius">4</CornerRadius>
                             <CornerRadius x:Key="TallControlCornerRadius">4</CornerRadius>
                             <CornerRadius x:Key="CheckBoxCornerRadius">4</CornerRadius>
+                            <CornerRadius x:Key="MenuItemCornerRadius">4</CornerRadius>
                             <CornerRadius x:Key="MediaItemCornerRadius">8</CornerRadius>
 
                             <NavigationViewDisplayMode x:Key="MinimalNavigationViewDisplayMode">Minimal</NavigationViewDisplayMode>
@@ -200,9 +202,211 @@
                 <Setter Property="UseLayoutRounding" Value="False" />
             </Style>
 
+            <!--
+                WinUI's text styles, with the app's body font. WinUI's own name XamlAutoFontFamily outright, which is the system
+                font, so these replace them by key. ThemeResource lets High Contrast's font in while the app runs.
+            -->
+            <Style x:Key="BaseTextBlockStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+                <Setter Property="FontSize" Value="{StaticResource BodyTextBlockFontSize}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="LineStackingStrategy" Value="MaxHeight" />
+                <Setter Property="TextLineBounds" Value="Full" />
+            </Style>
+            <Style
+                x:Key="BodyTextBlockStyle"
+                BasedOn="{StaticResource BaseTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="LineHeight" Value="20" />
+            </Style>
+            <Style
+                x:Key="BodyStrongTextBlockStyle"
+                BasedOn="{StaticResource BaseTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="LineHeight" Value="20" />
+            </Style>
+            <Style
+                x:Key="CaptionTextBlockStyle"
+                BasedOn="{StaticResource BaseTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="FontSize" Value="{StaticResource CaptionTextBlockFontSize}" />
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="LineHeight" Value="16" />
+            </Style>
+            <Style
+                x:Key="SubtitleTextBlockStyle"
+                BasedOn="{StaticResource BaseTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="FontSize" Value="{StaticResource SubtitleTextBlockFontSize}" />
+                <Setter Property="OpticalMarginAlignment" Value="TrimSideBearings" />
+            </Style>
+            <Style
+                x:Key="TitleTextBlockStyle"
+                BasedOn="{StaticResource BaseTextBlockStyle}"
+                TargetType="TextBlock">
+                <Setter Property="FontSize" Value="{StaticResource TitleTextBlockFontSize}" />
+                <Setter Property="OpticalMarginAlignment" Value="TrimSideBearings" />
+            </Style>
+
             <!--  A check box never goes round with the Rounder button shape, or it would read as a radio button.  -->
             <Style BasedOn="{StaticResource DefaultCheckBoxStyle}" TargetType="CheckBox">
                 <Setter Property="CornerRadius" Value="{ThemeResource CheckBoxCornerRadius}" />
+            </Style>
+
+            <!--  Menu rows take the app's font, which WinUI's menu styles leave to the system's, and keep small corners.  -->
+            <Style BasedOn="{StaticResource DefaultToggleMenuFlyoutItemStyle}" TargetType="ToggleMenuFlyoutItem">
+                <Setter Property="CornerRadius" Value="{ThemeResource MenuItemCornerRadius}" />
+                <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+            </Style>
+            <Style BasedOn="{StaticResource DefaultMenuFlyoutSubItemStyle}" TargetType="MenuFlyoutSubItem">
+                <Setter Property="CornerRadius" Value="{ThemeResource MenuItemCornerRadius}" />
+                <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+            </Style>
+            <Style BasedOn="{StaticResource DefaultRadioMenuFlyoutItemStyle}" TargetType="muxc:RadioMenuFlyoutItem">
+                <Setter Property="CornerRadius" Value="{ThemeResource MenuItemCornerRadius}" />
+                <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+            </Style>
+
+            <!--
+                WinUI 2.8.7's MenuFlyoutItem style (MIT License), with these changes. It sits here, not in a dictionary of its
+                own, as only the root dictionary can see WinUI's menu keys.
+                Change: the app's font and MenuItemCornerRadius, as for the other menu rows above.
+                Change: the shortcut's top margin is 2, not 4, which sets it on the same baseline as the item's name, and it
+                ends 3 px in, on the same line as a submenu's arrow, whose glyph is drawn 3 px inside its box.
+            -->
+            <Style TargetType="MenuFlyoutItem">
+                <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource MenuFlyoutItemBackgroundBrush}" />
+                <Setter Property="BorderThickness" Value="{ThemeResource MenuFlyoutItemBorderThickness}" />
+                <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutItemForeground}" />
+                <Setter Property="Padding" Value="{ThemeResource MenuFlyoutItemThemePadding}" />
+                <Setter Property="FontSize" Value="{ThemeResource ControlContentThemeFontSize}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="UseSystemFocusVisuals" Value="{ThemeResource UseSystemFocusVisuals}" />
+                <Setter Property="KeyboardAcceleratorPlacementMode" Value="Hidden" />
+                <Setter Property="CornerRadius" Value="{ThemeResource MenuItemCornerRadius}" />
+                <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuFlyoutItem">
+                            <Grid
+                                x:Name="LayoutRoot"
+                                Margin="{ThemeResource MenuFlyoutItemMargin}"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}" />
+                                                <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
+                                                <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
+                                                <Setter Target="KeyboardAcceleratorTextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}" />
+                                                <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}" />
+                                                <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}" />
+                                                <Setter Target="KeyboardAcceleratorTextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutItemBackgroundDisabled}" />
+                                                <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}" />
+                                                <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundDisabled}" />
+                                                <Setter Target="KeyboardAcceleratorTextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="CheckPlaceholderStates">
+                                        <VisualState x:Name="NoPlaceholder" />
+                                        <VisualState x:Name="CheckPlaceholder">
+                                            <VisualState.Setters>
+                                                <Setter Target="TextBlock.Margin" Value="{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="IconPlaceholder">
+                                            <VisualState.Setters>
+                                                <Setter Target="TextBlock.Margin" Value="{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}" />
+                                                <Setter Target="IconRoot.Visibility" Value="Visible" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckAndIconPlaceholder">
+                                            <VisualState.Setters>
+                                                <Setter Target="TextBlock.Margin" Value="{ThemeResource MenuFlyoutItemDoublePlaceholderThemeThickness}" />
+                                                <Setter Target="IconRoot.Margin" Value="{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}" />
+                                                <Setter Target="IconRoot.Visibility" Value="Visible" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <!-- Narrow padding is only applied when flyout was invoked with pen, mouse or keyboard. -->
+                                    <!-- Default padding is applied for all other cases including touch. -->
+                                    <VisualStateGroup x:Name="PaddingSizeStates">
+                                        <VisualState x:Name="DefaultPadding" />
+                                        <VisualState x:Name="NarrowPadding">
+                                            <Storyboard>
+                                                <ObjectAnimationUsingKeyFrames Storyboard.TargetName="LayoutRoot" Storyboard.TargetProperty="Padding">
+                                                    <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource MenuFlyoutItemThemePaddingNarrow}" />
+                                                </ObjectAnimationUsingKeyFrames>
+                                            </Storyboard>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="KeyboardAcceleratorTextVisibility">
+                                        <VisualState x:Name="KeyboardAcceleratorTextCollapsed" />
+                                        <VisualState x:Name="KeyboardAcceleratorTextVisible">
+                                            <VisualState.Setters>
+                                                <Setter Target="KeyboardAcceleratorTextBlock.Visibility" Value="Visible" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Viewbox
+                                    x:Name="IconRoot"
+                                    Width="16"
+                                    Height="16"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed">
+                                    <ContentPresenter x:Name="IconContent" Content="{TemplateBinding Icon}" />
+                                </Viewbox>
+                                <TextBlock
+                                    x:Name="TextBlock"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Foreground="{TemplateBinding Foreground}"
+                                    Text="{TemplateBinding Text}"
+                                    TextTrimming="{ThemeResource MenuFlyoutItemTextTrimming}" />
+                                <TextBlock
+                                    x:Name="KeyboardAcceleratorTextBlock"
+                                    Grid.Column="1"
+                                    MinWidth="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.KeyboardAcceleratorTextMinWidth}"
+                                    Margin="24,2,3,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Foreground="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Text="{TemplateBinding KeyboardAcceleratorTextOverride}"
+                                    Visibility="Collapsed" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <Style BasedOn="{StaticResource DefaultSliderStyle}" TargetType="Slider">

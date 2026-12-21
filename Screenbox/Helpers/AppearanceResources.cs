@@ -56,10 +56,13 @@ public static class AppearanceResources
     /// <summary>Gets <see cref="TileRadius"/> for a compiled binding to a corner radius.</summary>
     public static CornerRadius TileCornerRadius => new(TileRadius);
 
-    /// <summary>The corner radius of buttons and fields up to 36 px tall, from the button shape the app started with.</summary>
+    /// <summary>The corner radius of 32 px buttons and fields, from the button shape the app started with.</summary>
     public static double ControlRadius { get; private set; } = ButtonShapes.GetControlRadius(ButtonShapeOption.Standard);
 
-    /// <summary>The corner radius of buttons taller than 36 px, from the button shape the app started with.</summary>
+    /// <summary>The corner radius of 36 px buttons and the sidebar's items, from the button shape the app started with.</summary>
+    public static double MediumControlRadius { get; private set; } = ButtonShapes.GetMediumControlRadius(ButtonShapeOption.Standard);
+
+    /// <summary>The corner radius of 44 px buttons, from the button shape the app started with.</summary>
     public static double TallControlRadius { get; private set; } = ButtonShapes.GetTallControlRadius(ButtonShapeOption.Standard);
 
     /// <summary>Whether Windows' own Animation effects setting is on.</summary>
@@ -169,6 +172,7 @@ public static class AppearanceResources
         {
             TileRadius = ColourThemes.Get(settings.ColourTheme).TileRadius;
             ControlRadius = ButtonShapes.GetControlRadius(settings.ButtonShape);
+            MediumControlRadius = ButtonShapes.GetMediumControlRadius(settings.ButtonShape);
             TallControlRadius = ButtonShapes.GetTallControlRadius(settings.ButtonShape);
             if (settings.ColourTheme == ColourThemeOption.Ember && settings.ButtonShape == ButtonShapeOption.Standard) return;
 
@@ -176,8 +180,10 @@ public static class AppearanceResources
             {
                 ["MediaItemCornerRadius"] = new CornerRadius(ColourThemes.GetTileContainerRadius(TileRadius)),
                 ["ControlCornerRadius"] = new CornerRadius(ControlRadius),
+                ["MediumControlCornerRadius"] = new CornerRadius(MediumControlRadius),
                 ["TallControlCornerRadius"] = new CornerRadius(TallControlRadius),
-                ["CheckBoxCornerRadius"] = new CornerRadius(ButtonShapes.GetCheckBoxRadius(settings.ButtonShape)),
+                ["CheckBoxCornerRadius"] = new CornerRadius(ButtonShapes.GetSmallRadius(settings.ButtonShape)),
+                ["MenuItemCornerRadius"] = new CornerRadius(ButtonShapes.GetSmallRadius(settings.ButtonShape)),
             });
         }
         catch (Exception e)

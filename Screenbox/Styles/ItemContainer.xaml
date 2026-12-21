@@ -249,8 +249,9 @@
         <Setter Property="BorderBrush" Value="{ThemeResource MediaListViewHeaderItemBorderBrush}" />
         <Setter Property="BorderThickness" Value="{ThemeResource ButtonBorderThemeThickness}" />
         <Setter Property="CornerRadius" Value="{ThemeResource MediaItemCornerRadius}" />
-        <Setter Property="Margin" Value="4,0,4,4" />
-        <Setter Property="Padding" Value="11,7,11,7" />
+        <!--  The letter starts on the page's left edge, with its hover box 4 px out like a category heading's.  -->
+        <Setter Property="Margin" Value="0,0,4,4" />
+        <Setter Property="Padding" Value="3,7,11,7" />
         <!--<Setter Property="HorizontalContentAlignment" Value="Left" />-->
         <!--<Setter Property="VerticalContentAlignment" Value="Top" />-->
         <!--<Setter Property="MinHeight" Value="{ThemeResource GridViewHeaderItemMinHeight}" />-->
@@ -326,8 +327,9 @@
         <Setter Property="BorderBrush" Value="{ThemeResource MediaListViewHeaderItemBorderBrush}" />
         <Setter Property="BorderThickness" Value="{ThemeResource ButtonBorderThemeThickness}" />
         <Setter Property="CornerRadius" Value="{ThemeResource MediaItemCornerRadius}" />
-        <Setter Property="Margin" Value="4,0,4,4" />
-        <Setter Property="Padding" Value="11,7,11,7" />
+        <!--  The letter starts on the page's left edge, with its hover box 4 px out like a category heading's.  -->
+        <Setter Property="Margin" Value="0,0,4,4" />
+        <Setter Property="Padding" Value="3,7,11,7" />
         <!--<Setter Property="HorizontalContentAlignment" Value="Left" />-->
         <!--<Setter Property="VerticalContentAlignment" Value="Top" />-->
         <!--<Setter Property="MinHeight" Value="{ThemeResource ListViewHeaderItemMinHeight}" />-->
