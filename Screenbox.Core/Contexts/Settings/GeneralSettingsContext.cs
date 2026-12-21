@@ -28,6 +28,10 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
     private const string DiscordEnabledKey = "Discord/Enabled";
     private const string DiscordShowArtworkKey = "Discord/ShowArtwork";
     private const string DiscordShowEpisodeTitleKey = "Discord/ShowEpisodeTitle";
+    private const string IsSetupDoneKey = "General/SetupDone";
+    private const string CheckForUpdatesKey = "Updates/CheckDaily";
+    private const string LastUpdateCheckKey = "Updates/LastCheck";
+    private const string LatestVersionKey = "Updates/LatestVersion";
 
     /// <summary>
     /// Stored by number as before, so Auto, Light and Dark keep the values <see cref="Windows.UI.Xaml.ElementTheme"/> uses.
@@ -152,6 +156,34 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
     {
         get => Get(MultipleInstancesKey, false);
         set => Set(MultipleInstancesKey, value);
+    }
+
+    /// <summary>Whether the first run's steps have been finished or skipped, after which they never show again.</summary>
+    public bool IsSetupDone
+    {
+        get => Get(IsSetupDoneKey, false);
+        set => Set(IsSetupDoneKey, value);
+    }
+
+    /// <summary>Whether to ask GitHub for the newest version once a day. Off until the user turns it on, like everything online.</summary>
+    public bool CheckForUpdates
+    {
+        get => Get(CheckForUpdatesKey, false);
+        set => Set(CheckForUpdatesKey, value);
+    }
+
+    /// <summary>When GitHub last answered, in seconds since 1970, or 0.</summary>
+    public double LastUpdateCheck
+    {
+        get => Get(LastUpdateCheckKey, 0d);
+        set => Set(LastUpdateCheckKey, value);
+    }
+
+    /// <summary>The newest version GitHub last gave, or empty.</summary>
+    public string LatestVersion
+    {
+        get => Get(LatestVersionKey, string.Empty);
+        set => Set(LatestVersionKey, value);
     }
 
     public GeneralSettingsContext(ISettingsStorage storage) : base(storage)

@@ -42,6 +42,9 @@ public sealed partial class MainPage : Page, IContentFrame
 
     private MainPageViewModel ViewModel => (MainPageViewModel)DataContext;
 
+    /// <summary>Gets whether the player covers the pages.</summary>
+    internal bool IsPlayerVisible => ViewModel.PlayerVisible;
+
     private MetadataScanContext Scan { get; } = Ioc.Default.GetRequiredService<MetadataScanContext>();
 
     private static readonly FontWeight NavItemWeight = new() { Weight = 400 };

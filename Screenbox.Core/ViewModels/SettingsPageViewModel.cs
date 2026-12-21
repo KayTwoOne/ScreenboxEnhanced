@@ -104,6 +104,18 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     /// <summary>Gets where the Discord activity stands.</summary>
     [ObservableProperty] public partial DiscordStatus DiscordConnectionStatus { get; set; }
 
+    /// <summary>Gets or sets whether to ask for the newest version once a day.</summary>
+    [ObservableProperty] public partial bool CheckForUpdates { get; set; }
+
+    /// <summary>Gets what is known about a newer version.</summary>
+    [ObservableProperty] public partial UpdateState UpdateState { get; set; }
+
+    /// <summary>Gets this app's version.</summary>
+    public string CurrentVersion => _updateService.CurrentVersion.ToString();
+
+    /// <summary>Gets the newer version there is, or an empty string.</summary>
+    public string NewerVersion => _updateService.NewerVersion?.ToString() ?? string.Empty;
+
     [ObservableProperty] public partial IReadOnlyList<StorageFolder> MusicLocations { get; set; } = [];
 
     [ObservableProperty] public partial IReadOnlyList<StorageFolder> VideoLocations { get; set; } = [];
@@ -132,6 +144,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private readonly DeviceWatcher? _portableStorageDeviceWatcher;
     private readonly IPlaybackProgressTracker _playbackProgressTracker;
     private readonly IDiscordPresenceService _discordPresenceService;
+    private readonly IUpdateService _updateService;
     private readonly ILogger<SettingsPageViewModel> _logger;
     private static InitialValues? _initialValues;
     private StorageLibrary? _videosLibrary;
@@ -163,6 +176,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         IRecentMediaCoordinator recentMediaCoordinator,
         IPlaybackProgressTracker playbackProgressTracker,
         IDiscordPresenceService discordPresenceService,
+        IUpdateService updateService,
         ILogger<SettingsPageViewModel> logger)
     {
         PlayerSettings = playerSettings;
@@ -177,6 +191,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         _recentMediaCoordinator = recentMediaCoordinator;
         _playbackProgressTracker = playbackProgressTracker;
         _discordPresenceService = discordPresenceService;
+        _updateService = updateService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _storageDeviceRefreshTimer = _dispatcherQueue.CreateTimer();
@@ -221,6 +236,8 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         DiscordShowArtwork = GeneralSettings.DiscordShowArtwork;
         DiscordShowEpisodeTitle = GeneralSettings.DiscordShowEpisodeTitle;
         DiscordConnectionStatus = _discordPresenceService.Status;
+        CheckForUpdates = GeneralSettings.CheckForUpdates;
+        UpdateState = _updateService.NewerVersion is null ? UpdateState.Unknown : UpdateState.Available;
 
         // Setting initial values for relaunch check
         _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, Language, AccentMode, CustomAccent, GeneralSettings.Theme, ColourTheme, ButtonShape);
@@ -363,6 +380,25 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         if (value == GeneralSettings.DiscordShowEpisodeTitle) return;
         GeneralSettings.DiscordShowEpisodeTitle = value;
         _discordPresenceService.Refresh();
+    }
+
+    partial void OnCheckForUpdatesChanged(bool value) => GeneralSettings.CheckForUpdates = value;
+
+    /// <summary>Asks for the newest version, or opens its page once there is one to read about.</summary>
+    [RelayCommand]
+    private async Task CheckForUpdatesNowAsync()
+    {
+        if (UpdateState == UpdateState.Available)
+        {
+            await Launcher.LaunchUriAsync(UpdateService.ReleasePage);
+            return;
+        }
+
+        UpdateState state = await _updateService.CheckAsync(CancellationToken.None);
+
+        // The same answer twice still has to be shown as a new one.
+        UpdateState = UpdateState.Unknown;
+        UpdateState = state;
     }
 
     /// <summary>Follows the Discord helper's status, which arrives on a background thread.</summary>
@@ -540,6 +576,35 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         {
             // pass
         }
+    }
+
+    /// <summary>
+    /// Turns online posters on as the first run's steps were left. A key alone says that TMDB is wanted. With neither
+    /// chosen nothing changes, so turning them on later in Settings still finds every source as it was.
+    /// </summary>
+    public void ChooseMetadataSources(bool useAnimeSources, string tmdbKey)
+    {
+        tmdbKey = tmdbKey.Trim();
+        if (!useAnimeSources && tmdbKey.Length == 0) return;
+        MetadataUseAniList = useAnimeSources;
+        MetadataUseJikan = useAnimeSources;
+        MetadataUseTmdb = tmdbKey.Length > 0;
+        if (tmdbKey.Length > 0) TmdbApiKey = tmdbKey;
+        MetadataEnabled = true;
+    }
+
+    /// <summary>Counts the videos read so far in one of the library's folders.</summary>
+    public int CountVideos(StorageFolder folder)
+    {
+        string prefix = folder.Path.TrimEnd('\\') + '\\';
+        return _libraryContext.Videos.Videos.Count(video => video.Location.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Looks for posters after the first run's steps, once the folders just added have been read.</summary>
+    public async Task ScanNewLibraryAsync()
+    {
+        while (_libraryContext.IsLoadingVideos) await Task.Delay(500);
+        if (MetadataEnabled && !MetadataScan.IsScanning && _libraryContext.Videos.Videos.Count > 0) ToggleLibraryScan();
     }
 
     /// <summary>Starts the library scan, or stops the one that is running, whichever page started it.</summary>

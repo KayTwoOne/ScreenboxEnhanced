@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.Models.Serialization;
 
@@ -41,6 +42,7 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
               coverImage { extraLarge large }
               format
               episodes
+              genres
             }
           }
         }
@@ -76,14 +78,18 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
     /// Finds an entry's cover by its AniList id, for a show whose poster has no web address of its own: one scraped
     /// before addresses were kept, or one the user chose from a file. Null when the id is unknown or the request fails.
     /// </summary>
-    public async Task<string?> GetPosterUrlAsync(string id, CancellationToken ct)
+    public async Task<string?> GetPosterUrlAsync(string id, CancellationToken ct) =>
+        (await FindByIdAsync(id, ct).ConfigureAwait(false))?.PosterUrl;
+
+    /// <summary>Finds an entry's titles, cover and genres by its AniList id. Null when the id is unknown or the request fails.</summary>
+    public async Task<MetadataMatch?> FindByIdAsync(string id, CancellationToken ct)
     {
         if (!int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int number)) return null;
 
         // The id is a number from the app's own cache, so it goes into the query text and the search's models are reused.
-        string byId = $$"""query { Page(perPage: 1) { media(id: {{number}}, type: ANIME) { id title { romaji english } coverImage { extraLarge large } } } }""";
+        string byId = $$"""query { Page(perPage: 1) { media(id: {{number}}, type: ANIME) { id title { romaji english } coverImage { extraLarge large } genres } } }""";
         IReadOnlyList<MetadataMatch> found = await QueryAsync(byId, "id " + id, ct).ConfigureAwait(false);
-        return found.Count > 0 ? found[0].PosterUrl : null;
+        return found.Count > 0 ? found[0] : null;
     }
 
     private async Task<IReadOnlyList<MetadataMatch>> QueryAsync(string graphQuery, string query, CancellationToken ct)
@@ -162,7 +168,8 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
                     PickCoverUrl(item.CoverImage),
                     Format: MediaFormats.Parse(item.Format),
                     Episodes: item.Episodes,
-                    OtherTitle: item.Title?.Romaji));
+                    OtherTitle: item.Title?.Romaji,
+                    Genres: MediaGenres.FromNames(item.Genres)));
             }
 
             return matches;

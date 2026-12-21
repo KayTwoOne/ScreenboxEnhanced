@@ -506,4 +506,47 @@ public sealed class HomePageViewModelTests
         await Assert.That(sentQueue.Items[1].Media).IsSameReferenceAs(singleTrack);
         await Assert.That(sentQueue.Items[1].Origin).IsNull();
     }
+
+    [Test]
+    public async Task ShouldOfferSetup_OnlyWhileTheLibraryIsEmptyAndNobodyHasClosedIt()
+    {
+        var messenger = new StrongReferenceMessenger();
+        var recentContext = new RecentContext(messenger);
+        var coordinator = new DummyCoordinator();
+        var selection = new SelectionViewModel();
+        var libraryContext = new LibraryContext();
+        var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
+        var settingsStorage = new MemorySettingsStorage();
+        var generalSettings = new GeneralSettingsContext(settingsStorage);
+
+        var vm = new HomePageViewModel(
+            recentContext,
+            coordinator,
+            selection,
+            mediaFactory,
+            null!,
+            generalSettings,
+            null!,
+            new WatchStateContext(null!, mediaFactory, null!, NullLogger<WatchStateContext>.Instance),
+            libraryContext,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            NullLogger<HomePageViewModel>.Instance,
+            messenger);
+
+        await Assert.That(vm.ShouldOfferSetup).IsFalse();
+
+        // Nothing has been read yet, so an empty list says nothing about the library.
+        vm.IsLibraryEmpty = true;
+        await Assert.That(vm.ShouldOfferSetup).IsFalse();
+
+        libraryContext.HasReadVideos = true;
+        await Assert.That(vm.ShouldOfferSetup).IsTrue();
+
+        generalSettings.IsSetupDone = true;
+        await Assert.That(vm.ShouldOfferSetup).IsFalse();
+    }
 }

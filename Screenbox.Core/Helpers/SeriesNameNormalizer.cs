@@ -19,15 +19,15 @@ public static partial class SeriesNameNormalizer
     private static readonly string[] NonSeriesFolderNames =
         ["extras", "specials", "ncop & nced", "ncop", "nced", "oad", "ova", "bonus", "trailers", "other"];
 
-    // Strips a trailing "Season N" or "Nth Season" suffix. The (?:^|\s+) alternation lets this
+    // Strips a trailing "Season N", "SN" or "Nth Season" suffix. The (?:^|\s+) alternation lets this
     // match both "Attack on Titan Season 1" (suffix after a space) and a bare "Season 1" folder
     // (suffix is the whole string, so it can only be preceded by the start of the string).
     //
     // Do NOT broaden this to strip trailing digits generally. "Mob Psycho 100" and
     // "Jujutsu Kaisen 0" are real folder names in this library whose trailing numbers are part
     // of the title - EpisodeInfoParser has the same trap and the same rule. This regex only
-    // fires when the literal word "Season" is present, so it never touches either of them.
-    [GeneratedRegex(@"(?:^|\s+)(?:Season\s+\d+|\d+(?:st|nd|rd|th)\s+Season)\s*$",
+    // fires on the word "Season" or an S joined to its number, so it never touches either of them.
+    [GeneratedRegex(@"(?:^|\s+)(?:Season\s+\d+|S\d{1,2}|\d+(?:st|nd|rd|th)\s+Season)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SeasonSuffixRegex();
 

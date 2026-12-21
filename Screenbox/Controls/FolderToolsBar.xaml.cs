@@ -1,5 +1,6 @@
 using Screenbox.Core.Enums;
 using Screenbox.Core.ViewModels;
+using Screenbox.Helpers;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -44,6 +45,20 @@ public sealed partial class FolderToolsBar : UserControl
     {
         var bar = (FolderToolsBar)d;
         bar.ShowText.Visibility = bar.SortText.Visibility = bar.IsCompact ? Visibility.Collapsed : Visibility.Visible;
+        bar.GenreText.MaxWidth = bar.IsCompact ? 72 : double.PositiveInfinity;
+    }
+
+    private Visibility GetGenreVisibility(MediaGenre? genre) => genre is null ? Visibility.Collapsed : Visibility.Visible;
+
+    private string GetGenreText(MediaGenre? genre) => genre is { } value ? GenreNames.Get(value) : string.Empty;
+
+    private string GetGenreClearName(MediaGenre? genre) => Strings.Resources.ClearGenre(GetGenreText(genre));
+
+    private void GenreButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        // The button is about to go, and would take the keyboard's place on the page with it.
+        ShowButton.Focus(GenreButton.FocusState);
+        ViewModel?.ClearGenreCommand.Execute(null);
     }
 
     private bool IsFilter(FolderFilter value, FolderFilter option) => value == option;

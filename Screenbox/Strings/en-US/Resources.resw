@@ -2056,4 +2056,213 @@
   <data name="BrowseVideos" xml:space="preserve">
     <value>Browse videos</value>
   </data>
+  <data name="HomeGenres" xml:space="preserve">
+    <value>Genres</value>
+  </data>
+  <data name="MediaGenreAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="MediaGenreAdventure" xml:space="preserve">
+    <value>Adventure</value>
+  </data>
+  <data name="MediaGenreAnimation" xml:space="preserve">
+    <value>Animation</value>
+  </data>
+  <data name="MediaGenreComedy" xml:space="preserve">
+    <value>Comedy</value>
+  </data>
+  <data name="MediaGenreCrime" xml:space="preserve">
+    <value>Crime</value>
+  </data>
+  <data name="MediaGenreDocumentary" xml:space="preserve">
+    <value>Documentary</value>
+  </data>
+  <data name="MediaGenreDrama" xml:space="preserve">
+    <value>Drama</value>
+  </data>
+  <data name="MediaGenreFamily" xml:space="preserve">
+    <value>Family</value>
+  </data>
+  <data name="MediaGenreFantasy" xml:space="preserve">
+    <value>Fantasy</value>
+  </data>
+  <data name="MediaGenreHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="MediaGenreHorror" xml:space="preserve">
+    <value>Horror</value>
+  </data>
+  <data name="MediaGenreKids" xml:space="preserve">
+    <value>Kids</value>
+  </data>
+  <data name="MediaGenreMagicalGirl" xml:space="preserve">
+    <value>Magical Girl</value>
+  </data>
+  <data name="MediaGenreMecha" xml:space="preserve">
+    <value>Mecha</value>
+  </data>
+  <data name="MediaGenreMusic" xml:space="preserve">
+    <value>Music</value>
+  </data>
+  <data name="MediaGenreMystery" xml:space="preserve">
+    <value>Mystery</value>
+  </data>
+  <data name="MediaGenreNews" xml:space="preserve">
+    <value>News</value>
+  </data>
+  <data name="MediaGenrePsychological" xml:space="preserve">
+    <value>Psychological</value>
+  </data>
+  <data name="MediaGenreReality" xml:space="preserve">
+    <value>Reality</value>
+  </data>
+  <data name="MediaGenreRomance" xml:space="preserve">
+    <value>Romance</value>
+  </data>
+  <data name="MediaGenreScienceFiction" xml:space="preserve">
+    <value>Science Fiction</value>
+  </data>
+  <data name="MediaGenreSliceOfLife" xml:space="preserve">
+    <value>Slice of Life</value>
+  </data>
+  <data name="MediaGenreSoap" xml:space="preserve">
+    <value>Soap</value>
+  </data>
+  <data name="MediaGenreSports" xml:space="preserve">
+    <value>Sports</value>
+  </data>
+  <data name="MediaGenreSupernatural" xml:space="preserve">
+    <value>Supernatural</value>
+  </data>
+  <data name="MediaGenreTalkShow" xml:space="preserve">
+    <value>Talk Show</value>
+  </data>
+  <data name="MediaGenreThriller" xml:space="preserve">
+    <value>Thriller</value>
+  </data>
+  <data name="MediaGenreWar" xml:space="preserve">
+    <value>War</value>
+  </data>
+  <data name="MediaGenreWestern" xml:space="preserve">
+    <value>Western</value>
+  </data>
+  <data name="TitlesCount_One" xml:space="preserve">
+    <value>{0} title</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="TitlesCount_Other" xml:space="preserve">
+    <value>{0} titles</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="ClearGenre" xml:space="preserve">
+    <value>Clear genre {0}</value>
+    <comment>#Format[String genre]</comment>
+  </data>
+  <data name="VideosFound_One" xml:space="preserve">
+    <value>{0} video found</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="VideosFound_Other" xml:space="preserve">
+    <value>{0} videos found</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="SettingsDefaultAppHeader" xml:space="preserve">
+    <value>Default video player</value>
+  </data>
+  <data name="SettingsDefaultAppDescription" xml:space="preserve">
+    <value>Opens Windows Settings, where you can choose this app for each file type</value>
+  </data>
+  <data name="OpenWindowsSettings" xml:space="preserve">
+    <value>Open Windows Settings</value>
+  </data>
+  <data name="SettingsUpdatesHeader" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="SettingsUpdatesCurrent" xml:space="preserve">
+    <value>You have version {0}</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="SettingsUpdatesNewest" xml:space="preserve">
+    <value>You have the newest version, {0}. Checked just now.</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="SettingsUpdatesAvailable" xml:space="preserve">
+    <value>Version {0} is available. You have version {1}.</value>
+    <comment>#Format[String newer, String current]</comment>
+  </data>
+  <data name="SettingsUpdatesNoAnswer" xml:space="preserve">
+    <value>GitHub did not answer. Check your connection and try again.</value>
+  </data>
+  <data name="SettingsUpdatesCheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="SettingsUpdatesOpen" xml:space="preserve">
+    <value>See what is new</value>
+  </data>
+  <data name="SettingsUpdatesDailyHeader" xml:space="preserve">
+    <value>Check once a day</value>
+  </data>
+  <data name="SettingsUpdatesDailyDescription" xml:space="preserve">
+    <value>Asks GitHub for the newest version number. Nothing is downloaded or installed for you.</value>
+  </data>
+  <data name="UpdateAvailableNotificationTitle" xml:space="preserve">
+    <value>Version {0} is available</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="FirstRunName" xml:space="preserve">
+    <value>Set up your library</value>
+  </data>
+  <data name="FirstRunPicture" xml:space="preserve">
+    <value>Make it yours</value>
+  </data>
+  <data name="FirstRunStep" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+    <comment>#Format[Int32 step, Int32 count]</comment>
+  </data>
+  <data name="FirstRunFoldersTitle" xml:space="preserve">
+    <value>Add your videos</value>
+  </data>
+  <data name="FirstRunFoldersText" xml:space="preserve">
+    <value>Choose the folders where you keep films and series. Your files stay where they are.</value>
+  </data>
+  <data name="FirstRunReading" xml:space="preserve">
+    <value>Looking for videos</value>
+  </data>
+  <data name="FirstRunPostersTitle" xml:space="preserve">
+    <value>Find posters online</value>
+  </data>
+  <data name="FirstRunPostersText" xml:space="preserve">
+    <value>Optional. Only a cleaned-up title is sent, never your files. You can change this in Settings.</value>
+  </data>
+  <data name="FirstRunAnime" xml:space="preserve">
+    <value>Anime</value>
+  </data>
+  <data name="FirstRunAnimeDescription" xml:space="preserve">
+    <value>AniList and Jikan, no key needed</value>
+  </data>
+  <data name="FirstRunFilms" xml:space="preserve">
+    <value>Films and series</value>
+  </data>
+  <data name="FirstRunFilmsDescription" xml:space="preserve">
+    <value>TMDB, needs a free key</value>
+  </data>
+  <data name="FirstRunKeyPlaceholder" xml:space="preserve">
+    <value>Paste your key</value>
+  </data>
+  <data name="FirstRunLookTitle" xml:space="preserve">
+    <value>Pick a look</value>
+  </data>
+  <data name="FirstRunLookText" xml:space="preserve">
+    <value>You can change this in Settings, Appearance.</value>
+  </data>
+  <data name="FirstRunSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="FirstRunFinish" xml:space="preserve">
+    <value>Open my library</value>
+  </data>
+  <data name="RemoveNamedFolder" xml:space="preserve">
+    <value>Remove {0}</value>
+    <comment>#Format[String folder]</comment>
+  </data>
 </root>

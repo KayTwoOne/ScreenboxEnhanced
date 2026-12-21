@@ -9,10 +9,11 @@ namespace Screenbox.Core.Contexts;
 /// Holds the state of the library scan the user starts in Settings. It outlives the Settings page, so a page opened
 /// again during a scan shows it and can stop it.
 /// </summary>
-public sealed partial class MetadataScanContext : ObservableObject
+public sealed partial class MetadataScanContext : ObservableRecipient
 {
     /// <summary>Gets whether a scan is running.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedRecipients]
     public partial bool IsScanning { get; private set; }
 
     /// <summary>Gets how far the scan has got. The folder count is 0 until the folders have been counted.</summary>

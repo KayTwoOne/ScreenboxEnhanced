@@ -22,6 +22,9 @@ public sealed class VideosLibrary
 
     public IReadOnlyList<MediaViewModel> Videos { get; }
 
+    /// <summary>Whether everything was read. After a scan that failed part way, what is missing here may still exist.</summary>
+    public bool IsComplete { get; init; } = true;
+
     /// <summary>
     /// Finds the first video matching <paramref name="location"/> (case-insensitive) in O(1) amortized time.
     /// </summary>

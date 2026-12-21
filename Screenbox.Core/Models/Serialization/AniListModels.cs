@@ -74,6 +74,9 @@ public sealed class AniListMedia
 
     [JsonPropertyName("episodes")]
     public int? Episodes { get; set; }
+
+    [JsonPropertyName("genres")]
+    public List<string?>? Genres { get; set; }
 }
 
 public sealed class AniListTitle

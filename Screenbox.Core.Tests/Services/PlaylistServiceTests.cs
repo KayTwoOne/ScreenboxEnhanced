@@ -49,6 +49,9 @@ public class PlaylistServiceTests
         public Task DeleteFolderMetadataAsync(string path) => Task.CompletedTask;
         public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => Task.CompletedTask;
         public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => Task.FromResult<FolderScrapeCacheDto?>(null);
+        public Task SaveGenresAsync(string provider, string providerId, IReadOnlyList<MediaGenre> genres) => Task.CompletedTask;
+        public Task<bool> HasGenresAsync(string provider, string providerId) => Task.FromResult(false);
+        public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => Task.FromResult(new Dictionary<string, IReadOnlyList<MediaGenre>>());
         public Task SaveWatchStateAsync(WatchStateDto state) => Task.CompletedTask;
         public Task<List<WatchStateDto>> ListWatchStateAsync() => Task.FromResult(new List<WatchStateDto>());
         public Task<FolderStats> GetFolderStatsAsync(string folderPath) => Task.FromResult(default(FolderStats));

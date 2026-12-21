@@ -99,9 +99,9 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         FolderScrapeCacheDto? cached = await _databaseService.LoadScrapeCacheAsync(folderPath);
 
         // The user chose this folder's match in Find match: no scan, not even a refresh, may change it.
-        if ((await _databaseService.LoadFolderMetadataAsync(folderPath))?.ProviderPin is { Length: > 0 })
+        if ((await _databaseService.LoadFolderMetadataAsync(folderPath))?.ProviderPin is { Length: > 0 } pin)
         {
-            return false;
+            return await FillGenresAsync(pin, query, year, ct);
         }
 
         if (string.IsNullOrEmpty(query))
@@ -144,6 +144,8 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             LastScraped = DateTimeOffset.UtcNow
         });
 
+        await _databaseService.SaveGenresAsync(providerName!, accepted.ProviderId, accepted.Genres ?? []);
+
         // Deliberately NO title write. folder_metadata.custom_title is durable user data - it is what
         // the Edit folder dialog writes, and nothing distinguishes a scraped value from a typed one -
         // so copying a provider's title into it would turn a lookup into a permanent rename the user
@@ -160,6 +162,27 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             await _artworkService.SetScrapedPosterAsync(folderPath, posterUrl, ct);
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// Looks up the genres of a match pinned before they were kept, and nothing else about it. Reports whether it reached
+    /// the provider.
+    /// </summary>
+    private async Task<bool> FillGenresAsync(string pin, string query, int? year, CancellationToken ct)
+    {
+        int colon = pin.IndexOf(':');
+        if (colon < 0) return false;
+        (string providerName, string id) = (pin[..colon], pin[(colon + 1)..]);
+        if (await _databaseService.HasGenresAsync(providerName, id)) return false;
+        if (_providerFactory.GetEnabledProviders().FirstOrDefault(p => p.Name == providerName) is not { } provider) return false;
+
+        // shortcut: the other sources are searched by the folder's name, which may not find the match, until each can look up an id.
+        if (provider is not AniListMetadataProvider && query.Length == 0) return false;
+        MetadataMatch? match = provider is AniListMetadataProvider aniList
+            ? await aniList.FindByIdAsync(id, ct)
+            : (await provider.SearchAsync(query, ct, year)).FirstOrDefault(m => m.ProviderId == id);
+        if (match is not null) await _databaseService.SaveGenresAsync(providerName, id, match.Genres ?? []);
         return true;
     }
 
@@ -311,6 +334,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             Year = found.Match.Year,
             LastScraped = DateTimeOffset.UtcNow
         });
+        await _databaseService.SaveGenresAsync(found.Provider, found.Match.ProviderId, found.Match.Genres ?? []);
 
         if (found.Match.PosterUrl is { Length: > 0 } posterUrl)
         {

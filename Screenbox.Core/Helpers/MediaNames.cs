@@ -37,8 +37,8 @@ public static partial class MediaNames
     /// <summary>How far above a file the folders are read.</summary>
     public const int MaxFolderDepth = 32;
 
-    // "Season 2", "Show Season 2" and "Show 2nd Season" all name season 2.
-    [GeneratedRegex(@"(?:^|\s)(?:Season\s*(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)\s+Season)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // "Season 2", "Show Season 2", "Show S02" and "Show 2nd Season" all name season 2.
+    [GeneratedRegex(@"(?:^|\s)(?:(?:Season\s*|S)(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)\s+Season)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SeasonFolderRegex();
 
     /// <summary>Names a file from its path, the library's folders and the user's custom folder titles.</summary>

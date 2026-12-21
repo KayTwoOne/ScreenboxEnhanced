@@ -3,6 +3,7 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Services;
 using Screenbox.Core.ViewModels;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -46,6 +47,11 @@ public sealed partial class NotificationView : UserControl
                 Content = CreateContentWithTrailingIcon(actionContent),
                 Command = actionCommand,
             },
+            NotificationKind.UpdateAvailable => new HyperlinkButton
+            {
+                Content = CreateContentWithTrailingIcon(Strings.Resources.SettingsUpdatesOpen),
+                NavigateUri = UpdateService.ReleasePage,
+            },
             NotificationKind.ResumePosition => new Button
             {
                 Content = Strings.Resources.GoToPosition(actionContent),
@@ -79,6 +85,7 @@ public sealed partial class NotificationView : UserControl
             NotificationKind.PlaylistRenamed => Strings.Resources.PlaylistRenamedNotificationTitle(title ?? string.Empty),
             NotificationKind.PlaylistItemsAdded when numericValue is double count => Strings.Resources.PlaylistItemsAddedNotificationTitle(count, title ?? string.Empty),
             NotificationKind.ResumePosition => Strings.Resources.ResumePositionNotificationTitle,
+            NotificationKind.UpdateAvailable => Strings.Resources.UpdateAvailableNotificationTitle(title ?? string.Empty),
             NotificationKind.ShowDefaultSet => Strings.Resources.ShowDefaultSetNotification(message ?? string.Empty, title ?? string.Empty),
             NotificationKind.ShowDefaultCleared => Strings.Resources.ShowDefaultClearedNotification(message ?? string.Empty, title ?? string.Empty),
             _ => null,

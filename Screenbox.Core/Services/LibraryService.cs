@@ -321,7 +321,7 @@ public sealed class LibraryService : ILibraryService
         }
 
         // A scan that failed part way says nothing about what is gone, so the cache and the change tracker stay as they are.
-        if (scanFailed) return new VideosLibrary(videos);
+        if (scanFailed) return new VideosLibrary(videos) { IsComplete = false };
 
         if (!hasCache || !videos.SequenceEqual(cachedVideos))
         {

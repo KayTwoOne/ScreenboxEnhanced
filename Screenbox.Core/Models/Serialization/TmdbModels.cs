@@ -47,4 +47,7 @@ public sealed class TmdbResult
     /// <summary>Nullable, and a PATH rather than a URL - prefix with TMDB's image base URL.</summary>
     [JsonPropertyName("poster_path")]
     public string? PosterPath { get; set; }
+
+    [JsonPropertyName("genre_ids")]
+    public List<int>? GenreIds { get; set; }
 }

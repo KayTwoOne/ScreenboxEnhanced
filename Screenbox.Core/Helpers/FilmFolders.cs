@@ -15,15 +15,18 @@ public sealed record MetadataTarget(string Path, string Name, bool IsFilm);
 /// <summary>Tells a folder that is one film from a folder that holds several. Pure logic with no I/O.</summary>
 public static partial class FilmFolders
 {
-    // Folders that say what is inside rather than which film it is.
+    // Folders that say what is inside rather than which film or series it is.
     private static readonly HashSet<string> GenericNames = new(StringComparer.OrdinalIgnoreCase)
-        { "movie", "movies", "film", "films", "video", "videos" };
+    {
+        "movie", "movies", "film", "films", "video", "videos",
+        "tv", "tv show", "tv shows", "tv series", "shows", "series", "anime", "downloads"
+    };
 
     // Two discs of one film, or the sample a release comes with, are not two films.
     [GeneratedRegex(@"[\s\-.]*\b(?:(?:cd|disc|disk)\s*\d{1,2}|sample)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PartSuffixRegex();
 
-    /// <summary>Whether a folder is named for its kind, such as "Movies", so its name is no film's title.</summary>
+    /// <summary>Whether a folder is named for its kind, such as "Movies", so its name is no title.</summary>
     public static bool IsGenericName(string folderName) => GenericNames.Contains(folderName.Trim());
 
     /// <summary>The folders that directly hold two or more different films, which each keep their own names.</summary>
@@ -45,18 +48,31 @@ public static partial class FilmFolders
     {
         Dictionary<string, List<string>> films = ByFolder(filmPaths);
         HashSet<string> seriesFolders = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> episodeFolders = new(StringComparer.OrdinalIgnoreCase);
         foreach (string episode in episodePaths)
         {
+            // "Season 1" is not a title, and "Lantern Hours Season 1" has the title of the folder it is in, so the series is above.
+            string series = string.Empty;
+            for (string? folder = Path.GetDirectoryName(episode); !string.IsNullOrEmpty(folder) && !libraryRoots.Contains(folder); folder = Path.GetDirectoryName(folder))
+            {
+                string title = SeriesNameNormalizer.ToQuery(Path.GetFileName(folder)).Title;
+                if (title.Length == 0) continue;
+                if (series.Length > 0 && !string.Equals(title, series, StringComparison.OrdinalIgnoreCase)) break;
+                series = title;
+                episodeFolders.Add(folder);
+            }
+
             for (string? folder = Path.GetDirectoryName(episode); folder is not null && seriesFolders.Add(folder);)
             {
                 folder = Path.GetDirectoryName(folder);
             }
         }
 
-        // A film's own folder is looked up even if it has never been opened, so the page has its poster the first time.
+        // Looked up even if they have never been opened, so the page has their posters the first time.
         IEnumerable<string> folders = knownPaths
             .Where(path => !IsVideoFile(path))
             .Select(path => path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            .Concat(episodeFolders)
             .Concat(films.Keys.Where(folder => !libraryRoots.Contains(folder) && !HoldsSeveral(films[folder])))
             .Distinct(StringComparer.OrdinalIgnoreCase);
 

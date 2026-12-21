@@ -37,6 +37,9 @@ public sealed class JikanAnime
 
     [JsonPropertyName("images")]
     public JikanImages? Images { get; set; }
+
+    [JsonPropertyName("genres")]
+    public List<JikanGenre>? Genres { get; set; }
 }
 
 public sealed class JikanImages
@@ -59,4 +62,11 @@ public sealed class JikanImageSet
 
     [JsonPropertyName("large_image_url")]
     public string? LargeImageUrl { get; set; }
+}
+
+/// <summary>One of an anime's genres. Jikan lists its themes and audiences apart from these.</summary>
+public sealed class JikanGenre
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
 }

@@ -9,7 +9,7 @@ Your library, watch history, playback positions, custom titles and custom poster
 Screenbox Enhanced sends no crash reports, usage data or telemetry of any kind.
 
 ## Optional online metadata
-Screenbox Enhanced can look up series titles, synopses, release years and poster art online. **This is off by default, and the app makes no request to any metadata service until you turn on Settings > Libraries > Online metadata.**
+Screenbox Enhanced can look up series titles, synopses, release years, genres and poster art online. **This is off by default, and the app makes no request to any metadata service until you turn on Settings > Libraries > Online metadata.**
 
 When it is on, a lookup works as follows:
 
@@ -21,7 +21,7 @@ When it is on, a lookup works as follows:
 - **Poster images** are downloaded over HTTPS from the address the service returns, and saved locally.
 - **Your TMDB API key** is stored in the app's local settings on your device. It is sent only to TMDB, with a search or when you choose Test, and it is never logged.
 
-Each service's own privacy policy governs what it does with the requests it receives. You can turn the feature off at any time. Already-downloaded posters, synopses and release years stay on your device until you change or remove them. A lookup never renames your folders: the names you see are always your own.
+Each service's own privacy policy governs what it does with the requests it receives. You can turn the feature off at any time. Already-downloaded posters, synopses, release years and genres stay on your device until you change or remove them. A lookup never renames your folders: the names you see are always your own.
 
 ## Optional Discord activity
 Screenbox Enhanced can show what you are playing on Discord. **This is off by default, and nothing is sent until you turn on Settings > Discord > Show what I'm playing on Discord.**
@@ -33,6 +33,9 @@ When it is on, a small helper inside the app passes the activity to the Discord 
 - **Never shared:** file paths, your library and your watch history.
 
 Discord's own privacy policy governs what Discord does with your activity. Turning the setting off clears it.
+
+## Optional update check
+**Settings > About > Check now** asks GitHub for the number of the newest version. **Check once a day does the same by itself, and is off by default.** The request goes to `api.github.com` and says only which app is asking. Nothing is downloaded or installed for you: when there is a newer version, a button opens its page on GitHub. GitHub's own privacy policy governs what it does with the request.
 
 ## Pasted image links
 When you paste an image link into Edit folder, the app downloads the image from that address over HTTPS (and, if the link is a web page, the image that page points to) and saves it on your device as the folder's poster.
