@@ -23,6 +23,9 @@ public enum SkeletonTileKind
     /// <summary>The wide tiles of videos and folders.</summary>
     Wide,
 
+    /// <summary>The portrait tiles of folders and films.</summary>
+    Poster,
+
     /// <summary>The square tiles of albums.</summary>
     Square,
 
@@ -267,7 +270,12 @@ public sealed partial class LoadingSkeleton : UserControl
             return;
         }
 
-        string size = TileKind == SkeletonTileKind.Wide ? "WideGridViewItem" : "CommonGridViewItem";
+        string size = TileKind switch
+        {
+            SkeletonTileKind.Wide => "WideGridViewItem",
+            SkeletonTileKind.Poster => "PosterGridViewItem",
+            _ => "CommonGridViewItem"
+        };
         double tileWidth = AppearanceResources.TileSize(size + "Width");
         double artWidth = tileWidth - 8;
         double artHeight = AppearanceResources.TileSize(size + "ThumbnailHeight");

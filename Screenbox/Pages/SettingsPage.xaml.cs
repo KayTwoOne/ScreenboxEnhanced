@@ -113,6 +113,19 @@ public sealed partial class SettingsPage : Page
     private Visibility GetTmdbKeyTextVisibility(TmdbKeyState state) =>
         state == TmdbKeyState.Unknown ? Visibility.Collapsed : Visibility.Visible;
 
+    private bool IsPortrait(int shape) => shape == (int)PosterShapeOption.Portrait;
+
+    private double GetPreviewTileWidth(int shape, int size) =>
+        AppearanceResources.GetTileSize(IsPortrait(shape) ? "PosterGridViewItemWidth" : "WideGridViewItemWidth", size);
+
+    private double GetPreviewTileArtHeight(int shape, int size) =>
+        AppearanceResources.GetTileSize(IsPortrait(shape) ? "PosterGridViewItemThumbnailHeight" : "WideGridViewItemThumbnailHeight", size);
+
+    private string GetPreviewCaption(int shape) =>
+        IsPortrait(shape) ? Strings.Resources.UnwatchedOfCount(9, 46) : Strings.Resources.AppearancePreviewCaption;
+
+    private double GetPreviewIconSize(int shape) => FolderViewPage.GetPlaceholderIconSize(IsPortrait(shape));
+
     private string GetScanButtonText(bool isScanning) =>
         isScanning ? Strings.Resources.SettingsMetadataScanStop : Strings.Resources.SettingsMetadataScanNowHeader;
 

@@ -239,22 +239,26 @@
                     <DataTemplate x:DataType="viewModels:StorageItemViewModel">
                         <controls:CommonGridViewItem
                             Title="{x:Bind helpers:ItemLabelHelper.GetStorageItemTitle(DisplayName, EpisodeTitle), Mode=OneWay}"
-                            Width="{x:Bind helpers:AppearanceResources.TileSize('WideGridViewItemWidth')}"
+                            Width="{x:Bind helpers:AppearanceResources.LibraryTileWidth(IsPosterTile), Mode=OneWay}"
                             AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleTileName(IsFile, IsInMusicLibrary, EpisodeNumberText, EpisodeTitle, Name, CaptionText, ItemCount, Stats), Mode=OneWay}"
                             CanPlay="{x:Bind IsFile}"
-                            Caption="{x:Bind helpers:ItemLabelHelper.GetStorageItemCaption(IsFile, CaptionText, ItemCount, Stats, IsInMusicLibrary), Mode=OneWay}"
+                            Caption="{x:Bind helpers:ItemLabelHelper.GetTileCaption(IsPosterTile, IsFile, CaptionText, ItemCount, Stats, IsInMusicLibrary), Mode=OneWay}"
                             CaptionDetail="{x:Bind helpers:ItemLabelHelper.GetTimeLeftLabel(Media.TimeLeft), Mode=OneWay, FallbackValue=''}"
                             EpisodeNumber="{x:Bind EpisodeNumberText}"
+                            IsFolderWatched="{x:Bind helpers:ItemLabelHelper.IsFolderWatched(IsPosterTile, Stats), Mode=OneWay}"
+                            IsFrame="{x:Bind IsFrame, Mode=OneWay}"
                             IsPlaying="{x:Bind Media.IsPlaying, Mode=OneWay}"
+                            IsPosterCard="{x:Bind IsPosterTile, Mode=OneWay}"
                             IsWatched="{x:Bind Media.IsWatched, Mode=OneWay}"
                             PlayCommand="{StaticResource MediaListViewItemPlayCommand}"
                             PlayCommandParameter="{x:Bind}"
                             ShouldShowProgress="{x:Bind Media.ShouldShowProgress, Mode=OneWay}"
-                            ThumbnailHeight="{x:Bind helpers:AppearanceResources.TileSize('WideGridViewItemThumbnailHeight')}"
+                            ThumbnailHeight="{x:Bind helpers:AppearanceResources.LibraryTileArtHeight(IsPosterTile), Mode=OneWay}"
                             ThumbnailSource="{x:Bind Thumbnail, Mode=OneWay, FallbackValue={x:Null}}"
+                            ToolTipService.ToolTip="{x:Bind helpers:ItemLabelHelper.GetTileToolTip(IsPosterTile, DisplayName, ItemCount, Stats), Mode=OneWay}"
                             WatchProgress="{x:Bind Media.WatchProgress, Mode=OneWay}">
                             <controls:CommonGridViewItem.PlaceholderIconSource>
-                                <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="{x:Bind converters:GlyphConverter.ToStorageItemGlyph(StorageItem, IsInMusicLibrary)}" />
+                                <FontIconSource FontSize="{x:Bind pages:FolderViewPage.GetPlaceholderIconSize(IsPosterTile), Mode=OneWay}" Glyph="{x:Bind converters:GlyphConverter.ToStorageItemGlyph(StorageItem, IsInMusicLibrary)}" />
                             </controls:CommonGridViewItem.PlaceholderIconSource>
                         </controls:CommonGridViewItem>
                     </DataTemplate>
@@ -354,7 +358,8 @@
                 Margin="{StaticResource TopLargeMargin}"
                 Padding="{StaticResource MediaContentPagePadding}"
                 Categories="{x:Bind ViewModel.WaitingCategories, Mode=OneWay}"
-                IsActive="{x:Bind ViewModel.IsWaiting, Mode=OneWay}" />
+                IsActive="{x:Bind ViewModel.IsWaiting, Mode=OneWay}"
+                TileKind="{x:Bind GetSkeletonKind(ViewModel.ShowsPosters), Mode=OneWay}" />
 
             <!--  Empty content  -->
             <sbuc:ContentUnavailableView

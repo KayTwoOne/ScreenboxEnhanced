@@ -70,6 +70,8 @@
                             <!--  Grid item sizes  -->
                             <x:Double x:Key="CommonGridViewItemWidth">168</x:Double>
                             <x:Double x:Key="CommonGridViewItemThumbnailHeight">160</x:Double>
+                            <x:Double x:Key="PosterGridViewItemWidth">168</x:Double>
+                            <x:Double x:Key="PosterGridViewItemThumbnailHeight">240</x:Double>
                             <x:Double x:Key="WideGridViewItemWidth">232</x:Double>
                             <x:Double x:Key="WideGridViewItemThumbnailHeight">128</x:Double>
 

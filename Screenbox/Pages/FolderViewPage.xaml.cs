@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 using Screenbox.Behaviors;
 using Screenbox.Controls;
+using Screenbox.Core.Contexts;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
@@ -59,6 +60,7 @@ public sealed partial class FolderViewPage : Page
     private const string CloseArtKey = "ScreenboxCloseFolderArt";
     private static BitmapImage? _travellingArt;
     private static string _travellingPath = string.Empty;
+    private static bool _isTravellingPoster;
 
     private bool IsSelecting => FolderSelectionBar.Visibility == Visibility.Visible;
 
@@ -95,6 +97,8 @@ public sealed partial class FolderViewPage : Page
         {
             _contentVerticalOffset = verticalOffset;
         }
+
+        ViewModel.PrefersPosters = Ioc.Default.GetRequiredService<GeneralSettingsContext>().PosterShape == PosterShapeOption.Portrait;
 
         // async void: an exception escaping here ends the process with no crash record. Loading a
         // folder enumerates the file system, which fails when a folder is deleted, a drive is
@@ -162,11 +166,19 @@ public sealed partial class FolderViewPage : Page
         {
             _travellingArt = thumbnail;
             _travellingPath = folder.Path;
+            _isTravellingPoster = folder is { IsPosterTile: true, IsFrame: false };
             PrepareArt(OpenArtKey, art);
         }
 
         ViewModel.ClickCommand.Execute(e.ClickedItem);
     }
+
+    private SkeletonTileKind GetSkeletonKind(bool showsPosters) => showsPosters ? SkeletonTileKind.Poster : SkeletonTileKind.Wide;
+
+    /// <summary>The icon is small in the corner of a portrait card, where the title is the main thing.</summary>
+    [DynamicWindowsRuntimeCast(typeof(double))]
+    public static double GetPlaceholderIconSize(bool isPosterTile) =>
+        isPosterTile ? 20 : (double)Application.Current.Resources["WideGridItemPlaceholderIconFontSize"];
 
     private UIElement? FindTileArt(StorageItemViewModel item) =>
         RealisedTiles().FirstOrDefault(tile => tile.Content == item)?.FindDescendant<CommonGridViewItem>()?.Art;
@@ -204,6 +216,9 @@ public sealed partial class FolderViewPage : Page
         if (GetLandedArt() is null)
         {
             HeaderArtBrush.ImageSource = _travellingArt;
+
+            // A poster keeps its shape at the height a wide picture has here, so the header is never taller.
+            if (_isTravellingPoster) HeaderArt.Width = HeaderArt.Height * 2 / 3;
             HeaderArt.Visibility = Visibility.Visible;
         }
 

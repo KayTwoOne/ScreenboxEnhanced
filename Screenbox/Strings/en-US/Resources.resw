@@ -315,6 +315,10 @@
     <value>{0} episodes</value>
     <comment>#Format[Plural Int]</comment>
   </data>
+  <data name="UnwatchedOfCount" xml:space="preserve">
+    <value>{0} of {1} unwatched</value>
+    <comment>#Format[Int32 unwatched, Int32 total]</comment>
+  </data>
   <data name="UnwatchedCount_One" xml:space="preserve">
     <value>{0} unwatched</value>
     <comment>#Format[Plural Int]</comment>
@@ -1511,6 +1515,18 @@
   </data>
   <data name="AccentColourDarkened" xml:space="preserve">
     <value>That colour is too light to see on this theme, so a darker version is being used.</value>
+  </data>
+  <data name="SettingsPosterShapeHeader" xml:space="preserve">
+    <value>Poster shape</value>
+  </data>
+  <data name="SettingsPosterShapeDescription" xml:space="preserve">
+    <value>How folders and films are shown in your video library</value>
+  </data>
+  <data name="PosterShapePortrait" xml:space="preserve">
+    <value>Portrait</value>
+  </data>
+  <data name="PosterShapeWide" xml:space="preserve">
+    <value>Wide</value>
   </data>
   <data name="SettingsTileSizeHeader" xml:space="preserve">
     <value>Tile size</value>

@@ -19,6 +19,7 @@ public sealed class GeneralSettingsAppearanceTests
         await Assert.That(settings.AccentMode).IsEqualTo(AccentOption.Theme);
         await Assert.That(settings.CustomAccent).IsEqualTo(string.Empty);
         await Assert.That(settings.TileSize).IsEqualTo(TileSizeOption.Medium);
+        await Assert.That(settings.PosterShape).IsEqualTo(PosterShapeOption.Portrait);
         await Assert.That(settings.BackgroundGlow).IsTrue();
         await Assert.That(settings.ButtonShape).IsEqualTo(ButtonShapeOption.Standard);
         await Assert.That(settings.PlayBarStyle).IsEqualTo(PlayBarStyle.Standard);

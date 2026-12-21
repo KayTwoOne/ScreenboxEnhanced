@@ -84,6 +84,15 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     /// <summary>Gets the item in this folder that was most recently left part way through, if there is one.</summary>
     [ObservableProperty] public partial StorageItemViewModel? ResumeItem { get; set; }
 
+    /// <summary>Gets or sets whether the owner wants folders and films as portrait posters. Set by the page before it loads.</summary>
+    public bool PrefersPosters { get; set; }
+
+    /// <summary>
+    /// Gets whether the page shows portrait posters. One shape for the whole page, as the grid gives every tile the
+    /// same room: a season keeps its wide frames, and a page of folders and films gets posters.
+    /// </summary>
+    [ObservableProperty] public partial bool ShowsPosters { get; set; }
+
     /// <summary>
     /// Gets which library this page is in: Music for the Music page's Folders tab and the folders opened from it, Video
     /// everywhere else. Each library has its own categories.
@@ -216,6 +225,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         Library = parameter is "MusicLibrary" || NavData?.RootViewModelType == typeof(MusicPageViewModel)
             ? MediaPlaybackType.Music
             : MediaPlaybackType.Video;
+        if (Items.Count == 0) ShowsPosters = PrefersPosters && parameter is "VideosLibrary";
         try
         {
             switch (parameter)
@@ -630,16 +640,36 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     private void AddItems(IReadOnlyList<IStorageItem> items)
     {
-        foreach (IStorageItem storageItem in items)
+        List<StorageItemViewModel> added = items.Select(_storageVmFactory.GetInstance).ToList();
+        ChooseShape(added);
+        foreach (StorageItemViewModel item in added)
         {
-            StorageItemViewModel item = _storageVmFactory.GetInstance(storageItem);
             item.IsInMusicLibrary = Library is MediaPlaybackType.Music;
+            item.IsPosterTile = ShowsPosters;
             Items.Add(item);
             if (item.Media != null && item.Media.Source is not IExpandableMediaSource) _playableItems.Add(item.Media);
         }
 
         if (items.Count > 0) IsWaiting = false;
     }
+
+    private void ChooseShape(IReadOnlyList<StorageItemViewModel> added)
+    {
+        if (added.Count == 0) return;
+        List<StorageItemViewModel> all = [.. Items, .. added];
+        bool showsPosters = PrefersPosters && Library is MediaPlaybackType.Video && SuitsPosters(
+            all.Count(item => item.IsFolder || item.Media?.Described?.Kind == MediaNameKind.Film), all.Count);
+        if (showsPosters == ShowsPosters) return;
+
+        ShowsPosters = showsPosters;
+        foreach (StorageItemViewModel item in Items) item.IsPosterTile = showsPosters;
+    }
+
+    /// <summary>
+    /// Whether a page is mostly titles rather than episodes or extras. One stray episode beside many films does not
+    /// turn all their posters wide.
+    /// </summary>
+    internal static bool SuitsPosters(int titles, int total) => titles * 2 > total;
 
     /// <summary>
     /// Lists a library's root. What it held last time shows at once and is only replaced if reading the disk again finds
