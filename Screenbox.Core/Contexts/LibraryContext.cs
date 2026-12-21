@@ -41,6 +41,9 @@ public sealed partial class LibraryContext : ObservableRecipient
     /// <summary>Which video folders are shown. Kept while the app is open, so Back returns to the same list, and never saved.</summary>
     internal FolderFilter VideosFilter { get; set; }
 
+    /// <summary>The genre chosen on the home page, or null for every genre. Kept as long as <see cref="VideosFilter"/>.</summary>
+    internal MediaGenre? VideosGenre { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedRecipients]
     public partial MusicLibrary Music { get; set; } = MusicLibrary.Empty;

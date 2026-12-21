@@ -13,6 +13,7 @@ namespace Screenbox.Core.Models.Serialization;
 [JsonSerializable(typeof(AniListResponse))]
 [JsonSerializable(typeof(JikanResponse))]
 [JsonSerializable(typeof(TmdbSearchResponse))]
+[JsonSerializable(typeof(GitHubRelease))]
 public sealed partial class MetadataJsonContext : JsonSerializerContext
 {
 }

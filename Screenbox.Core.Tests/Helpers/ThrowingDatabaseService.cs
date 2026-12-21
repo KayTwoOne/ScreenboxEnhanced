@@ -37,6 +37,9 @@ public sealed class ThrowingDatabaseService : IDatabaseService
     public Task DeleteFolderMetadataAsync(string path) => throw Fail();
     public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => throw Fail();
     public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => throw Fail();
+    public Task SaveGenresAsync(string provider, string providerId, IReadOnlyList<MediaGenre> genres) => throw Fail();
+    public Task<bool> HasGenresAsync(string provider, string providerId) => throw Fail();
+    public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => throw Fail();
     public Task SaveWatchStateAsync(WatchStateDto state) => throw Fail();
     public Task<List<WatchStateDto>> ListWatchStateAsync() => throw Fail();
     public Task<List<RecentEntryDto>> LoadRecentEntriesAsync(int maxEntries = 100) => throw Fail();

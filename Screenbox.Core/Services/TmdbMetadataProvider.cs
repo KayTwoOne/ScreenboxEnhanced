@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.Models.Serialization;
 
@@ -168,7 +169,8 @@ public sealed class TmdbMetadataProvider : IMetadataProvider
                     ParseYear(isFilm ? item.ReleaseDate : item.FirstAirDate),
                     item.PosterPath is { Length: > 0 } poster ? PosterBaseUrl + poster : null,
                     Format: isFilm ? MediaFormat.Film : MediaFormat.TvSeries,
-                    OtherTitle: isFilm ? item.OriginalTitle : item.OriginalName));
+                    OtherTitle: isFilm ? item.OriginalTitle : item.OriginalName,
+                    Genres: MediaGenres.FromTmdb(item.GenreIds)));
             }
 
             return matches;

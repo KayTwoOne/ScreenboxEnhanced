@@ -109,6 +109,15 @@ public interface IDatabaseService
     /// <summary>Loads a folder's scrape cache entry, or null when the folder has none.</summary>
     Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path);
 
+    /// <summary>Saves the genres a provider gives for one of its titles. None is worth saving too: it was asked.</summary>
+    Task SaveGenresAsync(string provider, string providerId, IReadOnlyList<MediaGenre> genres);
+
+    /// <summary>Whether a title's genres have been saved, even if it has none.</summary>
+    Task<bool> HasGenresAsync(string provider, string providerId);
+
+    /// <summary>Lists the genres of every matched folder and film by its path.</summary>
+    Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync();
+
     /// <summary>Saves durable watched state for a media location.</summary>
     Task SaveWatchStateAsync(WatchStateDto state);
 

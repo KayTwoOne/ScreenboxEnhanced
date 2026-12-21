@@ -87,6 +87,7 @@ public sealed partial class DatabaseService
         EnsureReplaceableTable(connection, "playback_progress", CreatePlaybackProgressSql, "location", "position_ticks");
         EnsureReplaceableTable(connection, "folder_scrape_cache", CreateFolderScrapeCacheSql,
             "path", "provider", "provider_id", "synopsis", "year", "scraped_poster", "last_scraped");
+        EnsureReplaceableTable(connection, "metadata_details", CreateMetadataDetailsSql, "provider", "provider_id", "genres");
         EnsureReplaceableTable(connection, "recent_entries", CreateRecentEntriesSql,
             "id", "kind", "source_id", "title", "subtitle", "token", "last_played");
         EnsureDurableSchema(connection);
@@ -129,6 +130,7 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, CreateMediaRecordsSql);
         ExecuteNonQuery(connection, CreatePlaybackProgressSql);
         ExecuteNonQuery(connection, CreateFolderScrapeCacheSql);
+        ExecuteNonQuery(connection, CreateMetadataDetailsSql);
         ExecuteNonQuery(connection, CreateRecentEntriesSql);
         ExecuteNonQuery(connection, CreatePlaylistsSql);
         ExecuteNonQuery(connection, CreatePlaylistItemsSql);
@@ -791,6 +793,16 @@ public sealed partial class DatabaseService
             year           INTEGER,
             scraped_poster TEXT,
             last_scraped   INTEGER
+        );
+        """;
+
+    // Apart from folder_scrape_cache, whose rows for pinned folders no scan would write again if it changed shape.
+    private const string CreateMetadataDetailsSql = """
+        CREATE TABLE IF NOT EXISTS metadata_details (
+            provider    TEXT NOT NULL,
+            provider_id TEXT NOT NULL,
+            genres      TEXT NOT NULL,
+            PRIMARY KEY (provider, provider_id)
         );
         """;
 

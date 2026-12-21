@@ -1,9 +1,12 @@
 using System;
 using System.ComponentModel;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.WinUI;
 using Screenbox.Commands;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.ViewModels;
+using Screenbox.Dialogs;
 using Screenbox.Helpers;
 using Windows.Foundation;
 using Windows.UI.Xaml;
@@ -53,6 +56,34 @@ public sealed partial class HomePage : Page
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
         _selectionCommand = new SelectDeselectAllCommand();
         HeroTitleText.RegisterPropertyChangedCallback(TextBlock.TextProperty, HeroTitleText_OnTextChanged);
+        Loaded += HomePage_OnLoaded;
+        Unloaded += (_, _) => ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
+    }
+
+    private async void HomePage_OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
+        await OfferSetupAsync();
+    }
+
+    private async void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(HomePageViewModel.IsLibraryEmpty)) await OfferSetupAsync();
+    }
+
+    /// <summary>Shows the first run's steps, unless a video is open over this page or there is no folder picker to offer.</summary>
+    private async Task OfferSetupAsync()
+    {
+        if (!ViewModel.ShouldOfferSetup || !DeviceInfoHelper.IsDesktop
+            || this.FindAscendant<MainPage>()?.IsPlayerVisible != false) return;
+        await FirstRunDialog.ShowOnceAsync();
+    }
+
+    private void GenresGridView_OnItemClick(object sender, ItemClickEventArgs e)
+    {
+        // Opens on the folders, even if the page was last left on a folder or on All videos.
+        Common.NavigationStates.Remove(typeof(VideosPage));
+        ViewModel.OpenGenreCommand.Execute((GenreCard)e.ClickedItem);
     }
 
     private string GetHeroEyebrow(bool isInProgress)

@@ -132,6 +132,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
     }
 
+    /// <summary>Gets the genre the Videos root is narrowed to, or null.</summary>
+    public MediaGenre? Genre => _libraryContext.VideosGenre;
+
     /// <summary>Gets or sets the order of the Videos root's folders, inside each category.</summary>
     public FolderSortOrder SortBy
     {
@@ -182,6 +185,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     private int _posterGeneration;
     private List<FolderCategoryDto> _categories = [];
     private List<StorageItemViewModel> _shown = [];
+    private IReadOnlyDictionary<string, IReadOnlyList<MediaGenre>> _matchGenres = new Dictionary<string, IReadOnlyList<MediaGenre>>();
 
     public FolderViewPageViewModel(IFilesService filesService, INavigationService navigationService,
         StorageItemViewModelFactory storageVmFactory, IArtworkService artworkService, IDatabaseService databaseService,
@@ -547,6 +551,11 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             FolderFilter.InProgress => Items.Where(item => tallies[item.Path].IsInProgress),
             _ => Items
         };
+        if (Genre is { } genre)
+        {
+            Dictionary<string, IReadOnlyCollection<MediaGenre>> genres = MediaGenres.ForTitles(tallies.Keys, _matchGenres);
+            shown = shown.Where(item => genres.TryGetValue(item.Path, out IReadOnlyCollection<MediaGenre>? own) && own.Contains(genre));
+        }
 
         // Folders that tie stay in the order of their names.
         return SortBy switch
@@ -576,7 +585,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             FolderCategories.Group(_shown, item => item.Path, _categories);
 
         // An empty category is an invitation to fill it, but only while nothing is being left out.
-        bool showsAll = !IsVideosRoot || Filter is FolderFilter.All;
+        bool showsAll = !IsVideosRoot || (Filter is FolderFilter.All && Genre is null);
         if (!showsAll) groupings = groupings.Where(g => g.Folders.Count > 0).ToList();
         int lastCategory = groupings.Count(g => g.Category is not null) - 1;
         for (int i = 0; i < groupings.Count; i++)
@@ -629,7 +638,12 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         if (!await WriteAsync(() => _folderCategoryStore.SaveFolderCategoryAsync(Library, category))) return false;
 
         // A new category with nothing in it that Filter lets through would look as if it had not been saved.
-        if (existing is null && IsVideosRoot && Groups.All(group => group.Id != category.Id)) Filter = FolderFilter.All;
+        if (existing is null && IsVideosRoot && Groups.All(group => group.Id != category.Id))
+        {
+            Filter = FolderFilter.All;
+            ClearGenre();
+        }
+
         return true;
     }
 
@@ -740,6 +754,16 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     [RelayCommand]
     private void SetFilter(FolderFilter value) => Filter = value;
 
+    /// <summary>Shows every genre again.</summary>
+    [RelayCommand]
+    private void ClearGenre()
+    {
+        if (Genre is null) return;
+        _libraryContext.VideosGenre = null;
+        OnPropertyChanged(nameof(Genre));
+        Regroup();
+    }
+
     [RelayCommand]
     private void SetSortBy(FolderSortOrder value) => SortBy = value;
 
@@ -836,6 +860,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     {
         List<FolderCategoryDto> categories = await ReadCategoriesAsync();
         WaitingCategories = categories;
+        await LoadGenresAsync();
         _libraryContext.RootListings.TryGetValue(Library, out IReadOnlyList<IStorageItem>? known);
         if (known is { Count: > 0 }) ShowRoot(known, categories);
         else ClearItems();
@@ -862,6 +887,22 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
 
         FinishItems();
+    }
+
+    /// <summary>Reads the genres when the page is narrowed to one. Without them it would show nothing, so it shows everything.</summary>
+    internal async Task LoadGenresAsync()
+    {
+        if (Genre is null || Library is not MediaPlaybackType.Video) return;
+        try
+        {
+            _matchGenres = await _databaseService.ListGenresAsync();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to read the genres.");
+            _libraryContext.VideosGenre = null;
+            OnPropertyChanged(nameof(Genre));
+        }
     }
 
     /// <summary>Raised just before tiles already on screen are replaced, so the page can keep its place.</summary>

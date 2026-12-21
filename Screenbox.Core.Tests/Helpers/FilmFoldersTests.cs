@@ -94,6 +94,20 @@ public sealed class FilmFoldersTests
     }
 
     [Test]
+    public async Task ChooseTargets_LooksUpSeriesThatWereNeverOpened()
+    {
+        string[] episodes =
+        [
+            $@"{Root}\Lantern Hours\Season 1\e01.mkv",
+            $@"{Root}\Shelf\Glass Orchard\Glass Orchard Season 2\e01.mkv",
+            $@"{Root}\Loose - S01E01.mkv"
+        ];
+
+        await Assert.That(FilmFolders.ChooseTargets([], [], episodes, Roots).Select(target => target.Path[(Root.Length + 1)..]))
+            .IsEquivalentTo(new[] { "Lantern Hours", @"Shelf\Glass Orchard\Glass Orchard Season 2", @"Shelf\Glass Orchard" });
+    }
+
+    [Test]
     [Arguments("Kestrel Road (2007) [1080p]", "Kestrel Road", 2007)]
     [Arguments("Kestrel.Road.2007.1080p.BluRay.x264", "Kestrel Road", 2007)]
     [Arguments("Iron Vesper Season 2 (2021)", "Iron Vesper", 2021)]

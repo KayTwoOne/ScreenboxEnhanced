@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Screenbox.Core.Enums;
 
 namespace Screenbox.Core.Models;
@@ -26,6 +27,7 @@ namespace Screenbox.Core.Models;
 /// <param name="Format">What kind of release it is, when the provider says.</param>
 /// <param name="Episodes">How many episodes it has, when the provider says.</param>
 /// <param name="OtherTitle">The title in its original language or spelling, which a folder may be named by instead.</param>
+/// <param name="Genres">Its genres, when the provider says.</param>
 public sealed record MetadataMatch(
     string ProviderId,
     string Title,
@@ -35,7 +37,8 @@ public sealed record MetadataMatch(
     double Confidence = 0,
     MediaFormat Format = MediaFormat.Unknown,
     int? Episodes = null,
-    string? OtherTitle = null);
+    string? OtherTitle = null,
+    IReadOnlyList<MediaGenre>? Genres = null);
 
 /// <summary>A match offered in Find match, with the provider it came from.</summary>
 /// <param name="Match">The provider's result.</param>

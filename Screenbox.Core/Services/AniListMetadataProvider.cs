@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.Models.Serialization;
 
@@ -41,6 +42,7 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
               coverImage { extraLarge large }
               format
               episodes
+              genres
             }
           }
         }
@@ -162,7 +164,8 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
                     PickCoverUrl(item.CoverImage),
                     Format: MediaFormats.Parse(item.Format),
                     Episodes: item.Episodes,
-                    OtherTitle: item.Title?.Romaji));
+                    OtherTitle: item.Title?.Romaji,
+                    Genres: MediaGenres.FromNames(item.Genres)));
             }
 
             return matches;

@@ -28,4 +28,5 @@ public enum NotificationKind
     ShowDefaultCleared,
 
     ResumePosition,
+    UpdateAvailable,
 }

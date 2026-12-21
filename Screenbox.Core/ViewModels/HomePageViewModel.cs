@@ -112,6 +112,17 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     [ObservableProperty]
     public partial bool IsLibraryEmpty { get; set; }
 
+    /// <summary>Gets the library's genres, the most common first, or none while there are too few to be of use.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasGenres))]
+    public partial IReadOnlyList<GenreCard> Genres { get; set; } = [];
+
+    /// <summary>Gets whether there is a genre shelf to show.</summary>
+    public bool HasGenres => Genres.Count > 0;
+
+    /// <summary>Gets whether to offer the first run's steps: there is nothing in the library, and they have not been closed.</summary>
+    public bool ShouldOfferSetup => IsLibraryEmpty && !_generalSettings.IsSetupDone;
+
     private readonly RecentContext _recentContext;
     private readonly IRecentMediaCoordinator _recentMediaCoordinator;
     private readonly MediaViewModelFactory _mediaFactory;
@@ -129,6 +140,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly DispatcherQueueTimer _changeDebounceTimer;
     private readonly DispatcherQueueTimer _shelvesDebounceTimer;
+    private readonly DispatcherQueueTimer _genresDebounceTimer;
     private bool _isContentLoaded;
     private int _heroGeneration;
 
@@ -169,6 +181,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _changeDebounceTimer = _dispatcherQueue.CreateTimer();
         _shelvesDebounceTimer = _dispatcherQueue.CreateTimer();
+        _genresDebounceTimer = _dispatcherQueue.CreateTimer();
 
         Selection.SetItemsSource(Recent);
         Selection.PropertyChanged += Selection_OnPropertyChanged;
@@ -192,14 +205,20 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         }
     }
 
-    public void Receive(PropertyChangedMessage<VideosLibrary> message) => _dispatcherQueue.TryEnqueue(UpdateLibraryState);
+    public void Receive(PropertyChangedMessage<VideosLibrary> message)
+    {
+        _dispatcherQueue.TryEnqueue(UpdateLibraryState);
+        RefreshGenresLater();
+    }
 
     public void Receive(PropertyChangedMessage<MusicLibrary> message) => _dispatcherQueue.TryEnqueue(UpdateLibraryState);
 
     public void Receive(PropertyChangedMessage<bool> message)
     {
         // A scan that finds nothing ends without a new library to announce.
-        if (ReferenceEquals(message.Sender, _libraryContext)) _dispatcherQueue.TryEnqueue(UpdateLibraryState);
+        if (!ReferenceEquals(message.Sender, _libraryContext)) return;
+        _dispatcherQueue.TryEnqueue(UpdateLibraryState);
+        RefreshGenresLater();
     }
 
     public void Receive(QueueCurrentItemChangedMessage message)
@@ -226,6 +245,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
             IsHeroPending = true;
             UpdateLibraryState();
             UpdatePageState();
+            RefreshGenresLater();
             Task heroTask = RefreshHeroAsync();
             try
             {
@@ -257,6 +277,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         Recent.CollectionChanged -= Shelves_OnCollectionChanged;
         ContinueWatching.CollectionChanged -= Shelves_OnCollectionChanged;
         _shelvesDebounceTimer.Stop();
+        _genresDebounceTimer.Stop();
     }
 
     private async Task UpdateContentAsync()
@@ -337,6 +358,61 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         HasLibraryItems = _libraryContext.Videos.Videos.Count > 0 || _libraryContext.Music.Songs.Count > 0;
         IsLibraryEmpty = !HasLibraryItems && _libraryContext.VideosStorageLibrary is not null
             && !_libraryContext.IsLoadingVideos && !_libraryContext.IsLoadingMusic;
+    }
+
+    private void RefreshGenresLater()
+    {
+        // The library arrives in several parts while it loads.
+        _genresDebounceTimer.Debounce(OnLibrarySettled, TimeSpan.FromMilliseconds(100));
+
+        async void OnLibrarySettled()
+        {
+            // Runs detached from any awaiter: an exception escaping here would end the process with no crash log.
+            try
+            {
+                await RefreshGenresAsync();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to read the home page's genres.");
+            }
+        }
+    }
+
+    internal async Task RefreshGenresAsync()
+    {
+        // Part of a library would show for a moment as fewer titles, so what is there stays until it has all been read.
+        if (_libraryContext.IsLoadingVideos || _libraryContext.VideosStorageLibrary is not { } library) return;
+        HashSet<string> roots = new(library.Folders.Select(folder => folder.Path), StringComparer.OrdinalIgnoreCase);
+        Genres = await ReadGenresAsync(roots);
+    }
+
+    internal async Task<IReadOnlyList<GenreCard>> ReadGenresAsync(IReadOnlySet<string> libraryRoots)
+    {
+        Dictionary<string, IReadOnlyList<MediaGenre>> matches = await _databaseService.ListGenresAsync();
+        if (matches.Count == 0) return [];
+
+        Dictionary<string, IReadOnlyCollection<MediaGenre>> titles = MediaGenres.ForTitles(
+            MediaGenres.FindTitles(_libraryContext.Videos.Videos.Select(video => video.Location), libraryRoots), matches);
+
+        // A frame of the video is not a poster, and three of them would only be noise.
+        Dictionary<string, string> posters = new(StringComparer.OrdinalIgnoreCase);
+        foreach (FolderMetadataDto folder in await _databaseService.ListFolderMetadataAsync())
+        {
+            if (folder is { PosterFile.Length: > 0, PosterSource: not (PosterSource.None or PosterSource.AutoFrame) })
+                posters[folder.Path] = folder.PosterFile;
+        }
+
+        return MediaGenres.CreateCards(titles, posters);
+    }
+
+    /// <summary>Opens the Videos page with just one genre.</summary>
+    [RelayCommand]
+    private void OpenGenre(GenreCard card)
+    {
+        _libraryContext.VideosGenre = card.Genre;
+        _libraryContext.VideosFilter = FolderFilter.All;
+        _navigationService.Navigate(typeof(VideosPageViewModel));
     }
 
     [RelayCommand]

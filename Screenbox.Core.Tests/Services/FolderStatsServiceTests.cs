@@ -136,6 +136,9 @@ public sealed class FolderStatsServiceTests
         public Task DeleteFolderMetadataAsync(string path) => throw new NotSupportedException();
         public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => throw new NotSupportedException();
         public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => throw new NotSupportedException();
+        public Task SaveGenresAsync(string provider, string providerId, IReadOnlyList<MediaGenre> genres) => throw new NotSupportedException();
+        public Task<bool> HasGenresAsync(string provider, string providerId) => throw new NotSupportedException();
+        public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => throw new NotSupportedException();
         public Task SaveWatchStateAsync(WatchStateDto state) => throw new NotSupportedException();
         public Task<List<WatchStateDto>> ListWatchStateAsync() => throw new NotSupportedException();
         public Task<List<RecentEntryDto>> LoadRecentEntriesAsync(int maxEntries = 100) => throw new NotSupportedException();
@@ -176,6 +179,9 @@ public sealed class FolderStatsServiceTests
         public Task DeleteFolderMetadataAsync(string path) => throw new NotSupportedException();
         public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => throw new NotSupportedException();
         public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => throw new NotSupportedException();
+        public Task SaveGenresAsync(string provider, string providerId, IReadOnlyList<MediaGenre> genres) => throw new NotSupportedException();
+        public Task<bool> HasGenresAsync(string provider, string providerId) => throw new NotSupportedException();
+        public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => throw new NotSupportedException();
         public Task SaveWatchStateAsync(WatchStateDto state) => throw new NotSupportedException();
         public Task<List<WatchStateDto>> ListWatchStateAsync() => throw new NotSupportedException();
         public Task<List<RecentEntryDto>> LoadRecentEntriesAsync(int maxEntries = 100) => throw new NotSupportedException();

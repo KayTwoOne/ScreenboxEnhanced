@@ -867,4 +867,49 @@ public sealed class MetadataScrapeCoordinatorTests
         await Assert.That(persisted.PosterFile).IsEqualTo("manual-poster.jpg");
         await Assert.That(persisted.PosterSource).IsEqualTo(PosterSource.Manual);
     }
+
+    [Test]
+    public async Task ScrapeLibraryAsync_KeepsTheMatchsGenres()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        const string path = @"D:\Shows\Lantern Hours";
+        await db.SetFolderCustomTitleAsync(path, null);
+        var provider = new FakeMetadataProvider("anilist",
+            [new MetadataMatch("7", "Lantern Hours", null, null, null, Genres: [MediaGenre.Mystery, MediaGenre.Drama])]);
+        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
+
+        await CreateCoordinator(settings, new FakeMetadataProviderFactory(provider), db).ScrapeLibraryAsync(null, default);
+
+        await Assert.That((await db.ListGenresAsync())[path]).IsEquivalentTo(new[] { MediaGenre.Mystery, MediaGenre.Drama });
+    }
+
+    [Test]
+    public async Task ScrapeLibraryAsync_FillsInAPinnedMatchsGenresOnce_AndNothingElse()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        const string path = @"D:\Shows\Lantern Hours";
+
+        // As a version from before genres were kept left it.
+        await db.SetFolderProviderPinAsync(path, "anilist:42");
+        await db.SaveScrapeCacheAsync(new FolderScrapeCacheDto { Path = path, Provider = "anilist", ProviderId = "42", Year = 1998 });
+        var provider = new FakeMetadataProvider("anilist",
+        [
+            new MetadataMatch("7", "Lantern Hours", null, 2020, "https://img.example/7.jpg", Genres: [MediaGenre.Horror]),
+            new MetadataMatch("42", "Lantern Hours", null, 2017, "https://img.example/42.jpg", Genres: [MediaGenre.Comedy])
+        ]);
+        var artwork = new FakeArtworkService();
+        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
+        var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(provider), settings, db, artwork,
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+
+        await coordinator.ScrapeLibraryAsync(null, default);
+        await coordinator.ScrapeLibraryAsync(null, default);
+
+        await Assert.That((await db.ListGenresAsync())[path]).IsEquivalentTo(new[] { MediaGenre.Comedy });
+        await Assert.That(provider.CallCount).IsEqualTo(1);
+        await Assert.That(artwork.SetScrapedPosterCallCount).IsEqualTo(0);
+        await Assert.That((await db.LoadScrapeCacheAsync(path))?.Year).IsEqualTo(1998);
+    }
 }

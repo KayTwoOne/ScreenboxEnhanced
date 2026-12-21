@@ -7,7 +7,26 @@
     xmlns:strings="using:Screenbox.Strings">
 
     <StackPanel Orientation="Horizontal" Spacing="4">
+        <!--  Only there while the page is narrowed to a genre, so its edge says that something is on.  -->
+        <Button
+            x:Name="GenreButton"
+            Height="36"
+            Padding="12,0"
+            AutomationProperties.Name="{x:Bind GetGenreClearName(ViewModel.Genre), Mode=OneWay}"
+            Click="GenreButton_OnClick"
+            Style="{StaticResource OutlineButtonStyle}"
+            ToolTipService.ToolTip="{x:Bind GetGenreClearName(ViewModel.Genre), Mode=OneWay}"
+            Visibility="{x:Bind GetGenreVisibility(ViewModel.Genre), Mode=OneWay, FallbackValue=Collapsed}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock
+                    x:Name="GenreText"
+                    Text="{x:Bind GetGenreText(ViewModel.Genre), Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+                <FontIcon FontSize="12" Glyph="&#xE711;" />
+            </StackPanel>
+        </Button>
         <muxc:DropDownButton
+            x:Name="ShowButton"
             Height="36"
             AutomationProperties.Name="{x:Bind GetFilterName(ViewModel.Filter), Mode=OneWay}"
             Background="Transparent"

@@ -381,4 +381,24 @@ public sealed class FolderViewPageCategoryTests
         await Assert.That(relistings).IsEqualTo(1);
         await Assert.That(DescribeShown(vm)).IsEqualTo("Kestrel, Kestrel Road, Northline");
     }
+
+    [Test]
+    public async Task Genre_ShowsOnlyItsFolders_UntilItIsCleared()
+    {
+        using Library library = await Library.CreateAsync("Lantern Hours", "Northline", "Films");
+        await library.Database.SaveScrapeCacheAsync(new FolderScrapeCacheDto { Path = library.Folders[0].Path, Provider = "anilist", ProviderId = "1" });
+        await library.Database.SaveGenresAsync("anilist", "1", [MediaGenre.Comedy]);
+        await library.Database.SaveScrapeCacheAsync(new FolderScrapeCacheDto { Path = Path.Combine(library.Folders[2].Path, "Kestrel Road.mkv"), Provider = "tmdb", ProviderId = "movie/3" });
+        await library.Database.SaveGenresAsync("tmdb", "movie/3", [MediaGenre.Comedy, MediaGenre.Drama]);
+        library.Context.VideosGenre = MediaGenre.Comedy;
+        FolderViewPageViewModel vm = library.CreateViewModel();
+
+        await vm.LoadGenresAsync();
+        await vm.LoadCategoriesAsync();
+        await Assert.That(string.Join(", ", vm.ShownItems.Select(item => item.Name))).IsEqualTo("Lantern Hours, Films");
+
+        vm.ClearGenreCommand.Execute(null);
+        await Assert.That(vm.ShownItems.Count).IsEqualTo(3);
+        await Assert.That(library.Context.VideosGenre).IsNull();
+    }
 }

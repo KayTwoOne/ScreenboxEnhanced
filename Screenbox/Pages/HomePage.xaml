@@ -7,6 +7,7 @@
     xmlns:contract13NotPresent="http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractNotPresent(Windows.Foundation.UniversalApiContract,13)"
     xmlns:controls="using:Screenbox.Controls"
     xmlns:converters="using:Screenbox.Converters"
+    xmlns:corehelpers="using:Screenbox.Core.Helpers"
     xmlns:ctAnimations="using:CommunityToolkit.WinUI.Animations"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:extensions="using:Screenbox.Extensions"
@@ -423,6 +424,53 @@
                 </GridView>
 
                 <Grid
+                    x:Name="GenresSubHeaderGrid"
+                    Margin="0,40,0,0"
+                    Padding="{StaticResource ContentPagePadding}"
+                    Visibility="{x:Bind ViewModel.HasGenres, Mode=OneWay}">
+                    <TextBlock
+                        x:Name="GenresHeaderText"
+                        Style="{StaticResource SectionHeaderTextBlockStyle}"
+                        Text="{x:Bind strings:Resources.HomeGenres}" />
+                </Grid>
+
+                <GridView
+                    x:Name="GenresGridView"
+                    Margin="0,12,0,0"
+                    Padding="{StaticResource MediaContentPagePadding}"
+                    AutomationProperties.LabeledBy="{x:Bind GenresHeaderText}"
+                    IsItemClickEnabled="True"
+                    ItemClick="GenresGridView_OnItemClick"
+                    ItemsSource="{x:Bind ViewModel.Genres, Mode=OneWay}"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.HorizontalScrollMode="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollMode="Disabled"
+                    SelectionMode="None"
+                    Visibility="{x:Bind ViewModel.HasGenres, Mode=OneWay}">
+                    <GridView.ItemContainerStyle>
+                        <!--  The margin holds the focus ring, and lines the first card up with the heading.  -->
+                        <Style BasedOn="{StaticResource DefaultGridViewItemStyle}" TargetType="GridViewItem">
+                            <Setter Property="Margin" Value="4,4,10,4" />
+                            <Setter Property="CornerRadius" Value="6" />
+                        </Style>
+                    </GridView.ItemContainerStyle>
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="corehelpers:GenreCard">
+                            <controls:GenreCardView Genre="{x:Bind}" />
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:ShelfWheelBehavior />
+                    </interactivity:Interaction.Behaviors>
+                </GridView>
+
+                <Grid
                     x:Name="RecentSubHeaderGrid"
                     Margin="0,40,0,0"
                     Padding="{StaticResource ContentPagePadding}">
@@ -617,6 +665,8 @@
                         <Setter Target="HeroCopy.Margin" Value="16,80,16,24" />
                         <Setter Target="ContinueWatchingSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="ContinueWatchingGridView.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
+                        <Setter Target="GenresSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="GenresGridView.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
                         <Setter Target="RecentSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="RecentFilesGridView.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
                         <Setter Target="ShelvesSkeleton.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />

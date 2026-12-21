@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -8,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.Models.Serialization;
 
@@ -107,7 +109,8 @@ public sealed class JikanMetadataProvider : IMetadataProvider
                     item.Images?.Jpg?.LargeImageUrl,
                     Format: MediaFormats.Parse(item.Type),
                     Episodes: item.Episodes,
-                    OtherTitle: item.Title));
+                    OtherTitle: item.Title,
+                    Genres: MediaGenres.FromNames(item.Genres?.Select(genre => genre.Name))));
             }
 
             return matches;

@@ -8,6 +8,7 @@ using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
 using Screenbox.Helpers;
+using Windows.ApplicationModel;
 using Windows.Globalization;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation.Peers;
@@ -134,8 +135,31 @@ public sealed partial class SettingsPage : Page
         await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:search"));
     }
 
+    private async void DefaultAppButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        // Windows 10 does not know the parameter and opens the whole list instead.
+        await Windows.System.Launcher.LaunchUriAsync(new Uri(
+            $"ms-settings:defaultapps?registeredAUMID={Uri.EscapeDataString(AppInfo.Current.AppUserModelId)}"));
+    }
+
+    private string GetUpdateText(UpdateState state) => state switch
+    {
+        UpdateState.UpToDate => Strings.Resources.SettingsUpdatesNewest(ViewModel.CurrentVersion),
+        UpdateState.Available => Strings.Resources.SettingsUpdatesAvailable(ViewModel.NewerVersion, ViewModel.CurrentVersion),
+        UpdateState.NoAnswer => Strings.Resources.SettingsUpdatesNoAnswer,
+        _ => Strings.Resources.SettingsUpdatesCurrent(ViewModel.CurrentVersion)
+    };
+
+    private string GetUpdateButtonText(UpdateState state) =>
+        state == UpdateState.Available ? Strings.Resources.SettingsUpdatesOpen : Strings.Resources.SettingsUpdatesCheckNow;
+
     private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(SettingsPageViewModel.UpdateState) && ViewModel.UpdateState != UpdateState.Unknown)
+        {
+            FrameworkElementAutomationPeer.CreatePeerForElement(UpdateText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+
         // Moving between Dark and Ultra dark changes neither the page's theme nor the accent, but it does change the cards.
         if (e.PropertyName == nameof(SettingsPageViewModel.Theme)) UpdateThemeSwatches();
     }

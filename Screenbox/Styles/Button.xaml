@@ -445,4 +445,80 @@
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="0" />
     </Style>
+
+    <!--  A colour theme: its drawn window over its name. The chosen one gains a tick, weight 800 and a 2 px border, drawn over the top so nothing moves.  -->
+    <Style x:Key="ColourThemeRadioButtonStyle" TargetType="RadioButton">
+        <Setter Property="Width" Value="138" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Height" Value="112" />
+        <Setter Property="Background" Value="{ThemeResource EmberSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource EmberStrokeControlBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource EmberTextBrush}" />
+        <Setter Property="FocusVisualMargin" Value="-3" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid
+                        x:Name="RootGrid"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter VerticalAlignment="Top" Content="{TemplateBinding Tag}" />
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            Margin="10,0,28,9"
+                            VerticalAlignment="Bottom"
+                            Content="{TemplateBinding Content}"
+                            FontSize="{TemplateBinding FontSize}"
+                            Foreground="{TemplateBinding Foreground}" />
+                        <FontIcon
+                            x:Name="CheckGlyph"
+                            Margin="0,0,10,11"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            FontSize="13"
+                            Foreground="{TemplateBinding Foreground}"
+                            Glyph="&#xE73E;"
+                            Visibility="Collapsed" />
+                        <Border
+                            x:Name="Outline"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource EmberSurfaceHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource EmberSurfacePressedBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Checked">
+                                    <VisualState.Setters>
+                                        <Setter Target="Outline.BorderBrush" Value="{ThemeResource EmberTextBrush}" />
+                                        <Setter Target="Outline.BorderThickness" Value="2" />
+                                        <Setter Target="ContentPresenter.FontWeight" Value="ExtraBold" />
+                                        <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

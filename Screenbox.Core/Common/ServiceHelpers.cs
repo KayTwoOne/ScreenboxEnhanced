@@ -108,6 +108,9 @@ public static class ServiceHelpers
         // on first use, only after the coordinator has confirmed the user opted in.
         services.AddSingleton<IMetadataProviderFactory, MetadataProviderFactory>();
 
+        // Its HttpClient waits for the first check, which the user asks for or switches on.
+        services.AddSingleton<IUpdateService, UpdateService>();
+
         // Opt-in too. Constructing it subscribes to nothing; only turning it on starts the helper and follows playback.
         // Its DiscordActivityLabels come from the app, which owns the strings.
         services.AddSingleton<IDiscordPresenceService, DiscordPresenceService>();
