@@ -27,12 +27,15 @@ public sealed class QueueService : IQueueService
     private readonly MediaViewModelFactory _mediaFactory;
     private readonly IFilesService _filesService;
     private readonly GeneralSettingsContext? _generalSettings;
+    private readonly LibraryContext? _libraryContext;
 
-    public QueueService(MediaViewModelFactory mediaFactory, IFilesService filesService, GeneralSettingsContext? generalSettings = null)
+    public QueueService(MediaViewModelFactory mediaFactory, IFilesService filesService, GeneralSettingsContext? generalSettings = null,
+        LibraryContext? libraryContext = null)
     {
         _mediaFactory = mediaFactory;
         _filesService = filesService;
         _generalSettings = generalSettings;
+        _libraryContext = libraryContext;
     }
 
     #region Queue Creation & Parsing
@@ -104,7 +107,9 @@ public sealed class QueueService : IQueueService
                         var subItems = await storageFolder.GetItemsAsync(0, MaxQueueSize);
                         if (subItems.Count > 0)
                         {
-                            pendingBatches.Enqueue(subItems.OrderBy(item => item.Name, EpisodeComparer.Instance).ToList());
+                            pendingBatches.Enqueue(subItems
+                                .Where(item => _libraryContext?.Hidden.Hides(item.Path, storageFolder.Path) is not true)
+                                .OrderBy(item => item.Name, EpisodeComparer.Instance).ToList());
                         }
                         break;
                 }
@@ -316,7 +321,9 @@ public sealed class QueueService : IQueueService
         }
 
         // In episode order, as the folder page lists them, whatever order the query is in.
+        string? current = session.CurrentItem?.Media.Location;
         List<StorageFile> neighboringFiles = (await neighboringFilesQuery.GetFilesAsync())
+            .Where(file => _libraryContext?.Hidden.Hides(file.Path, current) is not true)
             .OrderBy(file => file.Name, EpisodeComparer.Instance)
             .ToList();
         var result = await TryParseQueueAsync(neighboringFiles, null, expandPlaylists: false, cancellationToken);

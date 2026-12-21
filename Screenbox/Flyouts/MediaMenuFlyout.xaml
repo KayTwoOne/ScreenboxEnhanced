@@ -94,6 +94,14 @@
     <!--  |                                         |  -->
     <!--  └─────────────────────────────────────────┘  -->
 
+    <!--  Hide from library  -->
+    <MenuFlyoutSeparator x:Name="HideSeparator" Visibility="Collapsed" />
+    <MenuFlyoutItem x:Name="HideItem" Visibility="Collapsed">
+        <MenuFlyoutItem.Icon>
+            <FontIcon Glyph="&#xED1A;" />
+        </MenuFlyoutItem.Icon>
+    </MenuFlyoutItem>
+
     <!--  Selection  -->
     <MenuFlyoutSeparator x:Name="SelectionSeparator" Visibility="Collapsed" />
     <MenuFlyoutItem x:Name="SelectionItem" Visibility="Collapsed">

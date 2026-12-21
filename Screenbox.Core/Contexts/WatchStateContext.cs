@@ -37,7 +37,7 @@ public sealed partial class WatchStateContext : ObservableObject
     private readonly MediaViewModelFactory _mediaFactory;
     private readonly IFolderStatsService _folderStatsService;
     private readonly ILogger<WatchStateContext> _logger;
-
+    private readonly LibraryContext? _libraryContext;
 
     /// <summary>
     /// Caches the resolved <see cref="MediaViewModel"/> for each location seen on a previous
@@ -77,12 +77,14 @@ public sealed partial class WatchStateContext : ObservableObject
         IWatchStateService watchStateService,
         MediaViewModelFactory mediaFactory,
         IFolderStatsService folderStatsService,
-        ILogger<WatchStateContext> logger)
+        ILogger<WatchStateContext> logger,
+        LibraryContext? libraryContext = null)
     {
         _watchStateService = watchStateService;
         _mediaFactory = mediaFactory;
         _folderStatsService = folderStatsService;
         _logger = logger;
+        _libraryContext = libraryContext;
     }
 
     /// <summary>
@@ -109,7 +111,8 @@ public sealed partial class WatchStateContext : ObservableObject
             // to work with regardless of what else has or hasn't run.
             await _watchStateService.LoadAsync();
 
-            IReadOnlyList<WatchStateDto> states = _watchStateService.GetContinueWatching(int.MaxValue);
+            IEnumerable<WatchStateDto> states = _watchStateService.GetContinueWatching(int.MaxValue)
+                .Where(state => _libraryContext?.Hidden.Contains(state.Location) is not true);
 
             // Always re-verify each file still resolves, even for a location already in the
             // cache: the cache exists to reuse the ViewModel INSTANCE (so a tile doesn't reload its

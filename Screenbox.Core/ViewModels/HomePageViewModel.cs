@@ -33,6 +33,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     IRecipient<PropertyChangedMessage<IReadOnlyList<IRecentItem>>>,
     IRecipient<PropertyChangedMessage<VideosLibrary>>,
     IRecipient<PropertyChangedMessage<MusicLibrary>>,
+    IRecipient<PropertyChangedMessage<HiddenPaths>>,
     IRecipient<PropertyChangedMessage<bool>>,
     IRecipient<QueueCurrentItemChangedMessage>
 {
@@ -200,6 +201,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         Messenger.Register<PropertyChangedMessage<IReadOnlyList<IRecentItem>>>(this);
         Messenger.Register<PropertyChangedMessage<VideosLibrary>>(this);
         Messenger.Register<PropertyChangedMessage<MusicLibrary>>(this);
+        Messenger.Register<PropertyChangedMessage<HiddenPaths>>(this);
         Messenger.Register<PropertyChangedMessage<bool>>(this);
         Messenger.Register<QueueCurrentItemChangedMessage>(this);
     }
@@ -231,7 +233,11 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         RefreshGenresLater();
     }
 
-    public void Receive(QueueCurrentItemChangedMessage message)
+    public void Receive(PropertyChangedMessage<HiddenPaths> message) => RefreshContinueWatchingLater();
+
+    public void Receive(QueueCurrentItemChangedMessage message) => RefreshContinueWatchingLater();
+
+    private void RefreshContinueWatchingLater()
     {
         _changeDebounceTimer.Debounce(DebouncedAction, TimeSpan.FromMilliseconds(100));
 
@@ -369,7 +375,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
 
     private void UpdateLibraryState()
     {
-        HasLibraryItems = _libraryContext.Videos.Videos.Count > 0 || _libraryContext.Music.Songs.Count > 0;
+        HasLibraryItems = _libraryContext.Videos.All.Count > 0 || _libraryContext.Music.Songs.Count > 0;
         IsLibraryEmpty = !HasLibraryItems && _libraryContext.VideosStorageLibrary is not null
             && !_libraryContext.IsLoadingVideos && !_libraryContext.IsLoadingMusic;
 

@@ -20,10 +20,10 @@ public sealed partial class FolderCategoryGroup : ObservableCollection<StorageIt
 
     public bool IsOther => Id is null;
 
-    public IReadOnlyList<StorageItemViewModel> Folders { get; }
+    public IReadOnlyList<StorageItemViewModel> Folders { get; private set; }
 
     /// <summary>Gets how many folders the section holds, not counting loose files such as songs at a library's root.</summary>
-    public int FolderCount { get; }
+    public int FolderCount { get; private set; }
 
     /// <summary>Gets how many loose files the section holds alongside its folders.</summary>
     public int FileCount => Folders.Count - FolderCount;
@@ -48,6 +48,17 @@ public sealed partial class FolderCategoryGroup : ObservableCollection<StorageIt
         CanMoveUp = canMoveUp;
         CanMoveDown = canMoveDown;
         SetCollapsed(isCollapsed, force: true);
+    }
+
+    /// <summary>Takes folders out where they stand, so the grid keeps its place and moves the focus to a neighbour.</summary>
+    internal void TakeOut(IReadOnlyCollection<StorageItemViewModel> folders)
+    {
+        if (!Folders.Any(folders.Contains)) return;
+        Folders = Folders.Where(folder => !folders.Contains(folder)).ToList();
+        FolderCount = Folders.Count(folder => !folder.IsFile);
+        foreach (StorageItemViewModel folder in folders) Remove(folder);
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(FolderCount)));
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(FileCount)));
     }
 
     internal void SetCollapsed(bool isCollapsed, bool force = false)

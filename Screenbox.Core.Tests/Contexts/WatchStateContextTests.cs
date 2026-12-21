@@ -339,6 +339,25 @@ public sealed class WatchStateContextTests
         await Assert.That(ReferenceEquals(observed, uiContext)).IsTrue();
     }
 
+    [Test]
+    public async Task RefreshAsync_LeavesOutWhatIsHidden_UntilItIsShownAgain()
+    {
+        using var fixture = new TestDirectoryFixture();
+        WatchStateService service = await CreateWatchStateServiceAsync(fixture.DirectoryPath);
+        MediaViewModel media = await CreateMediaForFileAsync(fixture.DirectoryPath, "Lantern Hours 01.mkv");
+        await service.RecordProgressAsync(media.Location, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(20));
+        var library = new LibraryContext { Hidden = new HiddenPaths([fixture.DirectoryPath]) };
+        var context = new WatchStateContext(service, CreateMediaFactory(), new FakeFolderStatsService(),
+            NullLogger<WatchStateContext>.Instance, library);
+
+        await context.RefreshAsync();
+        await Assert.That(context.ContinueWatching).IsEmpty();
+
+        library.Hidden = HiddenPaths.None;
+        await context.RefreshAsync();
+        await Assert.That(context.ContinueWatching.Count).IsEqualTo(1);
+    }
+
     // ------------------------------------------------------------------
     // RecordProgressAsync: the one place that reacts to an item's watch state changing. Playback
     // reports progress through it so the playing item, the folder statistics and Continue Watching

@@ -244,11 +244,14 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     private async Task<IReadOnlyList<MetadataTarget>> ChooseTargetsAsync()
     {
         List<FolderMetadataDto> known = await _databaseService.ListFolderMetadataAsync();
-        ILookup<MediaNameKind?, string> videos = _libraryContext.Videos.Videos.ToLookup(video => video.Described?.Kind, video => video.Location);
+        // All of them: a hidden film still makes its folder one that several share.
+        ILookup<MediaNameKind?, string> videos = _libraryContext.Videos.All.ToLookup(video => video.Described?.Kind, video => video.Location);
         HashSet<string> roots = new(
             _libraryContext.VideosStorageLibrary?.Folders.Select(folder => folder.Path) ?? [], StringComparer.OrdinalIgnoreCase);
         return FilmFolders.ChooseTargets(
-            known.Select(folder => folder.Path), videos[MediaNameKind.Film], videos[MediaNameKind.Episode], roots);
+                known.Select(folder => folder.Path), videos[MediaNameKind.Film], videos[MediaNameKind.Episode], roots)
+            .Where(target => !_libraryContext.Hidden.Contains(target.Path) && !_libraryContext.Videos.HidesAllIn(target.Path))
+            .ToList();
     }
 
     /// <summary>

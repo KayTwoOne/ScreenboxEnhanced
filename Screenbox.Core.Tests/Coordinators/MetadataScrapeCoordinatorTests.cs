@@ -478,6 +478,40 @@ public sealed class MetadataScrapeCoordinatorTests
     }
 
     [Test]
+    public async Task ScrapeLibraryAsync_NeverLooksUpWhatIsHidden()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        await db.SetFolderCustomTitleAsync(@"D:\Media\Lantern Hours", null);
+        await db.SetFolderCustomTitleAsync(@"D:\Media\Movies", null);
+        await db.SetFolderCustomTitleAsync(@"D:\Media\Slack Water (2003)", null);
+        var tmdb = new FakeMetadataProvider("tmdb");
+        var library = new LibraryContext
+        {
+            Videos = new VideosLibrary(
+            [
+                Video(@"D:\Media\Lantern Hours\01.mkv", MediaNameKind.Episode),
+                // Hidden by its file, which leaves its folder with nothing to show.
+                Video(@"D:\Media\Slack Water (2003)\Slack Water.mkv", MediaNameKind.Film),
+                Video(@"D:\Media\Movies\Northline (2007).mkv", MediaNameKind.Film),
+                Video(@"D:\Media\Movies\Winterlight (2014).mkv", MediaNameKind.Film)
+            ]),
+            Hidden = new HiddenPaths([@"D:\Media\Lantern Hours", @"D:\Media\Movies\Northline (2007).mkv",
+                @"D:\Media\Slack Water (2003)\Slack Water.mkv"])
+        };
+        library.Videos = library.Videos.Without(library.Hidden);
+        var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(tmdb),
+            new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, new FakeArtworkService(), library,
+            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+
+        await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
+
+        // The film left over still shares its folder, so it is looked up by its own name and not the folder's.
+        await Assert.That(tmdb.CallCount).IsEqualTo(1);
+        await Assert.That(tmdb.LastQuery).IsEqualTo("Winterlight");
+    }
+
+    [Test]
     public async Task FindMatchesAsync_MetadataOffOrBlank_AsksNoProvider()
     {
         var factory = new FakeMetadataProviderFactory(new FakeMetadataProvider("anilist"));

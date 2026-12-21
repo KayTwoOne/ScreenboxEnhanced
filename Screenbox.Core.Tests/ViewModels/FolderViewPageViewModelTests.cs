@@ -117,12 +117,13 @@ public sealed class FolderViewPageViewModelTests
         string[] expected = [.. new[] { 1, 2, 3, 10, 11, 20 }.Select(n => string.Format(pattern, n))];
         foreach (string name in expected) await File.WriteAllBytesAsync(Path.Combine(path, name), [0]);
         StorageFolder folder = await StorageFolder.GetFolderFromPathAsync(path);
-        var files = new FilesService(NullLogger<FilesService>.Instance);
-        var media = new MediaViewModelFactory(new MediaSourceFactory(files), new LibraryContext());
+        var library = new LibraryContext();
+        var files = new FilesService(NullLogger<FilesService>.Instance, library);
+        var media = new MediaViewModelFactory(new MediaSourceFactory(files), library);
         DispatcherQueueTestHelper.EnsureDispatcherQueue();
         var vm = new FolderViewPageViewModel(files, null!,
             new StorageItemViewModelFactory(files, null!, media, NullLogger<StorageItemViewModel>.Instance, null!, null!, null!),
-            null!, null!, null!, null!, null!, null!, null!, NullLogger<FolderViewPageViewModel>.Instance);
+            null!, null!, null!, null!, null!, null!, library, NullLogger<FolderViewPageViewModel>.Instance);
 
         // Nothing pumps the dispatcher queue in a test, so an await that came back to it would never finish.
         SynchronizationContext.SetSynchronizationContext(null);
@@ -145,7 +146,7 @@ public sealed class FolderViewPageViewModelTests
         // The queue, and then the single file steps, for a file opened from File Explorer.
         StorageFile first = await folder.GetFileAsync(expected[0]);
         StorageFileQueryResult query = (await files.GetNeighboringFilesQueryAsync(first))!;
-        var queues = new QueueService(media, files);
+        var queues = new QueueService(media, files, libraryContext: library);
         QueueSession session = await queues.ParseQueueAsync(first);
         session.NeighboringFilesQuery = query;
         session = await queues.AddNeighboringFilesAsync(session);
@@ -158,6 +159,16 @@ public sealed class FolderViewPageViewModelTests
             await Assert.That((await files.GetNextFileAsync(current, query))?.Name).IsEqualTo(expected.ElementAtOrDefault(i + 1));
             await Assert.That((await files.GetPreviousFileAsync(current, query))?.Name).IsEqualTo(i == 0 ? null : expected[i - 1]);
         }
+
+        // Hidden episodes are passed over, but not by someone who has opened one of them.
+        library.Hidden = new HiddenPaths([Path.Combine(path, expected[1]), Path.Combine(path, expected[2])]);
+        session = await queues.ParseQueueAsync(first);
+        session.NeighboringFilesQuery = query;
+        session = await queues.AddNeighboringFilesAsync(session);
+        await Assert.That(session.Items.Count).IsEqualTo(expected.Length - 2);
+        await Assert.That((await files.GetNextFileAsync(first, query))?.Name).IsEqualTo(expected[3]);
+        await Assert.That((await files.GetNextFileAsync(await folder.GetFileAsync(expected[1]), query))?.Name).IsEqualTo(expected[2]);
+        library.Hidden = HiddenPaths.None;
 
         // A whole folder, opened or dropped.
         QueueSession? dropped = await queues.TryParseQueueAsync([folder]);

@@ -48,7 +48,7 @@ public sealed partial class VideosPageViewModel : ObservableRecipient,
 
     public void UpdateVideos()
     {
-        HasVideos = _libraryContext.Videos.Videos.Count > 0 || _libraryContext.IsLoadingVideos;
+        HasVideos = _libraryContext.Videos.All.Count > 0 || _libraryContext.IsLoadingVideos;
         AddFolderCommand.NotifyCanExecuteChanged();
     }
 

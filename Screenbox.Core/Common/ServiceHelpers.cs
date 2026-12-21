@@ -87,6 +87,7 @@ public static class ServiceHelpers
         services.AddSingleton<IDatabaseService, DatabaseService>();
         services.AddSingleton<IFolderCategoryStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IShowTrackDefaultsStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
+        services.AddSingleton<IHiddenPathsStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<IFilesService, FilesService>();
         services.AddSingleton<IArtworkService, ArtworkService>();
@@ -100,6 +101,7 @@ public static class ServiceHelpers
         services.AddSingleton<IPlaylistService, PlaylistService>();
         services.AddSingleton<IWatchStateService, WatchStateService>();
         services.AddSingleton<IFolderStatsService, FolderStatsService>();
+        services.AddSingleton<IHiddenPathsService, HiddenPathsService>();
         services.AddSingleton<IResizedSubtitleStore, ResizedSubtitleStore>();
 
         // Metadata scraping is opt-in and off by default. Only the factory and the coordinator are

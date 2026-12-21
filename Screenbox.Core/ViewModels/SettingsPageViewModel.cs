@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging.Messages;
 using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Contexts;
@@ -24,7 +26,9 @@ namespace Screenbox.Core.ViewModels;
 
 public sealed partial class SettingsPageViewModel : ObservableRecipient,
     IRecipient<SettingChangedMessage<PlayerSettingsContext, int>>,
-    IRecipient<DiscordStatusChangedMessage>
+    IRecipient<DiscordStatusChangedMessage>,
+    IRecipient<PropertyChangedMessage<HiddenPaths>>,
+    IRecipient<PropertyChangedMessage<VideosLibrary>>
 {
     public PlayerSettingsContext PlayerSettings { get; }
     public LibrarySettingsContext LibrarySettings { get; }
@@ -120,6 +124,9 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     [ObservableProperty] public partial IReadOnlyList<StorageFolder> VideoLocations { get; set; } = [];
 
+    /// <summary>Gets what has been hidden from the video library, by name.</summary>
+    [ObservableProperty] public partial IReadOnlyList<HiddenItem> HiddenItems { get; set; } = [];
+
     [ObservableProperty] public partial IReadOnlyList<StorageFolder> RemovableStorageFolders { get; set; } = [];
 
     public IReadOnlyList<PlayerAutoResizeOption> PlayerAutoResizeOptions { get; } = Enum.GetValues<PlayerAutoResizeOption>();
@@ -145,6 +152,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private readonly IPlaybackProgressTracker _playbackProgressTracker;
     private readonly IDiscordPresenceService _discordPresenceService;
     private readonly IUpdateService _updateService;
+    private readonly IHiddenPathsService _hiddenPathsService;
     private readonly ILogger<SettingsPageViewModel> _logger;
     private static InitialValues? _initialValues;
     private StorageLibrary? _videosLibrary;
@@ -177,6 +185,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         IPlaybackProgressTracker playbackProgressTracker,
         IDiscordPresenceService discordPresenceService,
         IUpdateService updateService,
+        IHiddenPathsService hiddenPathsService,
         ILogger<SettingsPageViewModel> logger)
     {
         PlayerSettings = playerSettings;
@@ -192,6 +201,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         _playbackProgressTracker = playbackProgressTracker;
         _discordPresenceService = discordPresenceService;
         _updateService = updateService;
+        _hiddenPathsService = hiddenPathsService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _storageDeviceRefreshTimer = _dispatcherQueue.CreateTimer();
@@ -206,6 +216,8 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
         Messenger.Register<SettingChangedMessage<PlayerSettingsContext, int>>(this);
         Messenger.Register<DiscordStatusChangedMessage>(this);
+        Messenger.Register<PropertyChangedMessage<HiddenPaths>>(this);
+        UpdateHiddenItems();
 
         // Load values
         Language = GeneralSettings.Language;
@@ -243,6 +255,33 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, Language, AccentMode, CustomAccent, GeneralSettings.Theme, ColourTheme, ButtonShape);
         CheckForRelaunch();
     }
+
+    public void Receive(PropertyChangedMessage<HiddenPaths> message) => _dispatcherQueue.TryEnqueue(UpdateHiddenItems);
+
+    public void Receive(PropertyChangedMessage<VideosLibrary> message)
+    {
+        // The library has the names, and may still be loading when the page opens.
+        if (HiddenItems.Count > 0 && !_libraryContext.IsLoadingVideos) _dispatcherQueue.TryEnqueue(UpdateHiddenItems);
+    }
+
+    private void UpdateHiddenItems() => HiddenItems = _libraryContext.Hidden.Paths
+        .Select(DescribeHidden).OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    private HiddenItem DescribeHidden(string path)
+    {
+        MediaViewModel? video = _libraryContext.Videos.FindVideoByLocation(path);
+        string name = _libraryContext.FolderTitles.TryGetValue(path, out string? title) ? title : video?.Name ?? GetName(path);
+        return new HiddenItem(path, name, GetName(Path.GetDirectoryName(path) ?? string.Empty),
+            // Not in the library while its drive is unplugged.
+            video is not null || FilesHelpers.IsSupported(Path.GetExtension(path)));
+
+        // The top of a drive has no name of its own.
+        static string GetName(string item) => Path.GetFileName(item) is { Length: > 0 } own ? own : item;
+    }
+
+    /// <summary>Shows a hidden file or folder in the library again.</summary>
+    [RelayCommand]
+    private Task ShowAgainAsync(HiddenItem item) => _hiddenPathsService.SetHiddenAsync(item.Path, false);
 
     partial void OnLanguageChanged(string value)
     {

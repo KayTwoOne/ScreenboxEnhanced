@@ -65,6 +65,39 @@ public sealed class FolderStatsTests
     }
 
     [Test]
+    public async Task GetFolderStatsAsync_LeavesOutWhatIsHidden_ButNotItsNeighbours()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateServiceAsync(fixture.DirectoryPath);
+        await db.SaveVideoCacheAsync([@"D:\Media"],
+        [
+            Video(@"D:\Media\Lantern Hours\01.mkv", TimeSpan.FromMinutes(20)),
+            Video(@"D:\Media\Lantern Hours\02.mkv", TimeSpan.FromMinutes(20)),
+            Video(@"D:\Media\Lantern Hours\Extras\Trailer.mkv", TimeSpan.FromMinutes(2)),
+            Video(@"D:\Media\Lantern Hours\Extras 2\Interview.mkv", TimeSpan.FromMinutes(5))
+        ]);
+        await db.SetPathHiddenAsync(@"d:\media\lantern hours\extras\", true);
+        await db.SetPathHiddenAsync(@"D:\Media\Lantern Hours\02.mkv", true);
+
+        FolderStats stats = await db.GetFolderStatsAsync(@"D:\Media\Lantern Hours");
+
+        await Assert.That(stats.EpisodeCount).IsEqualTo(2);
+        await Assert.That(stats.TotalDuration).IsEqualTo(TimeSpan.FromMinutes(25));
+    }
+
+    [Test]
+    public async Task GetFolderStatsAsync_StillCountsSongsInAHiddenFolder()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateServiceAsync(fixture.DirectoryPath);
+        await db.SaveMusicCacheAsync([@"D:\Media"],
+            [new MusicCacheRecordDto { Path = @"D:\Media\Harbour Lights\01.flac", Title = "Slack Water" }]);
+        await db.SetPathHiddenAsync(@"D:\Media\Harbour Lights", true);
+
+        await Assert.That((await db.GetFolderStatsAsync(@"D:\Media\Harbour Lights")).EpisodeCount).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task GetFolderStatsAsync_JoinIsCaseInsensitive()
     {
         // watch_state.location is stored upper-invariant; media_records.path keeps its original

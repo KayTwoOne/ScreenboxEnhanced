@@ -15,6 +15,7 @@ using Windows.UI.Xaml.Automation.Peers;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Documents;
+using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Navigation;
 
 using ColorChangedEventArgs = Microsoft.UI.Xaml.Controls.ColorChangedEventArgs;
@@ -97,6 +98,22 @@ public sealed partial class SettingsPage : Page
         AppearanceResources.AccentChanged -= UpdateAccentPreview;
         ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
         ViewModel.OnNavigatedFrom();
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(Button))]
+    private void ShowAgain_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: HiddenItem item }) return;
+
+        // The button goes with its row, so the keyboard goes back to the list's heading first.
+        if (FocusManager.FindFirstFocusableElement(HiddenItemsExpander) is { } heading)
+        {
+            _ = FocusManager.TryFocusAsync(heading, FocusState.Programmatic);
+        }
+
+        // Open with nothing in it, the list would be an empty strip.
+        if (ViewModel.HiddenItems.Count == 1) HiddenItemsExpander.IsExpanded = false;
+        ViewModel.ShowAgainCommand.Execute(item);
     }
 
     private string GetScanLabel(MetadataScanProgress progress) => progress.FolderCount == 0

@@ -72,6 +72,9 @@ public sealed partial class MediaMenuFlyout : MenuFlyout
     /// <value>The command to invoke when the select item is tapped.</value>
     public ICommand? SelectCommand { get; set; }
 
+    /// <summary>Hides the item from the library. The item is shown only when this is set.</summary>
+    public ICommand? HideCommand { get; set; }
+
     /// <summary>
     /// Gets or sets a value that indicates whether advanced playback options are enabled.
     /// </summary>
@@ -220,6 +223,13 @@ public sealed partial class MediaMenuFlyout : MenuFlyout
             OpenInFileExplorerItemKeyboardAccelerator.IsEnabled = false;
             PropertiesItem.Visibility = Visibility.Collapsed;
         }
+
+        // Hide MenuFlyoutItem. Only the video library can hide things.
+        bool canHide = HideCommand is not null && mediaVm is not null && ContextItem is not StorageItemViewModel { IsInMusicLibrary: true };
+        HideItem.Text = Strings.Resources.HideFromLibrary;
+        HideItem.Command = HideCommand;
+        HideItem.CommandParameter = ContextItem;
+        HideItem.Visibility = HideSeparator.Visibility = canHide ? Visibility.Visible : Visibility.Collapsed;
 
         // Select MenuFlyoutItem
         if (SelectCommand is not null)
