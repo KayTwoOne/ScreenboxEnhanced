@@ -626,6 +626,8 @@
 
                         <ctc:SettingsCard
                             Margin="{StaticResource SettingsCardMargin}"
+                            HorizontalContentAlignment="Left"
+                            ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsPlayBarSizeDescription}"
                             Header="{x:Bind strings:Resources.SettingsPlayBarSizeHeader}"
                             HeaderIcon="{ui:FontIcon Glyph=&#xE740;}">
@@ -637,17 +639,17 @@
                                     <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
                                 </muxc:RadioButtons.Resources>
                                 <RadioButton
-                                    MinWidth="84"
+                                    MinWidth="140"
                                     HorizontalAlignment="Stretch"
                                     Content="75%"
                                     Style="{StaticResource AccentSwatchRadioButtonStyle}" />
                                 <RadioButton
-                                    MinWidth="84"
+                                    MinWidth="140"
                                     HorizontalAlignment="Stretch"
                                     Content="90%"
                                     Style="{StaticResource AccentSwatchRadioButtonStyle}" />
                                 <RadioButton
-                                    MinWidth="84"
+                                    MinWidth="140"
                                     HorizontalAlignment="Stretch"
                                     AutomationProperties.Name="{x:Bind strings:Resources.PlayBarSizeDefaultName}"
                                     Style="{StaticResource AccentSwatchRadioButtonStyle}">
@@ -657,9 +659,32 @@
                                     </StackPanel>
                                 </RadioButton>
                                 <RadioButton
-                                    MinWidth="84"
+                                    MinWidth="140"
                                     HorizontalAlignment="Stretch"
                                     Content="125%"
+                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                            </muxc:RadioButtons>
+                        </ctc:SettingsCard>
+
+                        <ctc:SettingsCard
+                            Margin="{StaticResource SettingsCardMargin}"
+                            Description="{x:Bind strings:Resources.SettingsPosterShapeDescription}"
+                            Header="{x:Bind strings:Resources.SettingsPosterShapeHeader}"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE8B9;}">
+                            <muxc:RadioButtons
+                                AutomationProperties.Name="{x:Bind strings:Resources.SettingsPosterShapeHeader}"
+                                MaxColumns="2"
+                                SelectedIndex="{x:Bind ViewModel.PosterShape, Mode=TwoWay}">
+                                <muxc:RadioButtons.Resources>
+                                    <x:Double x:Key="RadioButtonsColumnSpacing">8</x:Double>
+                                </muxc:RadioButtons.Resources>
+                                <RadioButton
+                                    MinWidth="130"
+                                    Content="{x:Bind strings:Resources.PosterShapePortrait}"
+                                    Style="{StaticResource AccentSwatchRadioButtonStyle}" />
+                                <RadioButton
+                                    MinWidth="130"
+                                    Content="{x:Bind strings:Resources.PosterShapeWide}"
                                     Style="{StaticResource AccentSwatchRadioButtonStyle}" />
                             </muxc:RadioButtons>
                         </ctc:SettingsCard>
@@ -729,16 +754,17 @@
                         <controls:CommonGridViewItem
                             x:Name="PreviewTile"
                             Title="{x:Bind strings:Resources.AppearancePreviewTitle}"
-                            Width="{x:Bind helpers:AppearanceResources.GetTileSize('WideGridViewItemWidth', ViewModel.TileSize), Mode=OneWay}"
+                            Width="{x:Bind GetPreviewTileWidth(ViewModel.PosterShape, ViewModel.TileSize), Mode=OneWay}"
                             HorizontalAlignment="Left"
-                            Caption="{x:Bind strings:Resources.AppearancePreviewCaption}"
+                            Caption="{x:Bind GetPreviewCaption(ViewModel.PosterShape), Mode=OneWay}"
                             IsHitTestVisible="False"
+                            IsPosterCard="{x:Bind IsPortrait(ViewModel.PosterShape), Mode=OneWay}"
                             Loaded="PreviewTile_Loaded"
                             ShouldShowProgress="True"
-                            ThumbnailHeight="{x:Bind helpers:AppearanceResources.GetTileSize('WideGridViewItemThumbnailHeight', ViewModel.TileSize), Mode=OneWay}"
+                            ThumbnailHeight="{x:Bind GetPreviewTileArtHeight(ViewModel.PosterShape, ViewModel.TileSize), Mode=OneWay}"
                             WatchProgress="0.48">
                             <controls:CommonGridViewItem.PlaceholderIconSource>
-                                <FontIconSource FontSize="{StaticResource WideGridItemPlaceholderIconFontSize}" Glyph="&#xE8B7;" />
+                                <FontIconSource FontSize="{x:Bind GetPreviewIconSize(ViewModel.PosterShape), Mode=OneWay}" Glyph="&#xE8B7;" />
                             </controls:CommonGridViewItem.PlaceholderIconSource>
                         </controls:CommonGridViewItem>
                         <Button

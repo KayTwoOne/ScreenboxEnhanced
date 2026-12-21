@@ -47,18 +47,41 @@
             SizeChanged="ArtClip_OnSizeChanged">
             <IconSourceElement
                 x:Name="PlaceholderIcon"
+                Margin="{x:Bind GetPlaceholderMargin(IsPosterCard), Mode=OneWay}"
+                HorizontalAlignment="{x:Bind GetPlaceholderHorizontalAlignment(IsPosterCard), Mode=OneWay}"
+                VerticalAlignment="{x:Bind GetArtVerticalAlignment(IsPosterCard), Mode=OneWay}"
                 Foreground="{ThemeResource EmberTextMutedBrush}"
                 IconSource="{x:Bind PlaceholderIconSource, Mode=OneWay}"
                 Visibility="{x:Bind ThumbnailSource, Converter={StaticResource EmptyObjectToVisibilityConverter}, ConverterParameter=true, Mode=OneWay}" />
             <Image
                 x:Name="ArtImage"
+                VerticalAlignment="{x:Bind GetFrameVerticalAlignment(IsPosterCard, IsFrame), Mode=OneWay}"
                 AutomationProperties.AccessibilityView="Raw"
+                SizeChanged="ArtImage_OnSizeChanged"
                 Source="{x:Bind ThumbnailSource, Mode=OneWay}"
-                Stretch="UniformToFill">
+                Stretch="{x:Bind GetArtStretch(IsPosterCard, IsFrame), Mode=OneWay}">
                 <Image.ScaleTransition>
                     <Vector3Transition Duration="0:0:0.14" />
                 </Image.ScaleTransition>
             </Image>
+
+            <!--  A portrait card with no poster says its name where the poster would, under the video frame if there is one and clear of the play button.  -->
+            <TextBlock
+                x:Name="CardTitle"
+                Margin="12,0,10,56"
+                VerticalAlignment="Bottom"
+                AutomationProperties.AccessibilityView="Raw"
+                FontFamily="{ThemeResource EmberDisplayFontFamily}"
+                FontSize="30"
+                FontWeight="ExtraBold"
+                Foreground="{ThemeResource EmberTextBrush}"
+                LineHeight="30"
+                LineStackingStrategy="BlockLineHeight"
+                MaxLines="2"
+                Text="{x:Bind Title, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind GetCardTitleVisibility(IsPosterCard, IsFrame, ThumbnailSource), Mode=OneWay}" />
 
             <!--  Fixed colours, because these sit on artwork rather than the page. An opaque track keeps the bar readable on any frame.  -->
             <Border
@@ -137,7 +160,7 @@
             Background="{ThemeResource EmberInkBrush}"
             CornerRadius="4"
             IsHitTestVisible="False"
-            Visibility="{x:Bind IsWatched, Mode=OneWay}">
+            Visibility="{x:Bind GetWatchedVisibility(IsWatched, IsFolderWatched), Mode=OneWay}">
             <StackPanel Orientation="Horizontal" Spacing="4">
                 <FontIcon
                     VerticalAlignment="Center"

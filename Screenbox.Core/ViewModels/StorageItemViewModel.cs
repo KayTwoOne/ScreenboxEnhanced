@@ -56,6 +56,12 @@ public sealed partial class StorageItemViewModel : ObservableObject
     /// placeholder is a music note. Set by the page before the tile is drawn.
     /// </summary>
     public bool IsInMusicLibrary { get; set; }
+
+    /// <summary>Gets or sets whether the tile is a portrait poster rather than wide.</summary>
+    [ObservableProperty] public partial bool IsPosterTile { get; set; }
+
+    /// <summary>Gets whether <see cref="Thumbnail"/> is too wide for a portrait tile, such as a video frame.</summary>
+    [ObservableProperty] public partial bool IsFrame { get; set; }
     [ObservableProperty] public partial string DisplayName { get; set; }
     [ObservableProperty] public partial FolderStats? Stats { get; set; }
 
@@ -75,7 +81,7 @@ public sealed partial class StorageItemViewModel : ObservableObject
     private readonly IArtworkService _artworkService;
     private readonly IDatabaseService _databaseService;
     private readonly IFolderStatsService _folderStatsService;
-    private bool _folderArtworkLoaded;
+    private bool _artworkLoaded;
     private bool _folderStatsLoaded;
 
     [DynamicWindowsRuntimeCast(typeof(StorageFile))]
@@ -182,7 +188,7 @@ public sealed partial class StorageItemViewModel : ObservableObject
     /// <summary>
     /// Loads the display artwork for this item. For files, this copies the already-loaded
     /// <see cref="MediaViewModel.Thumbnail"/>; callers must load that first (see
-    /// <see cref="MediaViewModel.LoadThumbnailAsync"/>). For folders, this loads the custom
+    /// <see cref="MediaViewModel.LoadThumbnailAsync"/>). A film that has a poster of its own shows that instead. For folders, this loads the custom
     /// title and poster artwork.
     /// </summary>
     /// <param name="force">
@@ -193,38 +199,47 @@ public sealed partial class StorageItemViewModel : ObservableObject
     [DynamicWindowsRuntimeCast(typeof(StorageFile))]
     public async Task LoadArtworkAsync(bool force = false)
     {
-        if (StorageItem is StorageFile)
+        if (StorageItem is StorageFile && Media?.Described?.Kind != MediaNameKind.Film)
         {
-            Thumbnail = Media?.Thumbnail;
+            ShowFrame();
             return;
         }
 
-        if (StorageItem is not StorageFolder folder || string.IsNullOrEmpty(folder.Path)) return;
+        if (string.IsNullOrEmpty(Path)) return;
 
         // Container realization fires on every scroll-back, and resolving folder artwork costs a
         // database read plus filesystem scans. Same early-out as MediaViewModel.LoadThumbnailAsync,
         // widened to a flag so a folder that resolved to no artwork is not re-resolved either.
-        if (_folderArtworkLoaded && !force) return;
+        if (_artworkLoaded && !force) return;
 
         try
         {
-            FolderMetadataDto? metadata = await _databaseService.LoadFolderMetadataAsync(folder.Path);
-            DisplayName = metadata?.CustomTitle is { Length: > 0 } title ? title : Name;
+            FolderMetadataDto? metadata = await _databaseService.LoadFolderMetadataAsync(Path);
+            string? posterFile = metadata?.PosterFile;
+            if (StorageItem is StorageFolder folder)
+            {
+                DisplayName = metadata?.CustomTitle is { Length: > 0 } title ? title : Name;
 
-            // Hand over the row just read; the service would otherwise read it again.
-            string? posterFile = await _artworkService.GetPosterFileNameAsync(folder, metadata);
-            _folderArtworkLoaded = true;
+                // Hand over the row just read; the service would otherwise read it again.
+                posterFile = await _artworkService.GetPosterFileNameAsync(folder, metadata);
+            }
+
             if (posterFile is not { Length: > 0 })
             {
-                Thumbnail = null;
+                // A film's frame may still be on its way, so only a folder is settled by having none.
+                _artworkLoaded = IsFolder;
+                ShowFrame();
                 return;
             }
+
+            _artworkLoaded = true;
 
             // What is drawn can differ from the stored poster: portrait artwork is drawn from a
             // derived wide card that shows it whole instead of centre-cropped. The service falls
             // back to the poster itself when it cannot build one, so this never costs the artwork.
             // No ConfigureAwait: Thumbnail is bound, and must be set back on the thread it always was.
-            string displayFile = await _artworkService.GetDisplayFileNameAsync(posterFile) ?? posterFile;
+            // A portrait tile is the poster's own shape, so it needs no card.
+            string displayFile = IsPosterTile ? posterFile : await _artworkService.GetDisplayFileNameAsync(posterFile) ?? posterFile;
             bool isCard = !string.Equals(displayFile, posterFile, StringComparison.OrdinalIgnoreCase);
 
             var uri = new Uri($"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{displayFile}");
@@ -234,12 +249,27 @@ public sealed partial class StorageItemViewModel : ObservableObject
             // decode. Dropping the failed image restores the folder glyph rather than leaving a
             // blank tile; the stored choice in the database is untouched either way.
             image.ImageFailed += OnThumbnailFailed;
+            image.ImageOpened += OnThumbnailOpened;
+            IsFrame = false;
             Thumbnail = image;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Failed to load folder artwork for '{Path}'.", Path);
         }
+    }
+
+    // The two shapes draw different files, so artwork already read is read again.
+    async partial void OnIsPosterTileChanged(bool value)
+    {
+        if (_artworkLoaded) await LoadArtworkAsync(force: true);
+    }
+
+    /// <summary>Shows a file's own frame, or nothing for a folder, which has none.</summary>
+    private void ShowFrame()
+    {
+        IsFrame = true;
+        Thumbnail = Media?.Thumbnail;
     }
 
     /// <summary>
@@ -270,13 +300,24 @@ public sealed partial class StorageItemViewModel : ObservableObject
         }
     }
 
+    /// <summary>Filling a portrait tile with a picture this much wider would cut off its sides, so it is shown whole.</summary>
+    internal static bool IsTooWideForPoster(int width, int height) => width > height * 0.8;
+
+    [DynamicWindowsRuntimeCast(typeof(BitmapImage))]
+    private void OnThumbnailOpened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not BitmapImage image) return;
+        image.ImageOpened -= OnThumbnailOpened;
+        if (ReferenceEquals(Thumbnail, image)) IsFrame = IsTooWideForPoster(image.PixelWidth, image.PixelHeight);
+    }
+
     [DynamicWindowsRuntimeCast(typeof(BitmapImage))]
     private void OnThumbnailFailed(object sender, ExceptionRoutedEventArgs e)
     {
         if (sender is BitmapImage image)
         {
             image.ImageFailed -= OnThumbnailFailed;
-            if (ReferenceEquals(Thumbnail, image)) Thumbnail = null;
+            if (ReferenceEquals(Thumbnail, image)) ShowFrame();
         }
 
         _logger.LogWarning("Folder artwork failed to load for '{Path}': {Message}.", Path, e.ErrorMessage);

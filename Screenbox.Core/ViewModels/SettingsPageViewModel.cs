@@ -56,6 +56,9 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     /// <summary>Gets or sets the colour theme, as the index of a <see cref="ColourThemeOption"/>.</summary>
     [ObservableProperty] public partial int ColourTheme { get; set; }
 
+    /// <summary>Gets or sets the poster shape, as the index of a <see cref="PosterShapeOption"/>.</summary>
+    [ObservableProperty] public partial int PosterShape { get; set; }
+
     /// <summary>Gets or sets the button shape, as the index of a <see cref="ButtonShapeOption"/>.</summary>
     [ObservableProperty] public partial int ButtonShape { get; set; }
 
@@ -201,6 +204,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         AccentMode = (int)GeneralSettings.AccentMode;
         CustomAccent = GeneralSettings.CustomAccent;
         TileSize = (int)GeneralSettings.TileSize;
+        PosterShape = (int)GeneralSettings.PosterShape;
         BackgroundGlow = GeneralSettings.BackgroundGlow;
         ColourTheme = (int)GeneralSettings.ColourTheme;
         ButtonShape = (int)GeneralSettings.ButtonShape;
@@ -283,6 +287,12 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         CheckForRelaunch();
     }
 
+    partial void OnPosterShapeChanged(int value)
+    {
+        if (value < 0) return;
+        GeneralSettings.PosterShape = (PosterShapeOption)value;
+    }
+
     partial void OnPlayBarStyleChanged(int value)
     {
         if (value < 0) return;
@@ -311,6 +321,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         FollowWindowsMotion = true;
         ReduceMotion = false;
         CustomAccent = string.Empty;
+        PosterShape = (int)PosterShapeOption.Portrait;
         TileSize = (int)TileSizeOption.Medium;
         BackgroundGlow = true;
     }

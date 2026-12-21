@@ -256,6 +256,29 @@ public static class ItemLabelHelper
         return isInMusicLibrary ? GetMusicFolderCaption(itemCount, stats) : GetFolderStatsCaption(itemCount, stats);
     }
 
+    /// <summary>
+    /// Gets the caption of a tile in the video library. Under a portrait poster there is only room for what is left to
+    /// watch, so the rest is in <see cref="GetTileToolTip"/>.
+    /// </summary>
+    public static string GetTileCaption(
+        bool isPosterTile, bool isFile, string fileInfo, uint? itemCount, FolderStats? stats, bool isInMusicLibrary)
+    {
+        if (!isPosterTile || isFile || stats is not { EpisodeCount: > 0 } s)
+            return GetStorageItemCaption(isFile, fileInfo, itemCount, stats, isInMusicLibrary);
+        if (s.EpisodeCount == 1) return Humanizer.ToDuration(s.TotalDuration);
+        return s.UnwatchedCount > 0
+            ? Strings.Resources.UnwatchedOfCount(s.UnwatchedCount, s.EpisodeCount)
+            : Strings.Resources.EpisodesCount(s.EpisodeCount);
+    }
+
+    /// <summary>Gets a portrait tile's tooltip, which has the title in full and what its caption leaves out.</summary>
+    public static string? GetTileToolTip(bool isPosterTile, string title, uint? itemCount, FolderStats? stats) =>
+        isPosterTile ? FormatAccessibleName(title, GetFolderStatsCaption(itemCount, stats)) : null;
+
+    /// <summary>Whether a portrait tile is a folder that has been watched to the end.</summary>
+    public static bool IsFolderWatched(bool isPosterTile, FolderStats? stats) =>
+        isPosterTile && stats is { EpisodeCount: > 0, UnwatchedCount: 0 };
+
     /// <summary>Gets a folder's item count caption, empty until it has been counted so "Empty" only ever means none.</summary>
     private static string GetItemsCountCaption(uint? itemCount) =>
         itemCount is { } count ? Strings.Resources.ItemsCount(count) : string.Empty;

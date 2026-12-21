@@ -71,6 +71,13 @@ public enum PlayBarSizeOption
     Large
 }
 
+/// <summary>The shape of folders and films in the video library.</summary>
+public enum PosterShapeOption
+{
+    Portrait,
+    Wide
+}
+
 /// <summary>How large library tiles are. Medium is the original size.</summary>
 public enum TileSizeOption
 {

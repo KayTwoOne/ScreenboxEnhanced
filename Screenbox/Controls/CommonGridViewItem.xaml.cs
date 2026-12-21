@@ -71,6 +71,36 @@ public sealed partial class CommonGridViewItem : UserControl
     public static readonly DependencyProperty ShouldShowProgressProperty = DependencyProperty.Register(
         nameof(ShouldShowProgress), typeof(bool), typeof(CommonGridViewItem), new PropertyMetadata(default(bool)));
 
+    public static readonly DependencyProperty IsPosterCardProperty = DependencyProperty.Register(
+        nameof(IsPosterCard), typeof(bool), typeof(CommonGridViewItem), new PropertyMetadata(default(bool)));
+
+    public static readonly DependencyProperty IsFrameProperty = DependencyProperty.Register(
+        nameof(IsFrame), typeof(bool), typeof(CommonGridViewItem), new PropertyMetadata(default(bool)));
+
+    public static readonly DependencyProperty IsFolderWatchedProperty = DependencyProperty.Register(
+        nameof(IsFolderWatched), typeof(bool), typeof(CommonGridViewItem), new PropertyMetadata(default(bool)));
+
+    /// <summary>Gets or sets whether the art is a portrait poster, which has a card of its own when there is none.</summary>
+    public bool IsPosterCard
+    {
+        get => (bool)GetValue(IsPosterCardProperty);
+        set => SetValue(IsPosterCardProperty, value);
+    }
+
+    /// <summary>Gets or sets whether the picture is a wide video frame, which a portrait card shows whole at its top.</summary>
+    public bool IsFrame
+    {
+        get => (bool)GetValue(IsFrameProperty);
+        set => SetValue(IsFrameProperty, value);
+    }
+
+    /// <summary>Gets or sets whether everything in this tile's folder has been watched.</summary>
+    public bool IsFolderWatched
+    {
+        get => (bool)GetValue(IsFolderWatchedProperty);
+        set => SetValue(IsFolderWatchedProperty, value);
+    }
+
     public bool IsPlaying
     {
         get => (bool)GetValue(IsPlayingProperty);
@@ -230,6 +260,24 @@ public sealed partial class CommonGridViewItem : UserControl
     /// <summary>An episode's title stays on one line beside its number, with the full title in the tile's name.</summary>
     private int GetTitleMaxLines(string episodeNumber) => string.IsNullOrEmpty(episodeNumber) ? 2 : 1;
 
+    /// <summary>A picture too wide for a portrait card keeps its own shape across the top of it.</summary>
+    private Stretch GetArtStretch(bool isPosterCard, bool isFrame) => isPosterCard && isFrame ? Stretch.Uniform : Stretch.UniformToFill;
+
+    private VerticalAlignment GetFrameVerticalAlignment(bool isPosterCard, bool isFrame) => GetArtVerticalAlignment(isPosterCard && isFrame);
+
+    private VerticalAlignment GetArtVerticalAlignment(bool isTop) => isTop ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+
+    private HorizontalAlignment GetPlaceholderHorizontalAlignment(bool isPosterCard) =>
+        isPosterCard ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+
+    private Thickness GetPlaceholderMargin(bool isPosterCard) => isPosterCard ? new Thickness(12, 14, 0, 0) : new Thickness(0);
+
+    private Visibility GetCardTitleVisibility(bool isPosterCard, bool isFrame, ImageSource? source) =>
+        isPosterCard && (isFrame || source is null) ? Visibility.Visible : Visibility.Collapsed;
+
+    private Visibility GetWatchedVisibility(bool isWatched, bool isFolderWatched) =>
+        isWatched || isFolderWatched ? Visibility.Visible : Visibility.Collapsed;
+
     private string JoinCaption(string caption, string detail)
     {
         if (string.IsNullOrEmpty(detail)) return caption;
@@ -249,6 +297,12 @@ public sealed partial class CommonGridViewItem : UserControl
         bool showWord = e.NewSize.Width >= WatchedChipWordMinWidth;
         WatchedChipText.Visibility = showWord ? Visibility.Visible : Visibility.Collapsed;
         WatchedChip.Padding = showWord ? new Thickness(8, 0, 8, 0) : new Thickness(5, 0, 5, 0);
+    }
+
+    /// <summary>A squarer picture leaves no room for the name on the card, which is under the tile as well.</summary>
+    private void ArtImage_OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        CardTitle.Opacity = e.NewSize.Height > ThumbnailHeight * 0.6 ? 0 : 1;
     }
 
     private void ArtClip_OnSizeChanged(object sender, SizeChangedEventArgs e)

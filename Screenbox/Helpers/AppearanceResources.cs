@@ -20,11 +20,13 @@ namespace Screenbox.Helpers;
 /// </summary>
 public static class AppearanceResources
 {
-    /// <summary>The library tile sizes in App.xaml that Tile size scales, on both the common and the wide tiles.</summary>
+    /// <summary>The library tile sizes in App.xaml that Tile size scales, on the common, poster and wide tiles.</summary>
     private static readonly string[] TileSizeKeys =
     [
         "CommonGridViewItemWidth",
         "CommonGridViewItemThumbnailHeight",
+        "PosterGridViewItemWidth",
+        "PosterGridViewItemThumbnailHeight",
         "WideGridViewItemWidth",
         "WideGridViewItemThumbnailHeight",
     ];
@@ -115,6 +117,13 @@ public static class AppearanceResources
         double size = GetTileSize(key, (int)(_settings?.TileSize ?? TileSizeOption.Medium));
         return double.IsNaN(size) ? (double)Application.Current.Resources[key] : size;
     }
+
+    /// <summary>Gets the width of a video library tile in its shape, at the current Tile size.</summary>
+    public static double LibraryTileWidth(bool isPoster) => TileSize(isPoster ? "PosterGridViewItemWidth" : "WideGridViewItemWidth");
+
+    /// <summary>Gets the height of a video library tile's artwork in its shape, at the current Tile size.</summary>
+    public static double LibraryTileArtHeight(bool isPoster) =>
+        TileSize(isPoster ? "PosterGridViewItemThumbnailHeight" : "WideGridViewItemThumbnailHeight");
 
     private static void OnSettingChanged(string propertyName)
     {

@@ -17,6 +17,7 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
     private const string AccentModeKey = "Appearance/AccentMode";
     private const string CustomAccentKey = "Appearance/CustomAccent";
     private const string TileSizeKey = "Appearance/TileSize";
+    private const string PosterShapeKey = "Appearance/PosterShape";
     private const string BackgroundGlowKey = "Appearance/BackgroundGlow";
     private const string ColourThemeKey = "Appearance/ColourTheme";
     private const string ButtonShapeKey = "Appearance/ButtonShape";
@@ -56,6 +57,12 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
     {
         get => Get(TileSizeKey, TileSizeOption.Medium);
         set => Set(TileSizeKey, value);
+    }
+
+    public PosterShapeOption PosterShape
+    {
+        get => Get(PosterShapeKey, PosterShapeOption.Portrait);
+        set => Set(PosterShapeKey, value);
     }
 
     public bool BackgroundGlow
