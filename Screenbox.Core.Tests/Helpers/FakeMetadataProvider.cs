@@ -30,11 +30,15 @@ public sealed class FakeMetadataProvider : IMetadataProvider
     /// <summary>The query most recently passed to <see cref="SearchAsync"/>.</summary>
     public string? LastQuery { get; private set; }
 
+    /// <summary>The year most recently passed to <see cref="SearchAsync"/>.</summary>
+    public int? LastYear { get; private set; }
+
     /// <inheritdoc/>
-    public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct)
+    public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct, int? year = null)
     {
         CallCount++;
         LastQuery = query;
+        LastYear = year;
         return Task.FromResult(_results);
     }
 }

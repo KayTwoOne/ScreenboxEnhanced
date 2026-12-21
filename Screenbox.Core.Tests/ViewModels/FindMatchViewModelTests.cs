@@ -21,7 +21,7 @@ public sealed class FindMatchViewModelTests
         await db.InitializeAsync();
         var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = metadataEnabled, MetadataUseAniList = true };
         var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(new FakeMetadataProvider("anilist", results)),
-            settings, db, new FakeArtworkService(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            settings, db, new FakeArtworkService(), new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
         return (new FindMatchViewModel(coordinator, db, settings), coordinator, db);
     }
 
@@ -92,7 +92,7 @@ public sealed class FindMatchViewModelTests
         var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
         var provider = new FakeMetadataProvider("anilist", [new MetadataMatch("1", "Lantern Hours", null, null, null)]);
         var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(provider), settings, db,
-            new FakeArtworkService(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new FakeArtworkService(), new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
         var vm = new FindMatchViewModel(coordinator, db, settings);
 
         await vm.LoadAsync(Folder, "Season 2");

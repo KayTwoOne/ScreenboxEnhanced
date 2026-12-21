@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net.Http;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Contexts;
@@ -64,7 +65,8 @@ public sealed partial class MetadataProviderFactory : IMetadataProviderFactory
         if (useTmdb)
         {
             providers.Add(new TmdbMetadataProvider(
-                client, _librarySettings.TmdbApiKey, _loggerFactory.CreateLogger<TmdbMetadataProvider>()));
+                client, _librarySettings.TmdbApiKey, _loggerFactory.CreateLogger<TmdbMetadataProvider>(),
+                language: CultureInfo.CurrentUICulture.Name));
         }
 
         return providers;

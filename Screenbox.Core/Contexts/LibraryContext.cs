@@ -26,6 +26,9 @@ public sealed partial class LibraryContext : ObservableRecipient
     public IReadOnlyDictionary<string, string> FolderTitles { get; set; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The folders that directly hold several films, whose names are therefore not a film's.</summary>
+    public IReadOnlySet<string> SharedFilmFolders { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     [ObservableProperty]
     [NotifyPropertyChangedRecipients]
     public partial bool IsLoadingMusic { get; set; }

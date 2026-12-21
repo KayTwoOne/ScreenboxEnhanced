@@ -7,9 +7,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Coordinators;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
+using Screenbox.Core.MediaSources;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.Tests.Helpers;
+using Screenbox.Core.ViewModels;
 
 namespace Screenbox.Core.Tests.Coordinators;
 
@@ -24,7 +27,7 @@ public sealed class MetadataScrapeCoordinatorTests
     // a real ArtworkService instead of using this helper.
     private static MetadataScrapeCoordinator CreateCoordinator(
         LibrarySettingsContext settings, IMetadataProviderFactory factory, IDatabaseService database) =>
-        new(factory, settings, database, new FakeArtworkService(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+        new(factory, settings, database, new FakeArtworkService(), new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
     // Matches the brief's illustrative test exactly: a coordinator built from a single provider,
     // backed by a database that throws if touched at all - the disabled path must never reach it.
@@ -278,7 +281,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), settings, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 
@@ -309,7 +312,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
         var artwork = new FakeArtworkService();
         var coordinator = new MetadataScrapeCoordinator(
-            factory, settings, db, artwork, NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            factory, settings, db, artwork, new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         string[] names = ["NCOP & NCED", "Extras", "Specials", "NCOP", "NCED", "OAD", "OVA", "Bonus"];
         foreach (string name in names)
@@ -380,7 +383,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artworkService = new ArtworkService(db, NullLogger<ArtworkService>.Instance);
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), settings, db, artworkService,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 
@@ -426,8 +429,52 @@ public sealed class MetadataScrapeCoordinatorTests
 
         await Assert.That(found.Count).IsEqualTo(8);
         await Assert.That(found[0].Key).IsEqualTo("anilist:1");
-        await Assert.That(found[7].Key).IsEqualTo("jikan:3");
+        await Assert.That(found[1].Key).IsEqualTo("jikan:1");
+        await Assert.That(found[7].Key).IsEqualTo("jikan:4");
         await Assert.That(second.LastQuery).IsEqualTo("Lantern Hours");
+    }
+
+    private static MediaViewModel Video(string path, MediaNameKind kind)
+    {
+        MediaViewModel video = new(new UriMediaSource(new Uri(path)));
+        video.Describe(new MediaName(kind, "Name", null, null));
+        return video;
+    }
+
+    [Test]
+    public async Task ScrapeLibraryAsync_FilmsThatShareAFolder_EachGetTheirOwnMatchFromTmdbFirst()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        await db.SetFolderCustomTitleAsync(@"D:\Media\Movies", null);
+        var aniList = new FakeMetadataProvider("anilist", [new MetadataMatch("1", "Kestrel Road", null, 2007, null)]);
+        var tmdb = new FakeMetadataProvider("tmdb",
+        [
+            new MetadataMatch("movie/1", "Kestrel Road", null, 1961, null, Format: MediaFormat.Film),
+            new MetadataMatch("2", "Kestrel Road", null, 2007, null, Format: MediaFormat.TvSeries),
+            new MetadataMatch("movie/3", "Kestrel Road", null, 2008, null, Format: MediaFormat.Film)
+        ]);
+        var library = new LibraryContext
+        {
+            Videos = new VideosLibrary(
+            [
+                Video(@"D:\Media\Movies\Kestrel.Road.2007.1080p.BluRay.mkv", MediaNameKind.Film),
+                Video(@"D:\Media\Movies\Winterlight (2014).mkv", MediaNameKind.Film)
+            ])
+        };
+        var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(aniList, tmdb),
+            new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, new FakeArtworkService(), library,
+            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+
+        await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
+
+        // The 1961 film is a different one, and the series only shares the name.
+        await Assert.That((await db.LoadScrapeCacheAsync(@"D:\Media\Movies\Kestrel.Road.2007.1080p.BluRay.mkv"))?.ProviderId).IsEqualTo("movie/3");
+        await Assert.That((await db.LoadScrapeCacheAsync(@"D:\Media\Movies\Winterlight (2014).mkv"))?.ProviderId).IsNull();
+        await Assert.That(await db.LoadScrapeCacheAsync(@"D:\Media\Movies")).IsNull();
+        await Assert.That(tmdb.LastQuery).IsEqualTo("Winterlight");
+        await Assert.That(tmdb.LastYear).IsEqualTo(2014);
+        await Assert.That(aniList.CallCount).IsEqualTo(1);
     }
 
     [Test]
@@ -451,7 +498,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
         var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(), settings, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
         var found = new FoundMatch(new MetadataMatch("42", "Lantern Hours", "A synopsis.", 2019, "https://img.example/42.jpg"), "jikan");
 
         await coordinator.PinMatchAsync(path, found, default);
@@ -474,7 +521,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
         var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(provider), settings, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
         await coordinator.PinMatchAsync(path, new FoundMatch(new MetadataMatch("42", "Lantern Hours", null, 2017, null), "jikan"), default);
 
         await coordinator.ScrapeLibraryAsync(null, default);
@@ -564,7 +611,7 @@ public sealed class MetadataScrapeCoordinatorTests
         int delayCount = 0;
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), settings, db, new FakeArtworkService(),
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.FromSeconds(30),
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.FromSeconds(30),
             (_, _) => { delayCount++; return Task.CompletedTask; });
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
@@ -591,7 +638,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var delayStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), settings, db, new FakeArtworkService(),
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.FromSeconds(30),
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.FromSeconds(30),
             (_, ct) => { delayStarted.TrySetResult(); return Task.Delay(Timeout.Infinite, ct); });
 
         using var cts = new CancellationTokenSource();
@@ -643,7 +690,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), settings, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 
@@ -672,7 +719,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 
@@ -696,7 +743,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 
@@ -725,7 +772,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var delays = new List<(TimeSpan Duration, int CallsSoFar)>();
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db,
-            new FakeArtworkService(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.FromSeconds(30),
+            new FakeArtworkService(), new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.FromSeconds(30),
             (duration, _) => { delays.Add((duration, provider.CallCount)); return Task.CompletedTask; });
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
@@ -752,7 +799,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 
@@ -776,7 +823,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artwork = new FakeArtworkService();
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, artwork,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 
@@ -808,7 +855,7 @@ public sealed class MetadataScrapeCoordinatorTests
         var artworkService = new ArtworkService(db, NullLogger<ArtworkService>.Instance);
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, artworkService,
-            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
 

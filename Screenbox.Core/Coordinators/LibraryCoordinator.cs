@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -195,11 +196,11 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
             await LoadFolderTitlesAsync();
             var progress = new Progress<VideosLibrary>(report =>
             {
-                _context.Videos = report;
+                SetVideos(report, isPartial: true);
             });
             var result = await _libraryService.FetchVideosAsync(_context.VideosStorageLibrary, _videosQuery, useCache, cts.Token, progress);
             _context.IsLoadingVideos = false;
-            _context.Videos = result;
+            SetVideos(result, isPartial: false);
         }
         catch (OperationCanceledException)
         {
@@ -214,6 +215,31 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
 
             _videosFetchCts = null;
         }
+    }
+
+    /// <summary>Shows a listing, once its films have the names that fit what else is in their folders.</summary>
+    /// <param name="videos">The listing.</param>
+    /// <param name="isPartial">True while more is still being read, when a folder's other films may not be listed yet.</param>
+    private void SetVideos(VideosLibrary videos, bool isPartial)
+    {
+        List<MediaViewModel> films = videos.Videos.Where(media => media.Described?.Kind == MediaNameKind.Film).ToList();
+        IReadOnlySet<string> before = _context.SharedFilmFolders;
+        HashSet<string> shared = new(FilmFolders.FindShared(films.Select(film => film.Location)), StringComparer.OrdinalIgnoreCase);
+        if (isPartial) shared.UnionWith(before);
+        _context.SharedFilmFolders = shared;
+
+        if (shared.Count > 0 || before.Count > 0)
+        {
+            foreach (MediaViewModel film in films)
+            {
+                if (Path.GetDirectoryName(film.Location) is { } folder && (shared.Contains(folder) || before.Contains(folder)))
+                {
+                    _mediaFactory.Describe(film);
+                }
+            }
+        }
+
+        _context.Videos = videos;
     }
 
     public void Dispose()

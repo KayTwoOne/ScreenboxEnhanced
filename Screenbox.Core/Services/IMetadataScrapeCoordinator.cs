@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
 
 namespace Screenbox.Core.Services;
@@ -19,7 +20,7 @@ namespace Screenbox.Core.Services;
 public interface IMetadataScrapeCoordinator
 {
     /// <summary>
-    /// Scrapes every known library folder, reporting each one as it is reached. A
+    /// Scrapes every known library folder, and every film that shares its folder with others, reporting each one as it is reached. A
     /// no-op when the feature is disabled. A failure scraping
     /// one folder is logged and does not abort the scan of the rest.
     /// <para>
@@ -49,6 +50,9 @@ public interface IMetadataScrapeCoordinator
     /// the query is blank.
     /// </summary>
     Task<IReadOnlyList<FoundMatch>> FindMatchesAsync(string query, CancellationToken ct);
+
+    /// <summary>Asks TMDB whether it accepts the user's key, when they press Test. Sends nothing but the key.</summary>
+    Task<TmdbKeyState> CheckTmdbKeyAsync(CancellationToken ct);
 
     /// <summary>
     /// Makes <paramref name="found"/> the folder's match for good: pins it, records it in the scrape cache and applies

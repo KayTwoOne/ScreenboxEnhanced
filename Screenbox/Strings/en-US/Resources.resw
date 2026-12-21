@@ -942,7 +942,7 @@
     <value>Online metadata</value>
   </data>
   <data name="SettingsOnlineMetadataDescription" xml:space="preserve">
-    <value>Find posters for your library folders from online sources. Your folder names are never changed. Off by default; nothing is sent online until you turn this on.</value>
+    <value>Find posters for your library folders and films from online sources. Your folder and file names are never changed. Off by default; nothing is sent online until you turn this on.</value>
   </data>
   <data name="SettingsMetadataProvidersHeader" xml:space="preserve">
     <value>Providers</value>
@@ -960,16 +960,34 @@
     <value>TMDB API key</value>
   </data>
   <data name="SettingsMetadataTmdbApiKeyDescription" xml:space="preserve">
-    <value>Required for TMDB. Get your own free key from themoviedb.org and paste it here.</value>
+    <value>Required for TMDB, which is where film posters come from. The key is free from themoviedb.org.</value>
   </data>
   <data name="SettingsMetadataTmdbApiKeyPlaceholder" xml:space="preserve">
     <value>API key</value>
+  </data>
+  <data name="SettingsMetadataTmdbKeyTest" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="SettingsMetadataTmdbKeyTestName" xml:space="preserve">
+    <value>Test the TMDB API key</value>
+  </data>
+  <data name="SettingsMetadataTmdbKeyGet" xml:space="preserve">
+    <value>Get a key</value>
+  </data>
+  <data name="SettingsMetadataTmdbKeyWorks" xml:space="preserve">
+    <value>The key works. Choose Scan library now to look for film posters.</value>
+  </data>
+  <data name="SettingsMetadataTmdbKeyRefused" xml:space="preserve">
+    <value>TMDB did not accept this key. Check that you copied all of it.</value>
+  </data>
+  <data name="SettingsMetadataTmdbKeyNoAnswer" xml:space="preserve">
+    <value>TMDB did not answer. Check your connection and try again.</value>
   </data>
   <data name="SettingsMetadataScanNowHeader" xml:space="preserve">
     <value>Scan library now</value>
   </data>
   <data name="SettingsMetadataScanNowDescription" xml:space="preserve">
-    <value>Search again for every folder in your library and refresh its poster</value>
+    <value>Search again for every folder and film in your library and refresh its poster</value>
   </data>
   <data name="ActiveArguments" xml:space="preserve">
     <value>Active arguments</value>

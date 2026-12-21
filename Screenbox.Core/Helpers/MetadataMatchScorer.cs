@@ -1,4 +1,5 @@
 using System;
+using Screenbox.Core.Models;
 
 namespace Screenbox.Core.Helpers;
 
@@ -54,6 +55,10 @@ public static class MetadataMatchScorer
         double similarity = 1.0 - (double)distance / maxLength;
         return Math.Clamp(similarity, 0, 1);
     }
+
+    /// <summary>The better of a match's two titles, as a folder may use the original one.</summary>
+    public static double ScoreTitles(string? query, MetadataMatch match) =>
+        Math.Max(Score(query, match.Title), Score(query, match.OtherTitle));
 
     private static string Normalize(string? value) =>
         string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().ToLowerInvariant();

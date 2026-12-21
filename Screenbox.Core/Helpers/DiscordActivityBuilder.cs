@@ -30,9 +30,10 @@ public sealed record DiscordActivityLabels(
 /// <param name="PosterUrl">The web address of the poster, when it came from the web.</param>
 /// <param name="IsMusic">True for music, which is described by its file name alone.</param>
 /// <param name="TitleTag">A song's title tag, used only when its file name is a dash name.</param>
+/// <param name="SharesFolder">True for a film next to other films, so the folder's name is not the film's.</param>
 public sealed record DiscordMediaSource(
     string FileName, IReadOnlyList<string> Folders, bool IsInLibrary, string? CustomTitle, string? PosterUrl, bool IsMusic = false,
-    string? TitleTag = null);
+    string? TitleTag = null, bool SharesFolder = false);
 
 /// <summary>What is playing.</summary>
 /// <param name="IsPlaying">True while playing, false while paused.</param>
@@ -119,7 +120,8 @@ public static partial class DiscordActivityBuilder
         DiscordMediaSource source, DiscordPlayback playback, bool showArtwork, bool showEpisodeTitle,
         DiscordActivityLabels labels, DateTimeOffset now)
     {
-        MediaName description = MediaNames.Describe(source.FileName, source.Folders, source.IsInLibrary, source.CustomTitle);
+        MediaName description = MediaNames.Describe(source.FileName, source.Folders, source.IsInLibrary, source.CustomTitle,
+            source.SharesFolder);
 
         string? state = playback.IsPlaying
             ? description.Kind switch

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -81,6 +82,9 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     // PasswordBox.Password is a real DependencyProperty on this SDK, so it binds with {x:Bind, Mode=TwoWay}.
     [ObservableProperty] public partial string TmdbApiKey { get; set; }
+
+    /// <summary>What TMDB last said about the key, until the key changes.</summary>
+    [ObservableProperty] public partial TmdbKeyState TmdbKeyState { get; set; }
 
     /// <summary>Gets the library scan, which runs on when this page is left.</summary>
     public MetadataScanContext MetadataScan { get; }
@@ -368,10 +372,32 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     partial void OnMetadataUseJikanChanged(bool value) => LibrarySettings.MetadataUseJikan = value;
 
-    partial void OnMetadataUseTmdbChanged(bool value) => LibrarySettings.MetadataUseTmdb = value;
+    partial void OnMetadataUseTmdbChanged(bool value)
+    {
+        LibrarySettings.MetadataUseTmdb = value;
+        CheckTmdbKeyCommand.NotifyCanExecuteChanged();
+    }
 
     // Stored in unencrypted LocalSettings by design (a read-only TMDB key), but never logged or put in an exception message.
-    partial void OnTmdbApiKeyChanged(string value) => LibrarySettings.TmdbApiKey = value;
+    partial void OnTmdbApiKeyChanged(string value)
+    {
+        LibrarySettings.TmdbApiKey = value.Trim();
+        TmdbKeyState = TmdbKeyState.Unknown;
+        CheckTmdbKeyCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanCheckTmdbKey => MetadataUseTmdb && !string.IsNullOrWhiteSpace(TmdbApiKey);
+
+    [RelayCommand(CanExecute = nameof(CanCheckTmdbKey))]
+    private async Task CheckTmdbKeyAsync()
+    {
+        string asked = LibrarySettings.TmdbApiKey;
+        TmdbKeyState = TmdbKeyState.Unknown;
+        TmdbKeyState state = await _metadataScrapeCoordinator.CheckTmdbKeyAsync(CancellationToken.None);
+
+        // The answer is about the key that was sent, not one typed since.
+        if (asked == LibrarySettings.TmdbApiKey) TmdbKeyState = state;
+    }
 
     partial void OnSearchRemovableStorageChanged(bool value)
     {

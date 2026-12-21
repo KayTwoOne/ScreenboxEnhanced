@@ -459,7 +459,8 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             StorageFolder artworkFolder = await GetArtworkFolderAsync();
             foreach (FolderMetadataDto row in storedRows)
             {
-                if (!IsOrphanedFolderPath(row.Path, libraryFolderPaths, System.IO.Directory.Exists)) continue;
+                // A film that shares its folder keeps its poster under the file's own path.
+                if (!IsOrphanedFolderPath(row.Path, libraryFolderPaths, System.IO.Path.Exists)) continue;
 
                 await TryDeleteArtworkFileAsync(artworkFolder, row.PosterFile);
                 await _databaseService.DeleteFolderMetadataAsync(row.Path);

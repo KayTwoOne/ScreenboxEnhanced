@@ -72,7 +72,8 @@ public sealed partial class FindMatchViewModel : ObservableObject
     public async Task LoadAsync(string folderPath, string folderName)
     {
         _folderPath = folderPath;
-        Query = MetadataScrapeCoordinator.ResolveQuery(folderPath, folderName);
+        (string title, int? year) = MetadataScrapeCoordinator.ResolveQuery(folderPath, folderName);
+        Query = year is null ? title : $"{title} ({year})";
         IsPinned = (await _database.LoadFolderMetadataAsync(folderPath))?.ProviderPin is { Length: > 0 };
         _currentKey = await _database.LoadScrapeCacheAsync(folderPath) is { Provider.Length: > 0, ProviderId.Length: > 0 } cache
             ? cache.Provider + ":" + cache.ProviderId
