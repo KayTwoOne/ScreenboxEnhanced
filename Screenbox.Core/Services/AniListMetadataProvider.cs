@@ -69,7 +69,8 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct) => QueryAsync(SearchQuery, query, ct);
+    public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct, int? year = null) =>
+        QueryAsync(SearchQuery, query, ct);
 
     /// <summary>
     /// Finds an entry's cover by its AniList id, for a show whose poster has no web address of its own: one scraped
@@ -160,7 +161,8 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
                     item.StartDate?.Year,
                     PickCoverUrl(item.CoverImage),
                     Format: MediaFormats.Parse(item.Format),
-                    Episodes: item.Episodes));
+                    Episodes: item.Episodes,
+                    OtherTitle: item.Title?.Romaji));
             }
 
             return matches;

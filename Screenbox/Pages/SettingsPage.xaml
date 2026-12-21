@@ -961,12 +961,24 @@
                             Header="{x:Bind strings:Resources.SettingsMetadataTmdbApiKeyHeader}"
                             IsEnabled="{x:Bind MetadataEnabledToggleSwitch.IsOn, Mode=OneWay}">
                             <StackPanel Orientation="Vertical" Spacing="4">
-                                <PasswordBox
-                                    x:Name="TmdbApiKeyPasswordBox"
-                                    MinWidth="220"
-                                    AutomationProperties.Name="{x:Bind strings:Resources.SettingsMetadataTmdbApiKeyHeader}"
-                                    Password="{x:Bind ViewModel.TmdbApiKey, Mode=TwoWay}"
-                                    PlaceholderText="{x:Bind strings:Resources.SettingsMetadataTmdbApiKeyPlaceholder}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PasswordBox
+                                        x:Name="TmdbApiKeyPasswordBox"
+                                        Width="220"
+                                        AutomationProperties.Name="{x:Bind strings:Resources.SettingsMetadataTmdbApiKeyHeader}"
+                                        Password="{x:Bind ViewModel.TmdbApiKey, Mode=TwoWay}"
+                                        PlaceholderText="{x:Bind strings:Resources.SettingsMetadataTmdbApiKeyPlaceholder}" />
+                                    <Button
+                                        AutomationProperties.Name="{x:Bind strings:Resources.SettingsMetadataTmdbKeyTestName}"
+                                        Command="{x:Bind ViewModel.CheckTmdbKeyCommand}"
+                                        Content="{x:Bind strings:Resources.SettingsMetadataTmdbKeyTest}" />
+                                    <HyperlinkButton Content="{x:Bind strings:Resources.SettingsMetadataTmdbKeyGet}" NavigateUri="https://www.themoviedb.org/settings/api" />
+                                </StackPanel>
+                                <TextBlock
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Text="{x:Bind GetTmdbKeyText(ViewModel.TmdbKeyState), Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind GetTmdbKeyTextVisibility(ViewModel.TmdbKeyState), Mode=OneWay}" />
                                 <TextBlock
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Style="{StaticResource CaptionTextBlockStyle}"

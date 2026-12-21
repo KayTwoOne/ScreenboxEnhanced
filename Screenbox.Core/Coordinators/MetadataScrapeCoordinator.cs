@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
@@ -27,6 +28,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     private readonly LibrarySettingsContext _librarySettings;
     private readonly IDatabaseService _databaseService;
     private readonly IArtworkService _artworkService;
+    private readonly LibraryContext _libraryContext;
     private readonly ILogger<MetadataScrapeCoordinator> _logger;
     private readonly TimeSpan _interFolderDelay;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
@@ -36,6 +38,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         LibrarySettingsContext librarySettings,
         IDatabaseService databaseService,
         IArtworkService artworkService,
+        LibraryContext libraryContext,
         ILogger<MetadataScrapeCoordinator> logger,
         TimeSpan? interFolderDelay = null,
         Func<TimeSpan, CancellationToken, Task>? delay = null)
@@ -44,6 +47,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         _librarySettings = librarySettings;
         _databaseService = databaseService;
         _artworkService = artworkService;
+        _libraryContext = libraryContext;
         _logger = logger;
         _interFolderDelay = interFolderDelay ?? DefaultInterFolderDelay;
         // Tests pass their own so they can observe and control the throttle without a wall clock.
@@ -51,8 +55,8 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     }
 
     /// <summary>
-    /// Scrapes one folder for <see cref="ScrapeLibraryAsync"/> and reports whether it reached a provider over the
-    /// network (as opposed to stopping at the disabled gate, a specials folder, a pin or an empty query), which is
+    /// Scrapes one folder, or one film that shares its folder, for <see cref="ScrapeLibraryAsync"/> and reports whether
+    /// it reached a provider over the network (as opposed to stopping at the disabled gate, a specials folder, a pin or an empty query), which is
     /// what decides whether the inter-folder throttle applies. It always searches again rather than trusting the
     /// scrape cache, and it is the single place a fresh match's poster is downloaded and stored (via
     /// <see cref="IArtworkService.SetScrapedPosterAsync"/>).
@@ -68,8 +72,10 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     /// scrape ever applies to a folder.
     /// </para>
     /// </summary>
-    private async Task<bool> ScrapeFolderAsync(string folderPath, string folderName, CancellationToken ct)
+    private async Task<bool> ScrapeFolderAsync(MetadataTarget target, CancellationToken ct)
     {
+        (string folderPath, string folderName, bool isFilm) = target;
+
         // The whole feature is opt-in. Nothing below this line may run - not the cache read, and
         // certainly not a provider - until the user has turned the master toggle on. This is the
         // single gate every path through this method passes through first.
@@ -88,7 +94,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             return false;
         }
 
-        string query = ResolveQuery(folderPath, folderName);
+        (string query, int? year) = isFilm ? SeriesNameNormalizer.ToQuery(folderName) : ResolveQuery(folderPath, folderName);
 
         FolderScrapeCacheDto? cached = await _databaseService.LoadScrapeCacheAsync(folderPath);
 
@@ -106,7 +112,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             return false;
         }
 
-        (MetadataMatch? accepted, string? providerName) = await FindBestMatchAsync(query, ct);
+        (MetadataMatch? accepted, string? providerName) = await FindBestMatchAsync(query, year, isFilm, ct);
 
         // Reaching FindBestMatchAsync means at least one provider request was made, whether or not
         // it produced an accepted match.
@@ -162,14 +168,13 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     {
         if (!_librarySettings.MetadataEnabled) return;
 
-        List<FolderMetadataDto> knownFolders = await _databaseService.ListFolderMetadataAsync();
-        for (int i = 0; i < knownFolders.Count; i++)
+        IReadOnlyList<MetadataTarget> targets = await ChooseTargetsAsync();
+        for (int i = 0; i < targets.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            progress?.Report(new MetadataScanProgress(i + 1, knownFolders.Count));
+            progress?.Report(new MetadataScanProgress(i + 1, targets.Count));
 
-            FolderMetadataDto folder = knownFolders[i];
-            string folderName = GetLastSegment(folder.Path);
+            MetadataTarget target = targets[i];
             bool hitNetwork = false;
 
             try
@@ -178,7 +183,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
                 // folder and downloads its poster again rather than trusting the cache - the
                 // cache stores no poster URL, so without this nothing already scraped (at whatever
                 // resolution it was scraped at) could ever be upgraded.
-                hitNetwork = await ScrapeFolderAsync(folder.Path, folderName, ct);
+                hitNetwork = await ScrapeFolderAsync(target, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -189,10 +194,10 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
                 // One folder's failure (a locked path, an unexpected fault that somehow still
                 // escaped a provider's own guarantee to swallow its errors) must not abort the
                 // whole-library scan.
-                _logger.LogError(e, "Failed to scrape metadata for '{Path}'.", folder.Path);
+                _logger.LogError(e, "Failed to scrape metadata for '{Path}'.", target.Path);
             }
 
-            bool isLastFolder = i == knownFolders.Count - 1;
+            bool isLastFolder = i == targets.Count - 1;
             if (hitNetwork && !isLastFolder)
             {
                 // Only a folder that actually made a provider request costs the throttle - one that
@@ -202,6 +207,16 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
                 await _delay(_interFolderDelay, ct);
             }
         }
+    }
+
+    private async Task<IReadOnlyList<MetadataTarget>> ChooseTargetsAsync()
+    {
+        List<FolderMetadataDto> known = await _databaseService.ListFolderMetadataAsync();
+        ILookup<MediaNameKind?, string> videos = _libraryContext.Videos.Videos.ToLookup(video => video.Described?.Kind, video => video.Location);
+        HashSet<string> roots = new(
+            _libraryContext.VideosStorageLibrary?.Folders.Select(folder => folder.Path) ?? [], StringComparer.OrdinalIgnoreCase);
+        return FilmFolders.ChooseTargets(
+            known.Select(folder => folder.Path), videos[MediaNameKind.Film], videos[MediaNameKind.Episode], roots);
     }
 
     /// <summary>
@@ -215,39 +230,37 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     /// actually useful: a handful of poor primary-provider candidates must not permanently block a
     /// later provider from being consulted. A no-match is only reported once every enabled provider
     /// has been tried and none produced an accepted candidate.
+    /// <para>
+    /// TMDB is asked first for a film, as the other two only know anime. A film whose year is out by more than one is
+    /// another film of the same name, so it is never accepted. A series' folder may give a later season's year, so
+    /// there the year only decides between equal titles.
+    /// </para>
     /// </summary>
-    private async Task<(MetadataMatch? Match, string? ProviderName)> FindBestMatchAsync(string query, CancellationToken ct)
+    private async Task<(MetadataMatch? Match, string? ProviderName)> FindBestMatchAsync(
+        string query, int? year, bool isFilm, CancellationToken ct)
     {
         // Providers are only ever asked for here, after the caller has already confirmed the
         // feature is enabled - this is the call that (lazily, on first use) creates the shared
         // HttpClient behind whichever providers are enabled.
-        IReadOnlyList<IMetadataProvider> providers = _providerFactory.GetEnabledProviders();
+        IEnumerable<IMetadataProvider> providers = _providerFactory.GetEnabledProviders();
+        if (isFilm) providers = providers.OrderByDescending(provider => provider is { Name: "tmdb" });
 
         foreach (IMetadataProvider provider in providers)
         {
             ct.ThrowIfCancellationRequested();
 
-            IReadOnlyList<MetadataMatch> results = await provider.SearchAsync(query, ct);
-            if (results.Count == 0)
-            {
-                continue;
-            }
+            // The sort is stable, so equal candidates keep the provider's own order.
+            MetadataMatch? best = (await provider.SearchAsync(query, ct, year))
+                .Where(match => !isFilm || year is null || match.Year is null || Math.Abs(match.Year.Value - year.Value) <= 1)
+                .Select(match => match with { Confidence = MetadataMatchScorer.ScoreTitles(query, match) })
+                .OrderByDescending(match => match.Confidence)
+                .ThenByDescending(match => match.Format == MediaFormat.Unknown || match.Format == MediaFormat.Film == isFilm)
+                .ThenByDescending(match => year is not null && match.Year == year)
+                .FirstOrDefault();
 
-            MetadataMatch best = results[0];
-            double bestScore = MetadataMatchScorer.Score(query, best.Title);
-            for (int i = 1; i < results.Count; i++)
+            if (best is { Confidence: >= MetadataMatchScorer.AcceptThreshold })
             {
-                double score = MetadataMatchScorer.Score(query, results[i].Title);
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    best = results[i];
-                }
-            }
-
-            if (bestScore >= MetadataMatchScorer.AcceptThreshold)
-            {
-                return (best with { Confidence = bestScore }, provider.Name);
+                return (best, provider.Name);
             }
 
             // Every candidate from this provider scored below the threshold - the same as an empty
@@ -265,19 +278,17 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
 
         // All at once, so the user waits for the slowest source rather than every source in turn.
         IReadOnlyList<IMetadataProvider> providers = _providerFactory.GetEnabledProviders();
-        IReadOnlyList<MetadataMatch>[] results = await Task.WhenAll(providers.Select(p => p.SearchAsync(query.Trim(), ct)));
+        (string title, int? year) = SeriesNameNormalizer.ToQuery(query);
+        if (year is null) title = query.Trim();
+        IReadOnlyList<MetadataMatch>[] results = await Task.WhenAll(providers.Select(p => p.SearchAsync(title, ct, year)));
 
-        List<FoundMatch> found = [];
-        for (int i = 0; i < providers.Count; i++)
-        {
-            foreach (MetadataMatch match in results[i])
-            {
-                found.Add(new FoundMatch(match, providers[i].Name));
-                if (found.Count == MaxResults) return found;
-            }
-        }
-
-        return found;
+        // Each source's best first, then each one's second, so the last source is never crowded out.
+        return results
+            .SelectMany((matches, provider) => matches.Select((match, rank) => (rank, provider, match)))
+            .OrderBy(entry => entry.rank).ThenBy(entry => entry.provider)
+            .Take(MaxResults)
+            .Select(entry => new FoundMatch(entry.match, providers[entry.provider].Name))
+            .ToList();
     }
 
     /// <inheritdoc/>
@@ -303,11 +314,20 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     /// <inheritdoc/>
     public Task UnpinAsync(string folderPath) => _databaseService.SetFolderProviderPinAsync(folderPath, null);
 
-    /// <summary>What a scan searches for a folder: its normalized name, or its parent's for a bare season folder.</summary>
-    internal static string ResolveQuery(string folderPath, string folderName)
+    /// <inheritdoc/>
+    public async Task<TmdbKeyState> CheckTmdbKeyAsync(CancellationToken ct) =>
+        _librarySettings.MetadataEnabled && _providerFactory.GetEnabledProviders().OfType<TmdbMetadataProvider>().FirstOrDefault() is { } tmdb
+            ? await tmdb.CheckKeyAsync(ct)
+            : TmdbKeyState.NoAnswer;
+
+    /// <summary>
+    /// What a scan searches for a folder: its name without tags, and the year it gives, or its parent's for a bare season
+    /// folder.
+    /// </summary>
+    internal static (string Title, int? Year) ResolveQuery(string folderPath, string folderName)
     {
-        string query = SeriesNameNormalizer.Normalize(folderName);
-        if (!string.IsNullOrEmpty(query))
+        (string Title, int? Year) query = SeriesNameNormalizer.ToQuery(folderName);
+        if (!string.IsNullOrEmpty(query.Title))
         {
             return query;
         }
@@ -320,7 +340,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         string parentDirectory = Path.GetDirectoryName(TrimTrailingSeparators(folderPath)) ?? string.Empty;
         string parentName = GetLastSegment(parentDirectory);
 
-        return string.IsNullOrEmpty(parentName) ? string.Empty : SeriesNameNormalizer.Normalize(parentName);
+        return string.IsNullOrEmpty(parentName) ? (string.Empty, null) : SeriesNameNormalizer.ToQuery(parentName);
     }
 
     private static string GetLastSegment(string path)

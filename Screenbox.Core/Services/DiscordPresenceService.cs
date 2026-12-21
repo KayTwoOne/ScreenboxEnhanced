@@ -314,7 +314,8 @@ public sealed class DiscordPresenceService : IDiscordPresenceService,
             // wrong match (a franchise's old OVA, say) contradicting their choice.
             bool ownArt = ArtworkResolver.IsUsersOwnPoster(parent) || ArtworkResolver.IsUsersOwnPoster(series);
             string? posterUrl = parent?.PosterUrl ?? series?.PosterUrl ?? (ownArt ? null : await FindOnlineCoverAsync(showPaths));
-            return new DiscordMediaSource(file.Name, folders, inLibrary, series?.CustomTitle, posterUrl);
+            return new DiscordMediaSource(file.Name, folders, inLibrary, series?.CustomTitle, posterUrl,
+                SharesFolder: paths.Count > 0 && _libraryContext.SharedFilmFolders.Contains(paths[0]));
         }
         catch (Exception e)
         {

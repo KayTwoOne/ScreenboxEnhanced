@@ -3,21 +3,36 @@ using System.Text.Json.Serialization;
 
 namespace Screenbox.Core.Models.Serialization;
 
-/// <summary>Response envelope for TMDB's <c>/search/tv</c> endpoint.</summary>
+/// <summary>Response envelope for TMDB's <c>/search/tv</c> and <c>/search/movie</c> endpoints.</summary>
 public sealed class TmdbSearchResponse
 {
     [JsonPropertyName("results")]
-    public List<TmdbTvResult>? Results { get; set; }
+    public List<TmdbResult>? Results { get; set; }
 }
 
-public sealed class TmdbTvResult
+/// <summary>A series or a film. Each fills its own title and date fields and leaves the other's null.</summary>
+public sealed class TmdbResult
 {
     [JsonPropertyName("id")]
     public int Id { get; set; }
 
-    /// <summary>The title field for the TV endpoint. NOT "title" - that belongs to the movie endpoint.</summary>
+    /// <summary>A series' title.</summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }
+
+    [JsonPropertyName("original_name")]
+    public string? OriginalName { get; set; }
+
+    /// <summary>A film's title.</summary>
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    [JsonPropertyName("original_title")]
+    public string? OriginalTitle { get; set; }
+
+    /// <summary>A film's date, with the same traps as <see cref="FirstAirDate"/>.</summary>
+    [JsonPropertyName("release_date")]
+    public string? ReleaseDate { get; set; }
 
     [JsonPropertyName("overview")]
     public string? Overview { get; set; }

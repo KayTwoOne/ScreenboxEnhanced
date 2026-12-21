@@ -102,6 +102,17 @@ public sealed partial class SettingsPage : Page
         ? Strings.Resources.SettingsMetadataScanStarting
         : Strings.Resources.SettingsMetadataScanProgress(progress.Folder, progress.FolderCount);
 
+    private string GetTmdbKeyText(TmdbKeyState state) => state switch
+    {
+        TmdbKeyState.Works => Strings.Resources.SettingsMetadataTmdbKeyWorks,
+        TmdbKeyState.Refused => Strings.Resources.SettingsMetadataTmdbKeyRefused,
+        TmdbKeyState.NoAnswer => Strings.Resources.SettingsMetadataTmdbKeyNoAnswer,
+        _ => string.Empty
+    };
+
+    private Visibility GetTmdbKeyTextVisibility(TmdbKeyState state) =>
+        state == TmdbKeyState.Unknown ? Visibility.Collapsed : Visibility.Visible;
+
     private string GetScanButtonText(bool isScanning) =>
         isScanning ? Strings.Resources.SettingsMetadataScanStop : Strings.Resources.SettingsMetadataScanNowHeader;
 

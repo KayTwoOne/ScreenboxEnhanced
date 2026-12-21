@@ -25,6 +25,7 @@ namespace Screenbox.Core.Models;
 /// </param>
 /// <param name="Format">What kind of release it is, when the provider says.</param>
 /// <param name="Episodes">How many episodes it has, when the provider says.</param>
+/// <param name="OtherTitle">The title in its original language or spelling, which a folder may be named by instead.</param>
 public sealed record MetadataMatch(
     string ProviderId,
     string Title,
@@ -33,7 +34,8 @@ public sealed record MetadataMatch(
     string? PosterUrl,
     double Confidence = 0,
     MediaFormat Format = MediaFormat.Unknown,
-    int? Episodes = null);
+    int? Episodes = null,
+    string? OtherTitle = null);
 
 /// <summary>A match offered in Find match, with the provider it came from.</summary>
 /// <param name="Match">The provider's result.</param>

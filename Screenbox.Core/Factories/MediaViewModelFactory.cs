@@ -44,7 +44,7 @@ public sealed class MediaViewModelFactory
         if (media.MediaType != MediaPlaybackType.Video || media.Source is not IFileMediaSource { Path: { Length: > 0 } path }) return;
         try
         {
-            media.Describe(MediaNames.Describe(path, VideoRoots(), _libraryContext.FolderTitles));
+            media.Describe(MediaNames.Describe(path, VideoRoots(), _libraryContext.FolderTitles, _libraryContext.SharedFilmFolders));
         }
         catch (ArgumentException)
         {

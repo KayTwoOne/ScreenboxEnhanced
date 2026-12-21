@@ -19,8 +19,8 @@ public static partial class EpisodeInfoParser
     [GeneratedRegex(@"\b(?:NC)?(?:OP|ED)\d{0,2}\b", RegexOptions.CultureInvariant)]
     private static partial Regex OpeningOrEndingRegex();
 
-    // "Show - Season 1 (3)" numbers its episodes in brackets, which StripTrailingTags would remove.
-    [GeneratedRegex(@"\bSeason\s*(\d{1,2})\s*\((\d{1,4})\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // "Show - Season 1 (3)" numbers its episodes in brackets, which StripTrailingTags would remove. A year is not one.
+    [GeneratedRegex(@"\bSeason\s*(\d{1,2})\s*\((?!(?:19|20)\d{2}\))(\d{1,4})\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SeasonBracketEpisodeRegex();
 
     // "Episode 3" and "Episode (3)" become "- 3", which the separated-number rule below reads.

@@ -218,7 +218,7 @@ public sealed class ArtworkServiceTests
         var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
         var coordinator = new MetadataScrapeCoordinator(
             new FakeMetadataProviderFactory(provider), settings, db, new FakeArtworkService(),
-            NullLogger<MetadataScrapeCoordinator>.Instance);
+            new LibraryContext(), NullLogger<MetadataScrapeCoordinator>.Instance);
 
         await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
         await Assert.That((await db.LoadScrapeCacheAsync(path))?.ProviderId).IsEqualTo("1")

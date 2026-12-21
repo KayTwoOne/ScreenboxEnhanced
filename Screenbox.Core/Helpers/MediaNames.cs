@@ -45,14 +45,17 @@ public static partial class MediaNames
     /// <param name="path">The file's full path.</param>
     /// <param name="libraryRoots">The library's folders.</param>
     /// <param name="folderTitles">Custom titles by folder path.</param>
-    public static MediaName Describe(string path, IReadOnlySet<string> libraryRoots, IReadOnlyDictionary<string, string> folderTitles)
+    /// <param name="sharedFilmFolders">The folders that hold several films, from <see cref="FilmFolders.FindShared"/>.</param>
+    public static MediaName Describe(string path, IReadOnlySet<string> libraryRoots, IReadOnlyDictionary<string, string> folderTitles,
+        IReadOnlySet<string>? sharedFilmFolders = null)
     {
         (IReadOnlyList<string> paths, bool inLibrary) = ShowFolders.Walk(path, libraryRoots, MaxFolderDepth);
         List<string> folders = new(paths.Count);
         foreach (string folder in paths) folders.Add(Path.GetFileName(folder));
         int seriesIndex = FindSeriesFolder(folders);
         string? customTitle = seriesIndex >= 0 && folderTitles.TryGetValue(paths[seriesIndex], out string? title) ? title : null;
-        return Describe(Path.GetFileName(path), folders, inLibrary, customTitle);
+        bool sharesFolder = paths.Count > 0 && sharedFilmFolders?.Contains(paths[0]) == true;
+        return Describe(Path.GetFileName(path), folders, inLibrary, customTitle, sharesFolder);
     }
 
     /// <summary>Names a file from its name and the folders above it.</summary>
@@ -60,7 +63,9 @@ public static partial class MediaNames
     /// <param name="folders">The folders above the file, nearest first, up to but not including the library folder.</param>
     /// <param name="isInLibrary">True when the file is inside a library folder.</param>
     /// <param name="customTitle">The series folder's custom title, if it has one.</param>
-    public static MediaName Describe(string fileName, IReadOnlyList<string> folders, bool isInLibrary, string? customTitle)
+    /// <param name="sharesFolder">True for a film next to other films, so the folder's name is not the film's.</param>
+    public static MediaName Describe(string fileName, IReadOnlyList<string> folders, bool isInLibrary, string? customTitle,
+        bool sharesFolder = false)
     {
         EpisodeInfo episode = EpisodeInfoParser.Parse(fileName, folders.Count > 0 ? folders[0] : null);
         int seriesIndex = FindSeriesFolder(folders);
@@ -93,11 +98,12 @@ public static partial class MediaNames
         if (episode.Episode is not { } number)
         {
             // A custom title wins. A film alone in a folder directly inside a library folder takes that folder's name,
-            // which the owner chose: a file title is often romaji or a release name. Deeper folders, such as
-            // Show\Movies, hold several films, so those keep their file titles.
-            string? ownFolder = isInLibrary && folders.Count == 1 && seriesIndex == 0 ? folderSeries : null;
+            // which the owner chose: a file title is often romaji or a release name. Films that share a folder, or sit in
+            // one called "Movies", keep their file titles, and so do deeper ones.
+            bool ownsFolder = isInLibrary && !sharesFolder && !(folders.Count > 0 && FilmFolders.IsGenericName(folders[0]));
+            string? ownFolder = ownsFolder && folders.Count == 1 && seriesIndex == 0 ? folderSeries : null;
             // A title from the file keeps its year, which the cleaning removed, so remakes stay apart.
-            string film = (isInLibrary ? NonEmpty(customTitle) : null) ?? ownFolder
+            string film = (ownsFolder ? NonEmpty(customTitle) : null) ?? ownFolder
                 ?? (EpisodeInfoParser.ParseReleaseYear(fileName) is { } year && clean.Length > 0 ? $"{clean} ({year})" : clean);
             return new MediaName(MediaNameKind.Film, film, film, null);
         }

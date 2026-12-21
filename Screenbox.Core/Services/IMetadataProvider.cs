@@ -28,5 +28,8 @@ public interface IMetadataProvider
     /// belongs to the coordinator, which ranks candidates across providers on one common measure.
     /// </para>
     /// </remarks>
-    Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct);
+    /// <param name="query">The title to search for.</param>
+    /// <param name="ct">Cancels the search.</param>
+    /// <param name="year">The release year, for a provider that can narrow by it. The others ignore it.</param>
+    Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct, int? year = null);
 }

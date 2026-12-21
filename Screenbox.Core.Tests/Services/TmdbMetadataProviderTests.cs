@@ -1,6 +1,10 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
+using System.Threading.Tasks;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.Tests.Helpers;
@@ -50,7 +54,71 @@ public sealed class TmdbMetadataProviderTests
         await Assert.That(match.Synopsis).IsEqualTo("A high school chemistry teacher diagnosed with cancer turns to crime.");
         await Assert.That(match.Year).IsEqualTo(2008);
         await Assert.That(match.PosterUrl).IsEqualTo("https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg");
-        await Assert.That(handler.CallCount).IsEqualTo(1);
+        await Assert.That(match.Format).IsEqualTo(MediaFormat.TvSeries);
+        await Assert.That(handler.CallCount).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task SearchAsync_Film_IsFoundWithItsYearAndKeptApartFromASeriesOfTheSameNumber()
+    {
+        List<string> asked = [];
+        TmdbMetadataProvider provider = new(new HttpClient(new StubHttpMessageHandler((request, _) =>
+        {
+            string url = request.RequestUri!.AbsoluteUri;
+            lock (asked) asked.Add(url);
+            string body = url.Contains("search/movie")
+                ? """{ "results": [ { "id": 7, "title": "Kestrel Road", "original_title": "Turmfalkenweg", "release_date": "2007-02-16", "poster_path": "/k.jpg" } ] }"""
+                : """{ "results": [ { "id": 7, "name": "Kestrel Lane", "first_air_date": "2012-01-01" } ] }""";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+        })), FakeApiKey, language: "en-GB");
+
+        IReadOnlyList<MetadataMatch> matches = await provider.SearchAsync("Kestrel Road", CancellationToken.None, 2007);
+
+        await Assert.That(matches.Select(m => m.ProviderId)).IsEquivalentTo(["movie/7", "7"]);
+        MetadataMatch film = matches[0];
+        await Assert.That(film.Title).IsEqualTo("Kestrel Road");
+        await Assert.That(film.OtherTitle).IsEqualTo("Turmfalkenweg");
+        await Assert.That(film.Year).IsEqualTo(2007);
+        await Assert.That(film.Format).IsEqualTo(MediaFormat.Film);
+        await Assert.That(asked.Single(u => u.Contains("search/movie"))).Contains("&year=2007");
+        await Assert.That(asked.Single(u => u.Contains("search/tv"))).DoesNotContain("year=");
+        await Assert.That(asked.All(u => u.Contains("&language=en-GB"))).IsTrue();
+    }
+
+    [Test]
+    public async Task SearchAsync_YearFindsNothing_AsksAgainWithoutIt()
+    {
+        TmdbMetadataProvider provider = new(new HttpClient(new StubHttpMessageHandler((request, _) =>
+        {
+            string url = request.RequestUri!.AbsoluteUri;
+            string body = url.Contains("search/movie") && !url.Contains("year=")
+                ? """{ "results": [ { "id": 7, "title": "Kestrel Road", "release_date": "2008-01-03" } ] }"""
+                : """{ "results": [] }""";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+        })), FakeApiKey);
+
+        IReadOnlyList<MetadataMatch> matches = await provider.SearchAsync("Kestrel Road", CancellationToken.None, 2007);
+
+        await Assert.That(matches.Single().Year).IsEqualTo(2008);
+    }
+
+    [Test]
+    [Arguments(HttpStatusCode.OK, TmdbKeyState.Works)]
+    [Arguments(HttpStatusCode.Unauthorized, TmdbKeyState.Refused)]
+    [Arguments(HttpStatusCode.ServiceUnavailable, TmdbKeyState.NoAnswer)]
+    public async Task CheckKeyAsync_SaysWhatTmdbAnswered(HttpStatusCode status, TmdbKeyState expected)
+    {
+        TmdbMetadataProvider provider = new(new HttpClient(new StubHttpMessageHandler(status, "{}")), FakeApiKey);
+
+        await Assert.That(await provider.CheckKeyAsync(CancellationToken.None)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task CheckKeyAsync_Offline_IsNoAnswerRatherThanARefusal()
+    {
+        TmdbMetadataProvider provider = new(new HttpClient(new StubHttpMessageHandler((_, _) => throw new HttpRequestException("offline"))), FakeApiKey);
+
+        await Assert.That(await provider.CheckKeyAsync(CancellationToken.None)).IsEqualTo(TmdbKeyState.NoAnswer);
     }
 
     [Test]
@@ -158,7 +226,7 @@ public sealed class TmdbMetadataProviderTests
 
         await Assert.That(matches).IsNotNull();
         await Assert.That(matches).IsEmpty();
-        await Assert.That(handler.CallCount).IsEqualTo(1);
+        await Assert.That(handler.CallCount).IsEqualTo(2);
     }
 
     [Test]

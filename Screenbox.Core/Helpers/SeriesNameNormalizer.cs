@@ -60,6 +60,20 @@ public static partial class SeriesNameNormalizer
     }
 
     /// <summary>
+    /// Splits a folder or film name into the title to search for and the release year it gives, if any, so
+    /// <c>Kestrel Road (2007) 1080p</c> searches for <c>Kestrel Road</c>. The title is empty where
+    /// <see cref="Normalize"/> gives none.
+    /// </summary>
+    /// <param name="name">A folder's name, or a file's without its extension.</param>
+    public static (string Title, int? Year) ToQuery(string name)
+    {
+        // The parser removes an extension, and a name such as "Mr. Vale" must not lose its last word to that.
+        string asFile = name + ".mkv";
+        string clean = Normalize(EpisodeInfoParser.CleanTitle(asFile));
+        return (clean.Length > 0 ? clean : Normalize(name), EpisodeInfoParser.ParseReleaseYear(asFile));
+    }
+
+    /// <summary>
     /// True when the folder is organizational rather than a series or a season of one: a specials
     /// folder such as <c>Extras</c> or <c>NCOP &amp; NCED</c>. <see cref="Normalize"/> returns an
     /// empty string for these, exactly as it does for a bare <c>Season 1</c> folder, so an empty

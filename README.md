@@ -84,7 +84,7 @@ Show what you're watching or listening to on Discord, with the show and episode,
 
 ### Optional online posters
 
-Turn on online metadata in Settings to fetch posters from AniList, Jikan (an unofficial MyAnimeList API) and TMDB, using your own TMDB key. It is off by default and sends nothing until you switch it on. Only a cleaned-up folder name is sent, and your folder names are never changed. See the [privacy policy](PRIVACY.md).
+Turn on online metadata in Settings to fetch posters from AniList, Jikan (an unofficial MyAnimeList API) and TMDB, using your own TMDB key. It is off by default and sends nothing until you switch it on. Only a cleaned-up folder or film name is sent, and your folders and files are never renamed. TMDB is the source for films. See the [privacy policy](PRIVACY.md).
 
 ![Screenshot of the Online metadata settings with AniList and Jikan enabled.](/assets/images/docs/PC-OnlineMetadata-Dark.png)
 

@@ -13,13 +13,13 @@ Screenbox Enhanced can look up series titles, synopses, release years and poster
 
 When it is on, a lookup works as follows:
 
-- **What is sent:** a search term built from a folder's name, cleaned of things like "Season 2". For a bare season folder such as `Season 1`, the parent folder's name is used instead. File names, full folder paths, file contents and watch history are never sent.
+- **What is sent:** a search term built from a folder's name, cleaned of things like "Season 2" and release tags. For a bare season folder such as `Season 1`, the parent folder's name is used instead. A film that shares its folder with other films is searched for by its own title and year, taken from its file name and cleaned the same way. TMDB is also sent the app's language, so that it can answer in it. Full file names, folder paths, file contents and watch history are never sent.
 - **Who receives it:** only the services you enable:
   - [AniList](https://anilist.co) (`graphql.anilist.co`)
   - [Jikan](https://jikan.moe), an unofficial MyAnimeList API (`api.jikan.moe`)
   - [TMDB](https://www.themoviedb.org) (`api.themoviedb.org`), which needs your own API key
 - **Poster images** are downloaded over HTTPS from the address the service returns, and saved locally.
-- **Your TMDB API key** is stored in the app's local settings on your device. It is sent only to TMDB, and it is never logged.
+- **Your TMDB API key** is stored in the app's local settings on your device. It is sent only to TMDB, with a search or when you choose Test, and it is never logged.
 
 Each service's own privacy policy governs what it does with the requests it receives. You can turn the feature off at any time. Already-downloaded posters, synopses and release years stay on your device until you change or remove them. A lookup never renames your folders: the names you see are always your own.
 

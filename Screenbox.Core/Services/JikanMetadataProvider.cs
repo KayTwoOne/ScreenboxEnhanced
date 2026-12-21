@@ -42,7 +42,7 @@ public sealed class JikanMetadataProvider : IMetadataProvider
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct)
+    public async Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct, int? year = null)
     {
         using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_requestTimeout);
@@ -106,7 +106,8 @@ public sealed class JikanMetadataProvider : IMetadataProvider
                     item.Year,
                     item.Images?.Jpg?.LargeImageUrl,
                     Format: MediaFormats.Parse(item.Type),
-                    Episodes: item.Episodes));
+                    Episodes: item.Episodes,
+                    OtherTitle: item.Title));
             }
 
             return matches;
