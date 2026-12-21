@@ -6,6 +6,7 @@ using Screenbox.Core.MediaSources;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.Tests.Helpers;
+using Screenbox.Core.ViewModels;
 using Windows.Storage;
 using Windows.Storage.Search;
 
@@ -36,6 +37,45 @@ public sealed class LibraryScanFailureTests
         await Assert.That(videos.Videos).IsEmpty();
         await Assert.That((await database.LoadLibraryCacheAsync(MediaPlaybackType.Music)).Records.Count).IsEqualTo(1);
         await Assert.That((await database.LoadLibraryCacheAsync(MediaPlaybackType.Video)).Records.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ReadingEverythingAgain_KeepsWhenEachVideoWasAdded()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string shows = Directory.CreateDirectory(Path.Combine(fixture.DirectoryPath, "Shows")).FullName;
+        string known = Path.Combine(shows, "Kestrel Road.mkv");
+        await File.WriteAllTextAsync(known, "x");
+        await File.WriteAllTextAsync(Path.Combine(shows, "Northline.mkv"), "x");
+        var added = new DateTimeOffset(2025, 3, 4, 0, 0, 0, TimeSpan.Zero);
+        var database = new DatabaseService(NullLogger<DatabaseService>.Instance) { DbFolderPath = fixture.DirectoryPath };
+        await database.InitializeAsync();
+        await database.SaveVideoCacheAsync([shows], [new VideoCacheRecordDto { Path = known, Title = "Kestrel Road", DateAdded = added }]);
+        var files = new FilesService(NullLogger<FilesService>.Instance);
+        var service = new LibraryService(new LibrarySettingsContext(new MemorySettingsStorage()), new TestMetadataService(), database, null!,
+            new MediaViewModelFactory(new MediaSourceFactory(files), new LibraryContext()), NullLogger<LibraryService>.Instance);
+        StorageFileQueryResult query = (await StorageFolder.GetFolderFromPathAsync(shows)).CreateFileQuery();
+
+        var found = new Found();
+        try
+        {
+            await service.FetchVideosAsync(null!, query, useCache: false, CancellationToken.None, found);
+        }
+        catch (NullReferenceException)
+        {
+            // Saving needs a real library. What was found is reported before that.
+        }
+
+        await Assert.That(found.Videos.Count).IsEqualTo(2);
+        await Assert.That(found.Videos.Single(video => video.Location == known).DateAdded).IsEqualTo(added);
+        await Assert.That(found.Videos.Single(video => video.Location != known).DateAdded.Year).IsGreaterThan(2025);
+    }
+
+    private sealed class Found : IProgress<VideosLibrary>
+    {
+        public IReadOnlyList<MediaViewModel> Videos { get; private set; } = [];
+
+        public void Report(VideosLibrary value) => Videos = value.Videos;
     }
 
     /// <summary>Windows refuses a search by title on a folder it has not indexed, and the temporary folder is not indexed.</summary>

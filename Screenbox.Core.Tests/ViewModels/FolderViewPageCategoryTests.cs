@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
+using Screenbox.Core.MediaSources;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.Tests.Helpers;
@@ -18,6 +20,8 @@ public sealed class FolderViewPageCategoryTests
         public DatabaseService Database { get; private set; } = null!;
         public LibrarySettingsContext Settings { get; } = new(new MemorySettingsStorage());
         public List<StorageItemViewModel> Folders { get; } = [];
+        public LibraryContext Context { get; } = new();
+        public WatchStateService Watched { get; private set; } = null!;
 
         public static async Task<Library> CreateAsync(params string[] names)
         {
@@ -26,6 +30,7 @@ public sealed class FolderViewPageCategoryTests
             Directory.CreateDirectory(dbDir);
             library.Database = new DatabaseService(NullLogger<DatabaseService>.Instance) { DbFolderPath = dbDir };
             await library.Database.InitializeAsync();
+            library.Watched = new WatchStateService(library.Database, NullLogger<WatchStateService>.Instance);
             foreach (string name in names)
             {
                 string path = Path.Combine(library.Fixture.DirectoryPath, name);
@@ -41,14 +46,28 @@ public sealed class FolderViewPageCategoryTests
             MediaPlaybackType library = MediaPlaybackType.Video)
         {
             DispatcherQueueTestHelper.EnsureDispatcherQueue();
-            var vm = new FolderViewPageViewModel(null!, null!, null!, null!, Database, null!, null!,
-                store ?? Database, Settings, new LibraryContext(), NullLogger<FolderViewPageViewModel>.Instance)
+            var vm = new FolderViewPageViewModel(null!, null!, null!, null!, Database, null!, Watched,
+                store ?? Database, Settings, Context, NullLogger<FolderViewPageViewModel>.Instance)
             {
                 IsCategoryRoot = true,
                 Library = library
             };
             foreach (StorageItemViewModel folder in Folders) vm.Items.Add(folder);
             return vm;
+        }
+
+        /// <summary>Puts a video in a folder, added on the given day of the month.</summary>
+        public async Task<string> AddVideoAsync(int folder, string name, int day, MediaNameKind kind = MediaNameKind.Episode)
+        {
+            string path = Path.Combine(Folders[folder].Path, name);
+            await File.WriteAllTextAsync(path, "x");
+            var media = new MediaViewModel(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)).Create(path))
+            {
+                DateAdded = new DateTimeOffset(2026, 12, day, 0, 0, 0, TimeSpan.Zero)
+            };
+            media.Describe(new MediaName(kind, name, null, null));
+            Context.Videos = new VideosLibrary([.. Context.Videos.Videos, media]);
+            return path;
         }
 
         public void Dispose() => Fixture.Dispose();
@@ -220,5 +239,146 @@ public sealed class FolderViewPageCategoryTests
 
         await Assert.That(library.Settings.MusicOtherFoldersCollapsed).IsTrue();
         await Assert.That(library.Settings.VideosOtherFoldersCollapsed).IsFalse();
+    }
+
+    /// <summary>Three folders: one half watched, one not started and added last, and one film that is finished.</summary>
+    private static async Task<Library> CreateWatchedLibraryAsync()
+    {
+        Library library = await Library.CreateAsync("Kestrel", "Kestrel Road", "Northline");
+        string first = await library.AddVideoAsync(0, "Kestrel - 01.mkv", 1);
+        await library.AddVideoAsync(0, "Kestrel - 02.mkv", 2);
+        for (int i = 1; i <= 3; i++) await library.AddVideoAsync(1, $"Kestrel Road - 0{i}.mkv", 9);
+        string film = await library.AddVideoAsync(2, "Northline.mkv", 5, MediaNameKind.Film);
+        await library.Watched.SetWatchedAsync(first, true);
+        await library.Watched.SetWatchedAsync(film, true);
+        return library;
+    }
+
+    private static string DescribeShown(FolderViewPageViewModel vm) => string.Join(", ", vm.ShownItems.Select(item => item.Name));
+
+    [Test]
+    public async Task Filter_ShowsOnlyMatchingFolders_AndKeepsThemAll()
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        await vm.LoadCategoriesAsync();
+        await Assert.That(ReferenceEquals(vm.ShownItems, vm.Items)).IsTrue();
+        vm.FolderCount = 3;
+
+        vm.Filter = FolderFilter.Unwatched;
+        await Assert.That(DescribeShown(vm)).IsEqualTo("Kestrel, Kestrel Road");
+        await Assert.That(vm.FolderCount).IsEqualTo(2);
+
+        vm.Filter = FolderFilter.InProgress;
+        await Assert.That(DescribeShown(vm)).IsEqualTo("Kestrel");
+        await Assert.That(vm.Items.Count).IsEqualTo(3);
+
+        vm.Filter = FolderFilter.All;
+        await Assert.That(vm.FolderCount).IsEqualTo(3);
+        await Assert.That(vm.Items[2].IsFilms).IsTrue();
+        await Assert.That(vm.Items[0].IsFilms).IsFalse();
+    }
+
+    [Test]
+    [Arguments(FolderSortOrder.Name, "Kestrel, Kestrel Road, Northline")]
+    [Arguments(FolderSortOrder.DateAdded, "Kestrel Road, Northline, Kestrel")]
+    [Arguments(FolderSortOrder.Unwatched, "Kestrel Road, Kestrel, Northline")]
+    public async Task SortBy_OrdersTheFoldersAndIsRemembered(FolderSortOrder order, string expected)
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        library.CreateViewModel().SortBy = order;
+
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        await vm.LoadCategoriesAsync();
+
+        await Assert.That(vm.SortBy).IsEqualTo(order);
+        await Assert.That(DescribeShown(vm)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task Filter_HidesEmptyCategories_AndSavingOneKeepsWhatIsHidden()
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        await vm.SaveCategoryAsync(null, "Films", [library.Folders[2].Path]);
+        await vm.SaveCategoryAsync(null, "Series", [library.Folders[0].Path, library.Folders[1].Path]);
+
+        vm.Filter = FolderFilter.InProgress;
+        await Assert.That(Describe(vm)).IsEqualTo("Series: Kestrel");
+        await Assert.That(vm.Groups[0].CanMoveUp).IsFalse();
+        await Assert.That(vm.CountFolders(vm.Groups[0])).IsEqualTo(2);
+
+        // The dialog lists every folder, so it hands back the hidden one too.
+        await vm.SaveCategoryAsync(vm.Groups[0].Id, "Shows", [library.Folders[0].Path, library.Folders[1].Path]);
+        await vm.MoveFolderToCategoryAsync(library.Folders[0], vm.Categories[0].Id);
+        await Assert.That(Describe(vm)).IsEqualTo("Films: Kestrel");
+
+        vm.Filter = FolderFilter.All;
+        await Assert.That(Describe(vm)).IsEqualTo("Films: Kestrel, Northline | Shows: Kestrel Road");
+    }
+
+    [Test]
+    public async Task Filter_WithNothingLeft_SaysSoRatherThanEmpty()
+    {
+        using Library library = await Library.CreateAsync("Kestrel");
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        vm.Filter = FolderFilter.InProgress;
+        await Assert.That(vm.HasNoMatches).IsTrue();
+        await Assert.That(vm.IsEmpty).IsFalse();
+
+        // Music has no watched state, so the choice made for Videos must not empty it.
+        FolderViewPageViewModel music = library.CreateViewModel(library: MediaPlaybackType.Music);
+        await music.LoadCategoriesAsync();
+        await Assert.That(music.HasNoMatches).IsFalse();
+        await Assert.That(DescribeShown(music)).IsEqualTo("Kestrel");
+    }
+
+    [Test]
+    public async Task NewCategory_ThatTheFilterWouldHide_ShowsEverythingAgain()
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        vm.Filter = FolderFilter.Unwatched;
+
+        await vm.SaveCategoryAsync(null, "Films", [library.Folders[2].Path]);
+
+        await Assert.That(vm.Filter).IsEqualTo(FolderFilter.All);
+        await Assert.That(Describe(vm)).IsEqualTo("Films: Northline | Other: Kestrel, Kestrel Road");
+    }
+
+    [Test]
+    public async Task Rearrange_WaitsWhileFoldersAreHeld_AndCountsAgainAfterwards()
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        vm.SortBy = FolderSortOrder.Unwatched;
+        await Assert.That(vm.Items[0].Stats?.UnwatchedCount).IsEqualTo(1);
+
+        vm.IsHeld = true;
+        for (int i = 3; i <= 6; i++) await library.AddVideoAsync(0, $"Kestrel - 0{i}.mkv", 20);
+        vm.Rearrange();
+        await Assert.That(DescribeShown(vm)).IsEqualTo("Kestrel Road, Kestrel, Northline");
+
+        vm.IsHeld = false;
+        await Assert.That(DescribeShown(vm)).IsEqualTo("Kestrel, Kestrel Road, Northline");
+        await Assert.That(vm.Items[0].Stats?.UnwatchedCount).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task Rearrange_FollowsTheLibrary_AndLeavesAnUnchangedPageAlone()
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        vm.SortBy = FolderSortOrder.DateAdded;
+        int relistings = 0;
+        vm.Relisting += () => relistings++;
+
+        vm.Rearrange();
+        await Assert.That(relistings).IsEqualTo(0);
+
+        await library.AddVideoAsync(0, "Kestrel - 03.mkv", 20);
+        vm.Rearrange();
+        await Assert.That(relistings).IsEqualTo(1);
+        await Assert.That(DescribeShown(vm)).IsEqualTo("Kestrel, Kestrel Road, Northline");
     }
 }

@@ -172,9 +172,8 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         for (int i = 0; i < targets.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            progress?.Report(new MetadataScanProgress(i + 1, targets.Count));
-
             MetadataTarget target = targets[i];
+            progress?.Report(new MetadataScanProgress(i + 1, targets.Count, GetTitle(target)));
             bool hitNetwork = false;
 
             try
@@ -207,6 +206,14 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
                 await _delay(_interFolderDelay, ct);
             }
         }
+    }
+
+    /// <summary>What to call a target while it is checked: the owner's title for it, else its name without release tags.</summary>
+    private string GetTitle(MetadataTarget target)
+    {
+        if (_libraryContext.FolderTitles.TryGetValue(target.Path, out string? title)) return title;
+        string query = SeriesNameNormalizer.ToQuery(target.Name).Title;
+        return query.Length > 0 ? query : target.Name;
     }
 
     private async Task<IReadOnlyList<MetadataTarget>> ChooseTargetsAsync()

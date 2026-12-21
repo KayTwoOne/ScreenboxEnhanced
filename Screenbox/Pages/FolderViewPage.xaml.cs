@@ -62,6 +62,10 @@ public sealed partial class FolderViewPage : Page
     private static string _travellingPath = string.Empty;
     private static bool _isTravellingPoster;
 
+    private readonly DataTemplate _tileTemplate;
+    private readonly Style _tileStyle;
+    private bool _isVideosRoot;
+
     private bool IsSelecting => FolderSelectionBar.Visibility == Visibility.Visible;
 
     public FolderViewPage()
@@ -71,6 +75,8 @@ public sealed partial class FolderViewPage : Page
         DataContext = Ioc.Default.GetRequiredService<FolderViewPageViewModel>();
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
         FolderView.ChoosingItemContainer += FolderViewOnChoosingItemContainer;
+        _tileTemplate = FolderView.ItemTemplate;
+        _tileStyle = FolderView.ItemContainerStyle;
 
         // After the bindings, which this follows: a library shown from memory is grouped before they have run.
         Loading += (_, _) => UpdateItemsSource();
@@ -90,6 +96,8 @@ public sealed partial class FolderViewPage : Page
         base.OnNavigatedTo(e);
         HeaderVisibility = e.Parameter is "VideosLibrary" or "MusicLibrary" ? Visibility.Collapsed : Visibility.Visible;
         TitleText.Visibility = HeaderVisibility;
+        _isVideosRoot = e.Parameter is "VideosLibrary";
+        UpdateRows();
         BreadcrumbBar.Visibility = HeaderVisibility;
         if (e.NavigationMode == NavigationMode.Back
             && Common.TryGetPageState(nameof(FolderViewPage), Frame.BackStackDepth, out var state)
@@ -173,7 +181,18 @@ public sealed partial class FolderViewPage : Page
         ViewModel.ClickCommand.Execute(e.ClickedItem);
     }
 
-    private SkeletonTileKind GetSkeletonKind(bool showsPosters) => showsPosters ? SkeletonTileKind.Poster : SkeletonTileKind.Wide;
+    /// <summary>Shows the Videos root as rows or as tiles. Every other folder page has tiles.</summary>
+    private void UpdateRows()
+    {
+        bool isList = _isVideosRoot && ViewModel.IsList;
+        FolderView.ItemTemplate = isList ? FolderRowTemplate : _tileTemplate;
+        FolderView.ItemContainerStyle = isList ? FolderRowStyle : _tileStyle;
+        if (isList) FolderView.ItemsPanel = FolderRowsPanel;
+        else FolderView.ClearValue(ItemsControl.ItemsPanelProperty);
+    }
+
+    private SkeletonTileKind GetSkeletonKind(bool showsPosters, bool isList) =>
+        _isVideosRoot && isList ? SkeletonTileKind.Row : showsPosters ? SkeletonTileKind.Poster : SkeletonTileKind.Wide;
 
     /// <summary>The icon is small in the corner of a portrait card, where the title is the main thing.</summary>
     [DynamicWindowsRuntimeCast(typeof(double))]
@@ -304,11 +323,15 @@ public sealed partial class FolderViewPage : Page
 
     private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(FolderViewPageViewModel.IsGrouped))
+        if (e.PropertyName is nameof(FolderViewPageViewModel.IsGrouped) or nameof(FolderViewPageViewModel.ShownItems))
         {
             // A new items source drops the grid's selection, so the bar would count folders it no longer holds.
             ExitSelection();
             UpdateItemsSource();
+        }
+        else if (e.PropertyName == nameof(FolderViewPageViewModel.IsList))
+        {
+            UpdateRows();
         }
         else if (e.PropertyName == nameof(FolderViewPageViewModel.IsPosterKnown) && ViewModel.IsPosterKnown)
         {
@@ -325,6 +348,7 @@ public sealed partial class FolderViewPage : Page
     private void EnterSelection(StorageItemViewModel? first)
     {
         if (!ViewModel.IsCategoryRoot) return;
+        ViewModel.IsHeld = true;
         FolderView.IsItemClickEnabled = false;
         // A drag started in this mode crashed the app inside Windows' own XAML (an access violation in
         // Windows.UI.Xaml, with none of this app's code on the stack), so chosen folders move with the bar's button.
@@ -345,13 +369,14 @@ public sealed partial class FolderViewPage : Page
         FolderView.SelectionMode = ListViewSelectionMode.None;
         FolderView.IsItemClickEnabled = true;
         FolderView.CanDragItems = ViewModel.IsGrouped;
+        ViewModel.IsHeld = false;
     }
 
     private List<StorageItemViewModel> SelectedFolders() => FolderView.SelectedItems.OfType<StorageItemViewModel>().Where(item => item.IsFolder).ToList();
 
     /// <summary>Folders that can be chosen now: those in sections that are open.</summary>
     private List<StorageItemViewModel> SelectableFolders() =>
-        (ViewModel.IsGrouped ? ViewModel.Groups.SelectMany(group => group) : ViewModel.Items).Where(item => item.IsFolder).ToList();
+        (ViewModel.IsGrouped ? ViewModel.Groups.SelectMany(group => group) : ViewModel.ShownItems).Where(item => item.IsFolder).ToList();
 
     private void FolderView_OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {
@@ -441,7 +466,7 @@ public sealed partial class FolderViewPage : Page
     /// </summary>
     private void UpdateItemsSource()
     {
-        FolderView.ItemsSource = ViewModel.IsGrouped ? GroupedFolders.View : ViewModel.Items;
+        FolderView.ItemsSource = ViewModel.IsGrouped ? GroupedFolders.View : ViewModel.ShownItems;
         FolderView.TabNavigation = ViewModel.IsGrouped ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
         FolderView.CanDragItems = ViewModel.IsGrouped;
     }
@@ -457,6 +482,7 @@ public sealed partial class FolderViewPage : Page
         }
 
         _draggedFolders = folders;
+        ViewModel.IsHeld = true;
         e.Data.Properties[FolderDragKey] = true;
         e.Data.RequestedOperation = DataPackageOperation.Move;
 
@@ -524,6 +550,7 @@ public sealed partial class FolderViewPage : Page
         foreach (GridViewItem tile in _draggedContainers) tile.Opacity = 1;
         _draggedContainers = [];
         _draggedFolders = [];
+        ViewModel.IsHeld = false;
     }
 
     /// <summary>
@@ -652,7 +679,7 @@ public sealed partial class FolderViewPage : Page
         var dialog = new ContentDialog
         {
             Title = Strings.Resources.DeleteCategoryTitle(group.Name),
-            Content = Strings.Resources.DeleteCategoryMessage(group.Folders.Count),
+            Content = Strings.Resources.DeleteCategoryMessage(ViewModel.CountFolders(group)),
             PrimaryButtonText = Strings.Resources.Delete,
             CloseButtonText = Strings.Resources.Cancel,
             DefaultButton = ContentDialogButton.Close,

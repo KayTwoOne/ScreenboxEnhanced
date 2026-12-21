@@ -38,6 +38,9 @@ public sealed partial class LibraryContext : ObservableRecipient
     /// </summary>
     internal Dictionary<MediaPlaybackType, IReadOnlyList<IStorageItem>> RootListings { get; } = [];
 
+    /// <summary>Which video folders are shown. Kept while the app is open, so Back returns to the same list, and never saved.</summary>
+    internal FolderFilter VideosFilter { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedRecipients]
     public partial MusicLibrary Music { get; set; } = MusicLibrary.Empty;

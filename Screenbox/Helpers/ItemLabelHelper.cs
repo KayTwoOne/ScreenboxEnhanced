@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Screenbox.Core;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
@@ -270,6 +271,35 @@ public static class ItemLabelHelper
             ? Strings.Resources.UnwatchedOfCount(s.UnwatchedCount, s.EpisodeCount)
             : Strings.Resources.EpisodesCount(s.EpisodeCount);
     }
+
+    /// <summary>Gets what a list row says it holds: "Film", "3 films" or "12 episodes", or the plain item count until that is known.</summary>
+    public static string GetRowCount(bool isFile, bool isFilms, uint? itemCount, FolderStats? stats)
+    {
+        if (isFile) return isFilms ? Strings.Resources.Film : string.Empty;
+        if (stats is not { EpisodeCount: > 0 } s) return GetItemsCountCaption(itemCount);
+        if (!isFilms) return Strings.Resources.EpisodesCount(s.EpisodeCount);
+        return s.EpisodeCount == 1 ? Strings.Resources.Film : Strings.Resources.FilmsCount(s.EpisodeCount);
+    }
+
+    /// <summary>Gets what a list row has left to watch: "4 unwatched", or "Unwatched" where there is only one video.</summary>
+    public static string GetRowWatched(bool isFile, bool isWatched, FolderStats? stats)
+    {
+        if (isFile) return isWatched ? Strings.Resources.Watched : Strings.Resources.Unwatched;
+        if (stats is not { EpisodeCount: > 0 } s) return string.Empty;
+        if (s.UnwatchedCount == 0) return Strings.Resources.Watched;
+        return s.EpisodeCount == 1 ? Strings.Resources.Unwatched : Strings.Resources.UnwatchedCount(s.UnwatchedCount);
+    }
+
+    /// <summary>Gets a list row's length, empty until it is known.</summary>
+    public static string GetRowRuntime(bool isFile, TimeSpan duration, FolderStats? stats)
+    {
+        TimeSpan length = isFile ? duration : stats?.TotalDuration ?? TimeSpan.Zero;
+        return length > TimeSpan.Zero ? Humanizer.ToDuration(length) : string.Empty;
+    }
+
+    /// <summary>Formats a list row's accessible name from its columns, leaving out the empty ones.</summary>
+    public static string JoinRow(string title, string count, string watched, string runtime) =>
+        string.Join(CommaSeparator, new[] { title, count, watched, runtime }.Where(text => !string.IsNullOrEmpty(text)));
 
     /// <summary>Gets a portrait tile's tooltip, which has the title in full and what its caption leaves out.</summary>
     public static string? GetTileToolTip(bool isPosterTile, string title, uint? itemCount, FolderStats? stats) =>

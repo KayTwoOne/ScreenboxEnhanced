@@ -248,11 +248,11 @@ public sealed class LibraryService : ILibraryService
 
         List<MediaViewModel> cachedVideos = new();
         List<MediaViewModel> videos = new();
+        RawCacheLoadResultDto cacheResult = await LoadRawVideoCacheAsync(cancellationToken);
+        List<RawMediaRecordDto> rawRecords = cacheResult.Records;
         if (useCache)
         {
-            RawCacheLoadResultDto cacheResult = await LoadRawVideoCacheAsync(cancellationToken);
             List<string> folderPaths = cacheResult.FolderPaths;
-            List<RawMediaRecordDto> rawRecords = cacheResult.Records;
             if (rawRecords.Count > 0)
             {
                 videos = CreateVideosFromRawRecords(rawRecords);
@@ -284,7 +284,15 @@ public sealed class LibraryService : ILibraryService
         if (!hasCache)
         {
             videos = new List<MediaViewModel>();
-            scanFailed = !await BatchFetchVideosAsync(libraryQuery, videos, cancellationToken, progress);
+
+            // Reading everything again must not make every video look newly added.
+            var addedDates = new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+            foreach (RawMediaRecordDto record in rawRecords.Where(record => record.DateAdded != default))
+            {
+                addedDates[record.Path] = record.DateAdded.ToLocalTime();
+            }
+
+            scanFailed = !await BatchFetchVideosAsync(libraryQuery, videos, addedDates, cancellationToken, progress);
 
             if (SearchRemovableStorage)
             {
@@ -300,7 +308,7 @@ public sealed class LibraryService : ILibraryService
                 if (hasAccess)
                 {
                     libraryQuery = CreateRemovableStorageVideosQuery();
-                    await BatchFetchVideosAsync(libraryQuery, videos, cancellationToken, progress);
+                    await BatchFetchVideosAsync(libraryQuery, videos, addedDates, cancellationToken, progress);
                 }
             }
         }
@@ -588,6 +596,7 @@ public sealed class LibraryService : ILibraryService
     private async Task<bool> BatchFetchVideosAsync(
         StorageFileQueryResult queryResult,
         List<MediaViewModel> target,
+        IReadOnlyDictionary<string, DateTimeOffset> addedDates,
         CancellationToken cancellationToken,
         IProgress<VideosLibrary>? progress)
     {
@@ -604,6 +613,7 @@ public sealed class LibraryService : ILibraryService
                 cancellationToken.ThrowIfCancellationRequested();
                 MediaViewModel video = _mediaFactory.Create(file);
                 video.IsFromLibrary = true;
+                if (addedDates.TryGetValue(video.Location, out DateTimeOffset added)) video.DateAdded = added;
                 await video.LoadDetailsAsync(_sourceMetadataService, cancellationToken);
                 (video.Source as IFileMediaSource)?.ReleaseStorageFile();
                 target.Add(video);

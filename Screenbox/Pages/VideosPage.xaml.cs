@@ -60,7 +60,7 @@ public sealed partial class VideosPage : Page, IContentFrame
         {
             ContentFrame.SetNavigationState(navigationState);
             UpdateSelectedNavItem(ContentSourcePageType);
-            _header.Observe();
+            ObserveFolders();
         }
         else
         {
@@ -134,7 +134,13 @@ public sealed partial class VideosPage : Page, IContentFrame
             UpdateSelectedNavItem(e.SourcePageType);
         }
 
+        ObserveFolders();
+    }
+
+    private void ObserveFolders()
+    {
         _header.Observe();
+        FolderTools.ViewModel = (ContentFrame.Content as FolderViewPage)?.ViewModel;
     }
 
     private async void HeaderNewCategoryButton_OnClick(object sender, RoutedEventArgs e)
