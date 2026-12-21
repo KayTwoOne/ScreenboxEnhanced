@@ -199,6 +199,7 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
                 SetVideos(report, isPartial: true);
             });
             var result = await _libraryService.FetchVideosAsync(_context.VideosStorageLibrary, _videosQuery, useCache, cts.Token, progress);
+            _context.HasReadVideos |= result.IsComplete;
             _context.IsLoadingVideos = false;
             SetVideos(result, isPartial: false);
         }

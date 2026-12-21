@@ -120,8 +120,10 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     /// <summary>Gets whether there is a genre shelf to show.</summary>
     public bool HasGenres => Genres.Count > 0;
 
-    /// <summary>Gets whether to offer the first run's steps: there is nothing in the library, and they have not been closed.</summary>
-    public bool ShouldOfferSetup => IsLibraryEmpty && !_generalSettings.IsSetupDone;
+    /// <summary>
+    /// Gets whether to offer the first run's steps: the library has been read and never held anything, and they have not been closed.
+    /// </summary>
+    public bool ShouldOfferSetup => IsLibraryEmpty && _libraryContext.HasReadVideos && !_generalSettings.IsSetupDone;
 
     private readonly RecentContext _recentContext;
     private readonly IRecentMediaCoordinator _recentMediaCoordinator;
@@ -215,6 +217,9 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
 
     public void Receive(PropertyChangedMessage<bool> message)
     {
+        // A finished poster scan may have brought genres.
+        if (message is { Sender: MetadataScanContext, NewValue: false }) RefreshGenresLater();
+
         // A scan that finds nothing ends without a new library to announce.
         if (!ReferenceEquals(message.Sender, _libraryContext)) return;
         _dispatcherQueue.TryEnqueue(UpdateLibraryState);
@@ -358,6 +363,9 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         HasLibraryItems = _libraryContext.Videos.Videos.Count > 0 || _libraryContext.Music.Songs.Count > 0;
         IsLibraryEmpty = !HasLibraryItems && _libraryContext.VideosStorageLibrary is not null
             && !_libraryContext.IsLoadingVideos && !_libraryContext.IsLoadingMusic;
+
+        // Someone who already has a library is not new, even if its drive is missing next time.
+        if (HasLibraryItems && !_generalSettings.IsSetupDone) _generalSettings.IsSetupDone = true;
     }
 
     private void RefreshGenresLater()

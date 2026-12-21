@@ -172,12 +172,16 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     private async Task<bool> FillGenresAsync(string pin, string query, int? year, CancellationToken ct)
     {
         int colon = pin.IndexOf(':');
-        if (colon < 0 || query.Length == 0) return false;
+        if (colon < 0) return false;
         (string providerName, string id) = (pin[..colon], pin[(colon + 1)..]);
         if (await _databaseService.HasGenresAsync(providerName, id)) return false;
         if (_providerFactory.GetEnabledProviders().FirstOrDefault(p => p.Name == providerName) is not { } provider) return false;
 
-        MetadataMatch? match = (await provider.SearchAsync(query, ct, year)).FirstOrDefault(m => m.ProviderId == id);
+        // shortcut: the other sources are searched by the folder's name, which may not find the match, until each can look up an id.
+        if (provider is not AniListMetadataProvider && query.Length == 0) return false;
+        MetadataMatch? match = provider is AniListMetadataProvider aniList
+            ? await aniList.FindByIdAsync(id, ct)
+            : (await provider.SearchAsync(query, ct, year)).FirstOrDefault(m => m.ProviderId == id);
         if (match is not null) await _databaseService.SaveGenresAsync(providerName, id, match.Genres ?? []);
         return true;
     }

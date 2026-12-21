@@ -112,7 +112,7 @@
                                 <HyperlinkButton Content="{x:Bind strings:Resources.SettingsMetadataTmdbKeyGet}" NavigateUri="https://www.themoviedb.org/settings/api" />
                                 <PasswordBox
                                     x:Name="KeyBox"
-                                    Width="160"
+                                    Width="128"
                                     VerticalAlignment="Center"
                                     AutomationProperties.Name="{x:Bind strings:Resources.SettingsMetadataTmdbApiKeyHeader}"
                                     PlaceholderText="{x:Bind strings:Resources.FirstRunKeyPlaceholder}" />

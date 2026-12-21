@@ -116,6 +116,14 @@ public sealed class MediaNamesTests
     }
 
     [Test]
+    [Arguments("Episode 4.mkv", "S02", "Iron Vesper, S2 E4")]
+    [Arguments("Iron Vesper S02 - 01.mkv", "Iron Vesper S02", "Iron Vesper, S2 E1")]
+    public async Task Episode_InAShortlyNamedSeasonFolder_KeepsItsSeason(string file, string folder, string line)
+    {
+        await Assert.That(MediaNames.Describe(file, [folder, "Iron Vesper"], true, null).Line).IsEqualTo(line);
+    }
+
+    [Test]
     public async Task Episode_NamedForTheSeries_KeepsItsCountAcrossSeasons()
     {
         await Assert.That(MediaNames.Describe($@"{Root}\Kestrel Road\Kestrel Road Season 2\Kestrel Road - 26.mkv", Roots, NoTitles).Line)

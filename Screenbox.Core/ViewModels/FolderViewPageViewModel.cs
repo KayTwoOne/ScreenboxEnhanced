@@ -29,6 +29,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     IRecipient<RefreshFolderMessage>,
     IRecipient<QueueCurrentItemChangedMessage>,
     IRecipient<PropertyChangedMessage<VideosLibrary>>,
+    IRecipient<PropertyChangedMessage<bool>>,
     IRecipient<WatchedStateChangedMessage>,
     IRecipient<PropertyChangedMessage<PlayerVisibilityState>>
 {
@@ -213,6 +214,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         Messenger.Register<PropertyChangedMessage<PlayerVisibilityState>>(this);
         Messenger.Register<PropertyChangedMessage<VideosLibrary>>(this);
         Messenger.Register<WatchedStateChangedMessage>(this);
+        Messenger.Register<PropertyChangedMessage<bool>>(this);
     }
 
     public void Receive(QueueCurrentItemChangedMessage message)
@@ -236,6 +238,27 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         // its list has only some of the videos, and going by that would drop folders and put them back again.
         if (!_isActive || !IsVideosRoot || _libraryContext.IsLoadingVideos) return;
         _dispatcherQueue.TryEnqueue(Rearrange);
+    }
+
+    public void Receive(PropertyChangedMessage<bool> message)
+    {
+        // A finished poster scan may have given more folders the chosen genre.
+        if (!_isActive || !IsVideosRoot || Genre is null || message is not { Sender: MetadataScanContext, NewValue: false }) return;
+        _dispatcherQueue.TryEnqueue(RefreshGenre);
+
+        async void RefreshGenre()
+        {
+            // async void: an exception escaping here would end the process with no crash log.
+            try
+            {
+                await LoadGenresAsync();
+                Rearrange();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to refresh the chosen genre's folders.");
+            }
+        }
     }
 
     public void Receive(WatchedStateChangedMessage message)

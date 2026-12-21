@@ -26,11 +26,12 @@ public sealed class AniListMetadataProviderTests
     {
         const string body = """
             {"data":{"Page":{"media":[{"id":113415,"title":{"romaji":"Jujutsu Kaisen","english":"JUJUTSU KAISEN"},
-            "coverImage":{"extraLarge":"https://img.example/xl.jpg","large":"https://img.example/l.jpg"}}]}}}
+            "coverImage":{"extraLarge":"https://img.example/xl.jpg","large":"https://img.example/l.jpg"},"genres":["Drama"]}]}}}
             """;
         StubHttpMessageHandler handler = new(HttpStatusCode.OK, body);
         AniListMetadataProvider provider = new(new HttpClient(handler));
 
+        await Assert.That((await provider.FindByIdAsync("113415", CancellationToken.None))?.Genres!).IsEquivalentTo(new[] { MediaGenre.Drama });
         string? url = await provider.GetPosterUrlAsync("113415", CancellationToken.None);
 
         await Assert.That(url).IsEqualTo("https://img.example/xl.jpg");

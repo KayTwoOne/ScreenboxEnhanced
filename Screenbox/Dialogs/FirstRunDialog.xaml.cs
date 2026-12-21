@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.WinUI.Controls;
@@ -34,6 +36,8 @@ public sealed partial class FirstRunDialog : ContentDialog
     private static bool _isOpen;
 
     private readonly LibraryContext _library;
+    private readonly List<(SettingsCard Card, Button Remove)> _rows = [];
+    private List<string> _shownFolders = [];
     private int _step;
     private bool _isFinished;
 
@@ -110,7 +114,9 @@ public sealed partial class FirstRunDialog : ContentDialog
 
     private async void Library_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(LibraryContext.Videos) or nameof(LibraryContext.IsLoadingVideos))
+        // Each part of a library that is still being read arrives as a new list, and the rows say the same for all of them.
+        if (e.PropertyName is nameof(LibraryContext.IsLoadingVideos)
+            || (e.PropertyName is nameof(LibraryContext.Videos) && !_library.IsLoadingVideos))
             await Dispatcher.RunAsync(CoreDispatcherPriority.Low, ShowFolders);
     }
 
@@ -172,8 +178,22 @@ public sealed partial class FirstRunDialog : ContentDialog
         Hide();
     }
 
+    private string DescribeFolder(StorageFolder folder) =>
+        _library.IsLoadingVideos ? Strings.Resources.FirstRunReading : Strings.Resources.VideosFound(ViewModel.CountVideos(folder));
+
     private void ShowFolders()
     {
+        // The same folders keep their rows, so a count that changes does not take the keyboard's place on a Remove button.
+        if (_shownFolders.SequenceEqual(ViewModel.VideoLocations.Select(folder => folder.Path)))
+        {
+            for (int i = 0; i < _shownFolders.Count; i++) _rows[i].Card.Description = DescribeFolder(ViewModel.VideoLocations[i]);
+            return;
+        }
+
+        FocusState focus = _rows.Select(row => row.Remove.FocusState).FirstOrDefault(state => state != FocusState.Unfocused);
+        if (focus != FocusState.Unfocused) NextButton.Focus(focus);
+        _shownFolders = ViewModel.VideoLocations.Select(folder => folder.Path).ToList();
+        _rows.Clear();
         FolderRows.Children.Clear();
         foreach (StorageFolder folder in ViewModel.VideoLocations)
         {
@@ -184,16 +204,19 @@ public sealed partial class FirstRunDialog : ContentDialog
                 CommandParameter = folder
             };
             AutomationProperties.SetName(remove, Strings.Resources.RemoveNamedFolder(folder.DisplayName));
-            FolderRows.Children.Add(new SettingsCard
+            var row = new SettingsCard
             {
                 Header = folder.DisplayName,
-                Description = _library.IsLoadingVideos ? Strings.Resources.FirstRunReading : Strings.Resources.VideosFound(ViewModel.CountVideos(folder)),
+                Description = DescribeFolder(folder),
                 HeaderIcon = new FontIcon { Glyph = "\uE8B7" },
                 Content = remove
-            });
+            };
+            _rows.Add((row, remove));
+            FolderRows.Children.Add(row);
         }
     }
 
+    [DynamicWindowsRuntimeCast(typeof(Style))]
     private void AddThemes()
     {
         string[] names =

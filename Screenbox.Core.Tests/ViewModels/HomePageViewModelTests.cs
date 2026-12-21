@@ -539,7 +539,11 @@ public sealed class HomePageViewModelTests
 
         await Assert.That(vm.ShouldOfferSetup).IsFalse();
 
+        // Nothing has been read yet, so an empty list says nothing about the library.
         vm.IsLibraryEmpty = true;
+        await Assert.That(vm.ShouldOfferSetup).IsFalse();
+
+        libraryContext.HasReadVideos = true;
         await Assert.That(vm.ShouldOfferSetup).IsTrue();
 
         generalSettings.IsSetupDone = true;

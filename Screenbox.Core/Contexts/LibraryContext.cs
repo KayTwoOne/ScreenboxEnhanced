@@ -22,6 +22,9 @@ public sealed partial class LibraryContext : ObservableRecipient
     [NotifyPropertyChangedRecipients]
     public partial bool IsLoadingVideos { get; set; }
 
+    /// <summary>Whether the videos have been read to the end since the app started, so an empty list means there are none.</summary>
+    internal bool HasReadVideos { get; set; }
+
     /// <summary>The user's custom folder titles by folder path, which name the shows their videos belong to.</summary>
     public IReadOnlyDictionary<string, string> FolderTitles { get; set; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

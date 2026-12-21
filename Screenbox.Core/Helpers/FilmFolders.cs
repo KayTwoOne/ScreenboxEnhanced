@@ -15,15 +15,18 @@ public sealed record MetadataTarget(string Path, string Name, bool IsFilm);
 /// <summary>Tells a folder that is one film from a folder that holds several. Pure logic with no I/O.</summary>
 public static partial class FilmFolders
 {
-    // Folders that say what is inside rather than which film it is.
+    // Folders that say what is inside rather than which film or series it is.
     private static readonly HashSet<string> GenericNames = new(StringComparer.OrdinalIgnoreCase)
-        { "movie", "movies", "film", "films", "video", "videos" };
+    {
+        "movie", "movies", "film", "films", "video", "videos",
+        "tv", "tv show", "tv shows", "tv series", "shows", "series", "anime", "downloads"
+    };
 
     // Two discs of one film, or the sample a release comes with, are not two films.
     [GeneratedRegex(@"[\s\-.]*\b(?:(?:cd|disc|disk)\s*\d{1,2}|sample)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PartSuffixRegex();
 
-    /// <summary>Whether a folder is named for its kind, such as "Movies", so its name is no film's title.</summary>
+    /// <summary>Whether a folder is named for its kind, such as "Movies", so its name is no title.</summary>
     public static bool IsGenericName(string folderName) => GenericNames.Contains(folderName.Trim());
 
     /// <summary>The folders that directly hold two or more different films, which each keep their own names.</summary>
