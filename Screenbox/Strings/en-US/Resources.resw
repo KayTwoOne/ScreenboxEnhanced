@@ -1047,6 +1047,9 @@
   <data name="NoFoldersMatch" xml:space="preserve">
     <value>No folders match. Choose All to see everything.</value>
   </data>
+  <data name="PosterScanChecking" xml:space="preserve">
+    <value>Checking your library</value>
+  </data>
   <data name="PosterScanTitle" xml:space="preserve">
     <value>Finding posters</value>
   </data>

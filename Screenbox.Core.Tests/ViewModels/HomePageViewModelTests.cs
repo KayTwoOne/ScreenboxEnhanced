@@ -5,7 +5,9 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Coordinators;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Factories;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.MediaSources;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Models;
@@ -454,6 +456,41 @@ public sealed class HomePageViewModelTests
         generalSettings.ShowRecent = true;
         vm.OnLoaded();
         await Assert.That(vm.Recent.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task Genres_AreShownEvenWhenNothingHasBeenWatched()
+    {
+        var messenger = new StrongReferenceMessenger();
+        var libraryContext = new LibraryContext { IsLoadingVideos = true };
+        var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
+        var vm = new HomePageViewModel(
+            new RecentContext(messenger),
+            new DummyCoordinator(),
+            new SelectionViewModel(),
+            mediaFactory,
+            null!,
+            new GeneralSettingsContext(new MemorySettingsStorage()),
+            null!,
+            new WatchStateContext(null!, mediaFactory, null!, NullLogger<WatchStateContext>.Instance),
+            libraryContext,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            NullLogger<HomePageViewModel>.Instance,
+            messenger);
+
+        // Still reading: neither the empty page nor the genres are certain yet.
+        vm.OnLoaded();
+        await Assert.That(vm.IsEmpty).IsFalse();
+        await Assert.That(vm.IsLoadingShelves).IsTrue();
+
+        vm.Genres = [new GenreCard(MediaGenre.Drama, 3, [])];
+        await Assert.That(vm.IsEmpty).IsFalse();
+        await Assert.That(vm.IsLoadingShelves).IsFalse();
+        await Assert.That(vm.HasOnlyGenres).IsTrue();
     }
 
     [Test]

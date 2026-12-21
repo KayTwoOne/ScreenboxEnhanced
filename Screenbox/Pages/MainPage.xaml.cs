@@ -94,6 +94,7 @@ public sealed partial class MainPage : Page, IContentFrame
         ContentFrame.Navigating += ContentFrame_Navigating;
         Scan.PropertyChanged += Scan_PropertyChanged;
         UpdateScanIcon();
+        UpdateScanItem();
 
         _accessibilitySettings.HighContrastChanged += AccessibilitySettings_HighContrastChanged;
         UpdateWindowBackground();
@@ -348,6 +349,8 @@ public sealed partial class MainPage : Page, IContentFrame
 
             NavView.SelectedItem = selectedItem;
         }
+
+        UpdateScanItem();
     }
 
     private NavigationViewItem? GetNavigationItemForPageType(Type pageType)
@@ -378,20 +381,41 @@ public sealed partial class MainPage : Page, IContentFrame
         }
         else if (e.PropertyName == nameof(MetadataScanContext.IsScanning))
         {
+            UpdateScanItem();
+
             // Only the start and the end: a scan passes a folder every few seconds. One that was stopped has not finished.
-            if (Scan.IsScanning) AnnouncementHelper.Announce(NavView, Strings.Resources.PosterScanTitle);
+            if (Scan.IsScanning) AnnouncementHelper.Announce(NavView, Strings.Resources.PosterScanChecking);
             else if (Scan.Progress.Folder == Scan.Progress.FolderCount) AnnouncementHelper.Announce(NavView, Strings.Resources.PosterScanFinished);
         }
     }
 
+    private void UpdateScanItem()
+    {
+        bool isListed = NavView.FooterMenuItems.Contains(ScanNavItem);
+        bool shouldList = Scan.IsScanning && ContentFrame.SourcePageType != typeof(SettingsPage);
+        if (shouldList == isListed) return;
+        if (shouldList)
+        {
+            NavView.FooterMenuItems.Insert(0, ScanNavItem);
+            return;
+        }
+
+        // Pressing it goes to Settings, which takes it away: the keyboard's place moves to the item beside it.
+        if (ScanNavItem.FocusState != FocusState.Unfocused) SettingsNavItem.Focus(ScanNavItem.FocusState);
+        NavView.FooterMenuItems.Remove(ScanNavItem);
+    }
+
     private void UpdateScanIcon() => _scanIcon.Data = ProgressRingGeometry.Create(Scan.Percentage);
+
+    private string GetScanTitle(MetadataScanProgress progress) =>
+        progress.IsFindingPoster ? Strings.Resources.PosterScanTitle : Strings.Resources.PosterScanChecking;
 
     private string GetScanDetail(MetadataScanProgress progress) => progress.FolderCount == 0
         ? Strings.Resources.SettingsMetadataScanStarting
         : Strings.Resources.PosterScanProgress(progress.Folder, progress.FolderCount, progress.Title);
 
     private string GetScanName(MetadataScanProgress progress) =>
-        ItemLabelHelper.FormatAccessibleName(Strings.Resources.PosterScanTitle, GetScanDetail(progress));
+        ItemLabelHelper.FormatAccessibleName(GetScanTitle(progress), GetScanDetail(progress));
 
     private void UpdateNavigationViewState(NavigationViewDisplayMode displayMode, bool paneOpen)
     {

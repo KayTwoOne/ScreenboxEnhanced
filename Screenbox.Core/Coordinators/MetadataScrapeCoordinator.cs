@@ -72,7 +72,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     /// scrape ever applies to a folder.
     /// </para>
     /// </summary>
-    private async Task<bool> ScrapeFolderAsync(MetadataTarget target, CancellationToken ct)
+    private async Task<bool> ScrapeFolderAsync(MetadataTarget target, Action onFindingPoster, CancellationToken ct)
     {
         (string folderPath, string folderName, bool isFilm) = target;
 
@@ -159,6 +159,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             // Guarded internally by IArtworkService: a folder whose poster is the owner's own is never
             // displaced, so this can never route around that check no matter how many callers end up
             // going through this method.
+            onFindingPoster();
             await _artworkService.SetScrapedPosterAsync(folderPath, posterUrl, ct);
         }
 
@@ -196,7 +197,8 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         {
             ct.ThrowIfCancellationRequested();
             MetadataTarget target = targets[i];
-            progress?.Report(new MetadataScanProgress(i + 1, targets.Count, GetTitle(target)));
+            var current = new MetadataScanProgress(i + 1, targets.Count, GetTitle(target));
+            progress?.Report(current);
             bool hitNetwork = false;
 
             try
@@ -205,7 +207,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
                 // folder and downloads its poster again rather than trusting the cache - the
                 // cache stores no poster URL, so without this nothing already scraped (at whatever
                 // resolution it was scraped at) could ever be upgraded.
-                hitNetwork = await ScrapeFolderAsync(target, ct);
+                hitNetwork = await ScrapeFolderAsync(target, () => progress?.Report(current with { IsFindingPoster = true }), ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {

@@ -100,9 +100,13 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     [ObservableProperty]
     public partial bool IsLoadingShelves { get; set; }
 
-    /// <summary>Gets whether both shelves have been read and there is nothing on them.</summary>
+    /// <summary>Gets whether both shelves and the genres have been read and there is nothing to show.</summary>
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
+
+    /// <summary>Gets whether the genres are all there is, so the page needs a title in place of the hero.</summary>
+    [ObservableProperty]
+    public partial bool HasOnlyGenres { get; set; }
 
     /// <summary>Gets whether anything has been found in the Videos or Music library.</summary>
     [ObservableProperty]
@@ -144,6 +148,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     private readonly DispatcherQueueTimer _shelvesDebounceTimer;
     private readonly DispatcherQueueTimer _genresDebounceTimer;
     private bool _isContentLoaded;
+    private bool _areGenresRead;
     private int _heroGeneration;
 
     public HomePageViewModel(
@@ -354,9 +359,13 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
 
         // Not before the first load has finished: an empty list until then only means it has not been read yet.
         bool hasItems = Recent.Count > 0 || ContinueWatching.Count > 0;
-        IsEmpty = _isContentLoaded && !hasItems;
-        IsLoadingShelves = !_isContentLoaded && !hasItems;
+        bool isRead = _isContentLoaded && (HasGenres || _areGenresRead);
+        IsEmpty = isRead && !hasItems && !HasGenres;
+        HasOnlyGenres = isRead && !hasItems && HasGenres;
+        IsLoadingShelves = !isRead && !hasItems;
     }
+
+    partial void OnGenresChanged(IReadOnlyList<GenreCard> value) => UpdatePageState();
 
     private void UpdateLibraryState()
     {
@@ -384,13 +393,18 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
             {
                 _logger.LogError(e, "Failed to read the home page's genres.");
             }
+
+            _areGenresRead |= !_libraryContext.IsLoadingVideos || _libraryContext.Videos.Videos.Count > 0;
+            UpdatePageState();
         }
     }
 
     internal async Task RefreshGenresAsync()
     {
         // Part of a library would show for a moment as fewer titles, so what is there stays until it has all been read.
-        if (_libraryContext.IsLoadingVideos || _libraryContext.VideosStorageLibrary is not { } library) return;
+        // With nothing there yet, the list kept from last time is better than waiting for every folder to be checked.
+        if (_libraryContext.IsLoadingVideos && (HasGenres || _libraryContext.Videos.Videos.Count == 0)) return;
+        if (_libraryContext.VideosStorageLibrary is not { } library) return;
         HashSet<string> roots = new(library.Folders.Select(folder => folder.Path), StringComparer.OrdinalIgnoreCase);
         Genres = await ReadGenresAsync(roots);
     }
