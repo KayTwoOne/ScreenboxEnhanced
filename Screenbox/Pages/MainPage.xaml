@@ -181,17 +181,19 @@
                 </muxc:NavigationViewItem>
             </muxc:NavigationView.MenuItems>
             <muxc:NavigationView.FooterMenuItems>
-                <!--  Shown while a library scan runs, whichever page is open. It opens Settings, where the scan can be stopped.  -->
+                <!--
+                    Listed while a library scan runs, except on Settings, which shows the scan itself and can stop it. Clicking it goes there.
+                    The code adds and removes it, as the pane makes no room for an item that only becomes visible.
+                -->
                 <muxc:NavigationViewItem
                     x:Name="ScanNavItem"
                     HorizontalContentAlignment="Stretch"
                     AutomationProperties.Name="{x:Bind GetScanName(Scan.Progress), Mode=OneWay}"
                     SelectsOnInvoked="False"
                     Tag="scan"
-                    ToolTipService.ToolTip="{x:Bind GetScanName(Scan.Progress), Mode=OneWay}"
-                    Visibility="{x:Bind Scan.IsScanning, Mode=OneWay}">
+                    ToolTipService.ToolTip="{x:Bind GetScanName(Scan.Progress), Mode=OneWay}">
                     <StackPanel Width="224" Padding="0,12">
-                        <TextBlock Text="{x:Bind strings:Resources.PosterScanTitle}" />
+                        <TextBlock Text="{x:Bind GetScanTitle(Scan.Progress), Mode=OneWay}" />
                         <muxc:ProgressBar
                             Margin="0,8,0,6"
                             AutomationProperties.AccessibilityView="Raw"

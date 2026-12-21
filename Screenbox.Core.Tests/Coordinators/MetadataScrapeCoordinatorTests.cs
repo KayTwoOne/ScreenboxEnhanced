@@ -559,6 +559,21 @@ public sealed class MetadataScrapeCoordinatorTests
         await Assert.That(progress.Reports.SequenceEqual([new(1, 2, "Dan Da Dan"), new(2, 2, "Frieren")])).IsTrue();
     }
 
+    [Test]
+    public async Task ScrapeLibraryAsync_SaysWhenItMovesOnToThePoster()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        await db.SetFolderCustomTitleAsync(@"D:\Shows\Lantern Hours", null);
+        var provider = new FakeMetadataProvider("anilist", [new MetadataMatch("7", "Lantern Hours", null, null, "https://img.example/7.jpg")]);
+        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
+
+        var progress = new RecordingProgress();
+        await CreateCoordinator(settings, new FakeMetadataProviderFactory(provider), db).ScrapeLibraryAsync(progress, CancellationToken.None);
+
+        await Assert.That(progress.Reports.SequenceEqual([new(1, 1, "Lantern Hours"), new(1, 1, "Lantern Hours", true)])).IsTrue();
+    }
+
     private sealed class RecordingProgress : IProgress<MetadataScanProgress>
     {
         public List<MetadataScanProgress> Reports { get; } = [];

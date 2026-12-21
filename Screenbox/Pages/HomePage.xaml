@@ -150,7 +150,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  Only the empty page has a title: everywhere else the hero is the page's heading.  -->
+        <!--  Only a page without anything watched has a title: everywhere else the hero is the page's heading.  -->
         <Grid
             x:Name="HeaderGrid"
             Grid.Row="0"
@@ -701,6 +701,14 @@
                         <Setter Target="ContentViewer.Visibility" Value="Collapsed" />
                         <Setter Target="EmptyViewer.Visibility" Value="Visible" />
                         <Setter Target="EmptyPanel.IsOpen" Value="True" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="GenresOnly">
+                    <VisualState.StateTriggers>
+                        <StateTrigger IsActive="{x:Bind ViewModel.HasOnlyGenres, Mode=OneWay}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="HeaderGrid.Visibility" Value="Visible" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
