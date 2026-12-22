@@ -91,6 +91,22 @@ public sealed class TitleDetailsProviderTests
     }
 
     [Test]
+    [Arguments("Dusk Harbour", "The harbour freezes.", 2023)]
+    [Arguments("Lantern Hours", "A lamp goes out.", 2021)]
+    [Arguments("Something Else", "A lamp goes out.", 2021)]
+    public async Task AniList_APartWithItsOwnName_SpeaksForItself(string name, string synopsis, int year)
+    {
+        const string Answer = """
+            {"data":{"Page":{"media":[{"id":5,"format":"TV","title":{"english":"Dusk Harbour: Lantern Hours"},"startDate":{"year":2023},"description":"The harbour freezes.",
+            "relations":{"edges":[{"relationType":"PREQUEL","node":{"id":1,"type":"ANIME","format":"TV","title":{"english":"Lantern Hours"},"startDate":{"year":2021},"description":"A lamp goes out.",
+            "relations":{"edges":[]}}}]}}]}}}
+            """;
+        TitleDetails? title = await AniList(_ => Answer).Provider.GetTitleAsync("5", CancellationToken.None, name);
+
+        await Assert.That((title?.Synopsis, title?.FirstYear)).IsEqualTo((synopsis, year));
+    }
+
+    [Test]
     public async Task AniList_AFilmSpeaksForItself()
     {
         TitleDetails? title = await AniList(ChainAnswers).Provider.GetTitleAsync("2", CancellationToken.None);
@@ -123,6 +139,20 @@ public sealed class TitleDetailsProviderTests
         await Assert.That(cast.Count(credit => credit.Role == CastRole.Main)).IsEqualTo(1);
         await Assert.That(cast.Count(credit => credit.Role == CastRole.Smaller)).IsEqualTo(27);
         await Assert.That(cast[0]).IsEqualTo(new CastCredit(1, CastRole.Main, VoiceLanguage.Japanese, "Voice 1", "Part 1", "https://img.example/1.jpg"));
+    }
+
+    [Test]
+    public async Task AniList_ASeasonFoundByCounting_IsNotCountedAgainForItsCast()
+    {
+        const string Answer = """
+            {"data":{"Page":{"media":[{"id":3,"format":"TV","title":{"english":"Lantern Hours: Dusk"},"startDate":{"year":2022},"relations":{"edges":[
+            {"relationType":"PREQUEL","node":{"id":1,"type":"ANIME","format":"TV","title":{"english":"Lantern Hours"},"startDate":{"year":2021},"relations":{"edges":[]}}},
+            {"relationType":"SEQUEL","node":{"id":4,"type":"ANIME","format":"TV","title":{"english":"Lantern Hours: Dusk 2"},"startDate":{"year":2023},"relations":{"edges":[]}}}]}}]}}}
+            """;
+        (AniListMetadataProvider provider, _) = AniList(body => !body.Contains("characters") ? Answer : body.Contains("media(id: 3,") ? CastPage(1, 2, hasNext: false) : null);
+
+        await Assert.That((await provider.GetCastAsync("3", 2, CancellationToken.None))?.Count).IsEqualTo(2);
+        await Assert.That((await provider.FindSeasonAsync("3", 2, CancellationToken.None))?.ProviderId).IsEqualTo("4");
     }
 
     [Test]

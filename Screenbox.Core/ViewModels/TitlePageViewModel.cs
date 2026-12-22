@@ -92,7 +92,7 @@ public sealed partial class TitlePageViewModel : ObservableObject
     /// <summary>Gets the season the folder is named for, or null.</summary>
     public int? Season { get; private set; }
 
-    /// <summary>Gets whether a season's folder has a name of its own but no number, so the show's logo alone would hide which season it is.</summary>
+    /// <summary>Gets whether a season's folder has a name of its own but no number, or a show's page has a part's details, so the logo alone would name the wrong thing.</summary>
     public bool HasOwnName { get; private set; }
 
     /// <summary>Gets how many seasons of the show are here, without its specials.</summary>
@@ -158,13 +158,19 @@ public sealed partial class TitlePageViewModel : ObservableObject
                 .Where(parts => parts.Length > 1).Select(parts => parts[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             List<string> seasons = folders.Where(folder => IsSeasonOf(folderName, folder)).Select(folder => prefix + folder).ToList();
             int episodes = videos.Count(video => video.Location.IndexOf(Path.DirectorySeparatorChar, prefix.Length) < 0 && video.Described?.Kind == MediaNameKind.Episode);
-            TitlePageKind kind = seasons.Count > 0 ? TitlePageKind.Show : episodes > 0 ? TitlePageKind.Season : TitlePageKind.None;
+            List<string> parts = seasons.Count > 0 || episodes > 0 ? [] : FindParts(folderName, prefix, videos);
+            TitlePageKind kind = seasons.Count + parts.Count > 0 ? TitlePageKind.Show : episodes > 0 ? TitlePageKind.Season : TitlePageKind.None;
             if (kind == TitlePageKind.None) return;
 
             TitleMatch? match = await _titleDetails.FindMatchAsync(folderPath);
 
             // A show whose own folder was never scanned is still known by its seasons.
             for (int i = 0; match is null && i < seasons.Count; i++) match = await _titleDetails.FindMatchAsync(seasons[i]);
+
+            // Folders named for parts, not seasons, say which of a franchise's shows is meant. The folder's name alone does not.
+            TitleMatch? part = null;
+            for (int i = 0; match is not { IsPinned: true } && part is null && i < parts.Count; i++) part = await _titleDetails.FindMatchAsync(parts[i]);
+            match = part ?? match;
             if (match is null) return;
 
             _match = match;
@@ -174,7 +180,7 @@ public sealed partial class TitlePageViewModel : ObservableObject
                 + folders.Count(folder => MediaNames.SeasonOf(folder) is null && folder.Contains("final season", StringComparison.OrdinalIgnoreCase));
             EpisodeCount = episodes;
             Name = videos.Select(video => video.Described).FirstOrDefault(name => name is { Kind: MediaNameKind.Episode, Series.Length: > 0 })?.Series ?? match.Query;
-            HasOwnName = kind == TitlePageKind.Season && Season is null && TrackDefaults.NameKey(folderName) != TrackDefaults.NameKey(Name);
+            HasOwnName = part is not null || (kind == TitlePageKind.Season && Season is null && TrackDefaults.NameKey(folderName) != TrackDefaults.NameKey(Name));
             if (!_hasLoaded)
             {
                 HasCast = kind == TitlePageKind.Season;
@@ -214,6 +220,24 @@ public sealed partial class TitlePageViewModel : ObservableObject
         string name = TrackDefaults.NameKey(folder);
         string showName = TrackDefaults.NameKey(show);
         return name.Length == 0 || (showName.Length > 0 && name.StartsWith(showName, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The folders of a show whose parts have names instead of numbers, such as "Dusk" in "Kestrel Road". Their files carry
+    /// the show's name, which sets them apart from the shows in a folder that only gathers them.
+    /// </summary>
+    private static List<string> FindParts(string show, string prefix, IEnumerable<MediaViewModel> videos)
+    {
+        string[] showName = MetadataMatchScorer.Words(TrackDefaults.CleanShowName(show));
+        if (showName.Length == 0) return [];
+        List<string> parts = videos
+            .Where(video => video.Described?.Kind == MediaNameKind.Episode)
+            .Select(video => video.Location[prefix.Length..].Split(Path.DirectorySeparatorChar))
+            .Where(path => path.Length == 2 && !SeriesNameNormalizer.IsNonSeriesFolder(path[0])
+                && MetadataMatchScorer.Words(path[1]).Take(showName.Length).SequenceEqual(showName))
+            .Select(path => prefix + path[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // One word begins the names of many shows, so a folder called that with several others in it may only gather them.
+        return showName.Length == 1 && parts.Count > 1 ? [] : parts;
     }
 
     /// <summary>Loads what <see cref="Kind"/> calls for. Never throws.</summary>

@@ -41,6 +41,23 @@ public static partial class SeasonChain
         return null;
     }
 
+    /// <summary>
+    /// Finds a season counted from a chosen entry. A show that starts its numbers again, as "Kestrel Road: Dusk" and
+    /// "Kestrel Road: Dusk 2" do after "Kestrel Road", has a second season of its own. Otherwise the whole show is counted.
+    /// </summary>
+    public static SeasonEntry? FindFrom(IReadOnlyList<SeasonEntry> entries, int id, int season)
+    {
+        if (entries.FirstOrDefault(entry => entry.Id == id) is { } chosen)
+        {
+            if (GetNumber(chosen) == season) return chosen;
+            // Its first season has no number, so its second shows that it starts again.
+            string suffix = string.Create(CultureInfo.InvariantCulture, $" {Math.Max(season, 2)}");
+            if (entries.FirstOrDefault(entry => chosen.Titles.Any(title => entry.Titles.Contains(title + suffix, StringComparer.OrdinalIgnoreCase))) is { } next) return season == 1 ? chosen : next;
+        }
+
+        return Find(entries, season);
+    }
+
     private static int? GetNumber(SeasonEntry entry)
     {
         foreach (string title in entry.Titles)

@@ -62,7 +62,7 @@ public sealed class TitleDetailsService : ITitleDetailsService
         {
             // AniList has an entry for each season, so a chosen one is exactly this folder's. TMDB's is the whole show.
             string provider = pin[..colon];
-            return Create(provider, pin[(colon + 1)..], provider == "tmdb" ? season : null);
+            return Create(provider, pin[(colon + 1)..], provider == "tmdb" ? season : null) is { } chosen ? chosen with { IsPinned = true } : null;
         }
 
         return await _databaseService.LoadScrapeCacheAsync(folderPath) is { Provider: { Length: > 0 } source, ProviderId: { Length: > 0 } id }
@@ -103,12 +103,13 @@ public sealed class TitleDetailsService : ITitleDetailsService
     public Task<TitleDetails?> GetTitleAsync(TitleMatch match, CancellationToken ct)
     {
         TmdbMetadataProvider? tmdb = match.Provider == "tmdb" ? null : FindProvider("tmdb") as TmdbMetadataProvider;
-        return GetAsync($"title:{match.Provider}:{match.Id}{(tmdb is null ? "" : ":tmdb")}", MetadataJsonContext.Default.TitleDetails,
+        // The name decides what is found, so it is part of the key.
+        return GetAsync($"title:{match.Provider}:{match.Id}{(tmdb is null ? "" : ":tmdb")}:{string.Join(' ', MetadataMatchScorer.Words(match.Query))}", MetadataJsonContext.Default.TitleDetails,
             title => title.ArtUrls is null ? TimeSpan.Zero : title.LogoUrl is null ? FreshWithoutLogo : FreshFor, FetchAsync, ct);
 
         async Task<TitleDetails?> FetchAsync()
         {
-            if (FindProvider(match.Provider) is not { } provider || await provider.GetTitleAsync(match.Id, ct) is not { } title) return null;
+            if (FindProvider(match.Provider) is not { } provider || await provider.GetTitleAsync(match.Id, ct, match.Query) is not { } title) return null;
             if (tmdb is null || await FindOnTmdbAsync(tmdb, match.Query, title, ct) is not { } pictures) return title;
             return title with { LogoUrl = pictures.LogoUrl, ArtUrls = pictures.ArtUrls is { Count: > 0 } art ? art : title.ArtUrls };
         }
@@ -123,9 +124,8 @@ public sealed class TitleDetailsService : ITitleDetailsService
         if (query.Length == 0) return null;
         MetadataMatch? best = (await tmdb.SearchAsync(query, ct))
             .Where(match => match.Format == (title.IsFilm ? MediaFormat.Film : MediaFormat.TvSeries) && match.Genres?.Contains(MediaGenre.Animation) == true)
-            // A folder often leaves out a long subtitle, which alone puts the score too low.
             .Where(match => MetadataMatchScorer.ScoreTitles(query, match) >= MetadataMatchScorer.AcceptThreshold
-                || (match.Year is not null && match.Year == title.FirstYear && match.Title.StartsWith(query + ":", StringComparison.OrdinalIgnoreCase)))
+                || (match.Year is not null && match.Year == title.FirstYear && MetadataMatchScorer.IsShortFor(query, match)))
             .OrderByDescending(match => match.Year is not null && match.Year == title.FirstYear)
             .ThenByDescending(match => MetadataMatchScorer.ScoreTitles(query, match))
             .FirstOrDefault();

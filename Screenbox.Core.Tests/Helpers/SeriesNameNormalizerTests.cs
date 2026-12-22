@@ -141,4 +141,14 @@ public sealed class SeriesNameNormalizerTests
         await Assert.That(SeriesNameNormalizer.IsNonSeriesFolder("Trailers")).IsTrue();
         await Assert.That(SeriesNameNormalizer.IsNonSeriesFolder("Other")).IsTrue();
     }
+
+    [Test]
+    [Arguments("Lantern Hours - Harbour Arc (Movie)", "Lantern Hours - Harbour Arc")]
+    [Arguments("Harbour Lights [The Film]", "Harbour Lights")]
+    [Arguments("Scary Movie", "Scary Movie")]
+    [Arguments("(Movie)", "")]
+    public async Task ABracketedKind_IsNotPartOfTheTitle(string folder, string expected)
+    {
+        await Assert.That(SeriesNameNormalizer.Normalize(folder)).IsEqualTo(expected);
+    }
 }

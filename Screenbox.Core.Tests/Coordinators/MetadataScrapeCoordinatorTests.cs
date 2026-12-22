@@ -185,6 +185,43 @@ public sealed class MetadataScrapeCoordinatorTests
     // ------------------------------------------------------------------
 
     [Test]
+    [Arguments("Lantern Hours", "Unrelated", "1")]
+    [Arguments("Lantern Hours", "Lantern Hours", "2")]
+    [Arguments("Lantern", "Unrelated", null)]
+    public async Task ScrapeLibraryAsync_ATitleWithALongSubtitle_IsTakenWhenNoSourceHasACloserOne(string folder, string other, string? expected)
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        string path = @"D:\Anime\" + folder;
+        await db.SetFolderCustomTitleAsync(path, null);
+        var first = new FakeMetadataProvider("anilist", [new MetadataMatch("1", "Lantern Hours: The Long Way Back to Harbour", null, 2026, null)]);
+        var second = new FakeMetadataProvider("tmdb", [new MetadataMatch("2", other, null, 2024, null)]);
+        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
+
+        await CreateCoordinator(settings, new FakeMetadataProviderFactory(first, second), db).ScrapeLibraryAsync(null, CancellationToken.None);
+
+        await Assert.That((await db.LoadScrapeCacheAsync(path))?.ProviderId).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ScrapeLibraryAsync_OfSeveralLongerTitles_TheProvidersFirstIsTaken_ButNeverOverAnotherProvidersMatch()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        await db.SetFolderCustomTitleAsync(@"D:\Anime\Lantern Hours", null);
+        await db.SaveScrapeCacheAsync(new FolderScrapeCacheDto { Path = @"D:\Shows\Lantern Hours", Provider = "anilist", ProviderId = "9" });
+        var silent = new FakeMetadataProvider("anilist", []);
+        var loose = new FakeMetadataProvider("tmdb",
+            [new MetadataMatch("1", "Lantern Hours: The Long Way Back to Harbour", null, 2020, null), new MetadataMatch("2", "Lantern Hours: The Winter Lights", null, 2024, null)]);
+        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
+
+        await CreateCoordinator(settings, new FakeMetadataProviderFactory(silent, loose), db).ScrapeLibraryAsync(null, CancellationToken.None);
+
+        await Assert.That((await db.LoadScrapeCacheAsync(@"D:\Anime\Lantern Hours"))?.ProviderId).IsEqualTo("1");
+        await Assert.That((await db.LoadScrapeCacheAsync(@"D:\Shows\Lantern Hours"))?.ProviderId).IsEqualTo("9");
+    }
+
+    [Test]
     public async Task ScrapeLibraryAsync_BareSeasonFolder_FallsBackToParentFolderName()
     {
         using var fixture = new TestDirectoryFixture();

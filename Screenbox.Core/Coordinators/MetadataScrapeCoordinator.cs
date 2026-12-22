@@ -130,6 +130,12 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             return true;
         }
 
+        // The source of the earlier match may only have failed to answer, and a title that is the name and more is a weaker one.
+        if (accepted.Confidence < MetadataMatchScorer.AcceptThreshold && cached is { Provider.Length: > 0, ProviderId.Length: > 0 } && cached.Provider != providerName)
+        {
+            return true;
+        }
+
         if (!isFilm && provider is ITitleDetailsProvider details && MediaNames.SeasonOf(folderName) is { } season)
         {
             // A search finds the show. Its seasons have posters, years and summaries of their own.
@@ -286,6 +292,10 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     /// another film of the same name, so it is never accepted. A series' folder may give a later season's year, so
     /// there the year only decides between equal titles.
     /// </para>
+    /// <para>
+    /// A title that is the query and more is only taken when no provider has a closer one, and never for a single word,
+    /// which begins too many.
+    /// </para>
     /// </summary>
     private async Task<(MetadataMatch? Match, IMetadataProvider? Provider)> FindBestMatchAsync(
         string query, int? year, bool isFilm, CancellationToken ct)
@@ -296,33 +306,39 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         IEnumerable<IMetadataProvider> providers = _providerFactory.GetEnabledProviders();
         if (isFilm) providers = providers.OrderByDescending(provider => provider is { Name: "tmdb" });
 
+        bool canBeShort = MetadataMatchScorer.Words(query).Length > 1;
+        (MetadataMatch? Match, IMetadataProvider? Provider) longer = default;
         foreach (IMetadataProvider provider in providers)
         {
             ct.ThrowIfCancellationRequested();
 
-            // The sort is stable, so equal candidates keep the provider's own order.
-            MetadataMatch? best = (await provider.SearchAsync(query, ct, year))
+            List<MetadataMatch> found = (await provider.SearchAsync(query, ct, year))
                 // A film can share its name with the show whose episodes these are.
                 .Where(match => isFilm || match.Format != MediaFormat.Film)
                 .Where(match => !isFilm || year is null || match.Year is null || Math.Abs(match.Year.Value - year.Value) <= 1)
                 .Select(match => match with { Confidence = MetadataMatchScorer.ScoreTitles(query, match) })
-                .OrderByDescending(match => match.Confidence)
-                .ThenByDescending(match => !isFilm || match.Format is MediaFormat.Unknown or MediaFormat.Film)
+                // The sorts are stable, so equal candidates keep the provider's own order.
+                .OrderByDescending(match => !isFilm || match.Format is MediaFormat.Unknown or MediaFormat.Film)
                 .ThenByDescending(match => year is not null && match.Year == year)
                 // Nobody has a film that is only announced, which often shares its name with the one it remakes.
                 .ThenByDescending(match => !isFilm || match.Year is not null)
-                .FirstOrDefault();
+                .ToList();
 
-            if (best is { Confidence: >= MetadataMatchScorer.AcceptThreshold })
+            if (found.OrderByDescending(match => match.Confidence).FirstOrDefault() is { Confidence: >= MetadataMatchScorer.AcceptThreshold } best)
             {
                 return (best, provider);
             }
 
             // Every candidate from this provider scored below the threshold - the same as an empty
             // result set. Move on to the next enabled provider instead of stopping here.
+            if (canBeShort && longer.Match is null && found.FirstOrDefault(match => MetadataMatchScorer.IsShortFor(query, match)) is { } named)
+            {
+                // Not the best score, which here only means the shortest subtitle.
+                longer = (named, provider);
+            }
         }
 
-        return (null, null);
+        return longer;
     }
 
     /// <inheritdoc/>

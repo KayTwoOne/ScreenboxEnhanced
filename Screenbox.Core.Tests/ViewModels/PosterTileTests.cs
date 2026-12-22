@@ -32,6 +32,7 @@ public sealed class PosterTileTests
     [Test]
     [Arguments(1000, 1500, false)]
     [Arguments(500, 707, false)]
+    [Arguments(225, 281, false)]
     [Arguments(1000, 1000, true)]
     [Arguments(1920, 1080, true)]
     public async Task IsTooWideForPoster_KeepsSquareAndWidePicturesWhole(int width, int height, bool expected)
