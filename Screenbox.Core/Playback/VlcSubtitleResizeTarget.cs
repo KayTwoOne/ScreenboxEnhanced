@@ -88,7 +88,8 @@ internal sealed class VlcSubtitleResizeTarget : ISubtitleResizeTarget
         if (!_player.AddGeneratedSubtitle(mrl)) return false;
 
         // A paused VLC draws nothing from a new track until it seeks, so seek to where it already is.
-        if (_player.PlaybackState is MediaPlaybackState.Paused) _player.Position = _player.Position;
+        // Without a known length the position would be clamped to the start.
+        if (_player.PlaybackState is MediaPlaybackState.Paused && _player.NaturalDuration > TimeSpan.Zero) _player.Position = _player.Position;
         return true;
     }
 
