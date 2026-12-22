@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dialogs="using:Screenbox.Dialogs"
+    xmlns:helpers="using:Screenbox.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:Screenbox.Core.Models"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
@@ -140,7 +141,7 @@
                                         Width="48"
                                         Height="68"
                                         Background="{ThemeResource EmberSurfaceHoverBrush}"
-                                        CornerRadius="4">
+                                        CornerRadius="{x:Bind helpers:AppearanceResources.SmallTileCornerRadius}">
                                         <Image
                                             FlowDirection="LeftToRight"
                                             Source="{x:Bind dialogs:FindMatchDialog.Poster(Match.PosterUrl)}"

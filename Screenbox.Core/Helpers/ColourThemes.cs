@@ -240,6 +240,21 @@ public static class ColourThemes
         return isDarkTheme ? TidepoolGlowDark : TidepoolGlowLight;
     }
 
+    /// <summary>Gets the corners a theme was drawn with, which it keeps until the user picks others.</summary>
+    public static PosterCornersOption GetDefaultCorners(ColourThemeOption theme) =>
+        Get(theme).TileRadius == 0 ? PosterCornersOption.Square : PosterCornersOption.Rounded;
+
+    /// <summary>
+    /// Gets the corner radius of tiles and posters. A theme drawn with square tiles has no curve of its own, so its
+    /// rounded tiles take Ember's.
+    /// </summary>
+    public static double GetTileRadius(ColourThemeOption theme, PosterCornersOption corners)
+    {
+        if (corners == PosterCornersOption.Square) return 0;
+        double radius = Get(theme).TileRadius;
+        return radius == 0 ? Get(ColourThemeOption.Ember).TileRadius : radius;
+    }
+
     /// <summary>
     /// Gets the corner radius of the box around a tile, which a selected tile draws. It sits outside the tile, so it is
     /// rounder, but a square tile keeps a square box.

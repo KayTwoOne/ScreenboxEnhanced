@@ -563,6 +563,41 @@
                             Margin="{StaticResource SettingsCardMargin}"
                             HorizontalContentAlignment="Stretch"
                             ContentAlignment="Vertical"
+                            Description="{x:Bind strings:Resources.SettingsPosterCornersDescription}"
+                            Header="{x:Bind strings:Resources.SettingsPosterCornersHeader}"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE91B;}">
+                            <muxc:RadioButtons
+                                AutomationProperties.Name="{x:Bind strings:Resources.SettingsPosterCornersHeader}"
+                                SelectedIndex="{x:Bind ViewModel.PosterCorners, Mode=TwoWay}"
+                                Style="{StaticResource ChoiceRadioButtonsStyle}">
+                                <RadioButton AutomationProperties.Name="{x:Bind strings:Resources.PosterCornersRounded}" Style="{StaticResource ChoiceRadioButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                        <Border
+                                            Width="18"
+                                            Height="18"
+                                            BorderBrush="{ThemeResource EmberTextBrush}"
+                                            BorderThickness="2,2,0,0"
+                                            CornerRadius="9,0,0,0" />
+                                        <TextBlock VerticalAlignment="Center" Text="{x:Bind strings:Resources.PosterCornersRounded}" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton AutomationProperties.Name="{x:Bind strings:Resources.PosterCornersSquare}" Style="{StaticResource ChoiceRadioButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="9">
+                                        <Border
+                                            Width="18"
+                                            Height="18"
+                                            BorderBrush="{ThemeResource EmberTextBrush}"
+                                            BorderThickness="2,2,0,0" />
+                                        <TextBlock VerticalAlignment="Center" Text="{x:Bind strings:Resources.PosterCornersSquare}" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </muxc:RadioButtons>
+                        </ctc:SettingsCard>
+
+                        <ctc:SettingsCard
+                            Margin="{StaticResource SettingsCardMargin}"
+                            HorizontalContentAlignment="Stretch"
+                            ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsPlayBarDescription}"
                             Header="{x:Bind strings:Resources.SettingsPlayBarHeader}"
                             HeaderIcon="{ui:FontIcon Glyph=&#xE768;}">

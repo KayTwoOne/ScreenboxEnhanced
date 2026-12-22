@@ -66,6 +66,9 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     /// <summary>Gets or sets the button shape, as the index of a <see cref="ButtonShapeOption"/>.</summary>
     [ObservableProperty] public partial int ButtonShape { get; set; }
 
+    /// <summary>Gets or sets the chosen colour theme's poster corners, as the index of a <see cref="PosterCornersOption"/>.</summary>
+    [ObservableProperty] public partial int PosterCorners { get; set; }
+
     /// <summary>Gets or sets the play bar's look, as the index of a <see cref="Enums.PlayBarStyle"/>.</summary>
     [ObservableProperty] public partial int PlayBarStyle { get; set; }
 
@@ -158,10 +161,11 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private StorageLibrary? _videosLibrary;
     private StorageLibrary? _musicLibrary;
 
-    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, string Language, int AccentMode, string CustomAccent, ThemeOption Theme, int ColourTheme, int ButtonShape)
+    private record InitialValues(string GlobalArguments, bool AdvancedMode, int VideoUpscaling, string Language, int AccentMode, string CustomAccent, ThemeOption Theme, int ColourTheme, int ButtonShape, int PosterCorners)
     {
         public int ColourTheme { get; } = ColourTheme;
         public int ButtonShape { get; } = ButtonShape;
+        public int PosterCorners { get; } = PosterCorners;
         public ThemeOption Theme { get; } = Theme;
         public int AccentMode { get; } = AccentMode;
         public string CustomAccent { get; } = CustomAccent;
@@ -235,6 +239,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         BackgroundGlow = GeneralSettings.BackgroundGlow;
         ColourTheme = (int)GeneralSettings.ColourTheme;
         ButtonShape = (int)GeneralSettings.ButtonShape;
+        ShowPosterCorners();
         PlayBarStyle = (int)GeneralSettings.PlayBarStyle;
         PlayBarSize = (int)GeneralSettings.PlayBarSize;
         FollowWindowsMotion = GeneralSettings.FollowWindowsMotion;
@@ -252,7 +257,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         UpdateState = _updateService.NewerVersion is null ? UpdateState.Unknown : UpdateState.Available;
 
         // Setting initial values for relaunch check
-        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, Language, AccentMode, CustomAccent, GeneralSettings.Theme, ColourTheme, ButtonShape);
+        _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, Language, AccentMode, CustomAccent, GeneralSettings.Theme, ColourTheme, ButtonShape, PosterCorners);
         CheckForRelaunch();
     }
 
@@ -330,6 +335,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         // As above: nothing selected, or the page loading the stored value.
         if (value < 0 || (ColourThemeOption)value == GeneralSettings.ColourTheme) return;
         GeneralSettings.ColourTheme = (ColourThemeOption)value;
+        ShowPosterCorners();
 
         // Ember was the only default before there were themes, so it follows the theme rather than clashing with it.
         if (AccentMode == (int)AccentOption.Ember) AccentMode = (int)AccentOption.Theme;
@@ -342,6 +348,16 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         GeneralSettings.ButtonShape = (ButtonShapeOption)value;
         CheckForRelaunch();
     }
+
+    partial void OnPosterCornersChanged(int value)
+    {
+        if (value < 0) return;
+        GeneralSettings.SetPosterCorners(GeneralSettings.ColourTheme, (PosterCornersOption)value);
+        CheckForRelaunch();
+    }
+
+    /// <summary>Shows the corners the colour theme in use has, as each theme keeps its own.</summary>
+    private void ShowPosterCorners() => PosterCorners = (int)GeneralSettings.GetPosterCorners(GeneralSettings.ColourTheme);
 
     partial void OnPosterShapeChanged(int value)
     {
@@ -369,8 +385,14 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     [RelayCommand]
     private void ResetAppearance()
     {
+        foreach (ColourThemeOption theme in Enum.GetValues<ColourThemeOption>())
+        {
+            GeneralSettings.SetPosterCorners(theme, ColourThemes.GetDefaultCorners(theme));
+        }
+
         ColourTheme = (int)ColourThemeOption.Ember;
         AccentMode = (int)AccentOption.Theme;
+        ShowPosterCorners();
         ButtonShape = (int)ButtonShapeOption.Standard;
         PlayBarStyle = (int)Enums.PlayBarStyle.Standard;
         PlayBarSize = (int)PlayBarSizeOption.Default;
@@ -831,7 +853,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         bool ultraDarkChanged = (_initialValues.Theme == ThemeOption.UltraDark) != (GeneralSettings.Theme == ThemeOption.UltraDark);
 
         // WinUI's controls keep the colours and corners they started with too
-        bool lookChanged = _initialValues.ColourTheme != ColourTheme || _initialValues.ButtonShape != ButtonShape;
+        bool lookChanged = _initialValues.ColourTheme != ColourTheme || _initialValues.ButtonShape != ButtonShape || _initialValues.PosterCorners != PosterCorners;
 
         // Combine everything
         IsRelaunchRequired = upscalingChanged || languageChanged || whenOn || whenOff || whenOnAndChanged || accentChanged || ultraDarkChanged || lookChanged;

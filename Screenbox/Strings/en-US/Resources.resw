@@ -1513,6 +1513,20 @@
   <data name="ButtonShapeSquare" xml:space="preserve">
     <value>Square</value>
   </data>
+  <data name="SettingsPosterCornersHeader" xml:space="preserve">
+    <value>Poster corners</value>
+  </data>
+  <data name="SettingsPosterCornersDescription" xml:space="preserve">
+    <value>The corners of posters and tiles. Each colour theme keeps its own choice</value>
+  </data>
+  <data name="PosterCornersRounded" xml:space="preserve">
+    <value>Rounded</value>
+    <comment>A choice of poster corners.</comment>
+  </data>
+  <data name="PosterCornersSquare" xml:space="preserve">
+    <value>Square</value>
+    <comment>A choice of poster corners.</comment>
+  </data>
   <data name="SettingsPlayBarSizeHeader" xml:space="preserve">
     <value>Bar size</value>
   </data>

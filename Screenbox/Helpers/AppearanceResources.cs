@@ -48,13 +48,20 @@ public static class AppearanceResources
     public static event Action? MotionChanged;
 
     /// <summary>
-    /// The corner radius of tiles and posters, from the colour theme the app started with. Tiles are templated and
+    /// The corner radius of tiles and posters, from the colour theme and poster corners the app started with. Tiles are templated and
     /// recycled, so like WinUI's own corners it changes at the restart Settings asks for.
     /// </summary>
     public static double TileRadius { get; private set; } = ColourThemes.Get(ColourThemeOption.Ember).TileRadius;
 
     /// <summary>Gets <see cref="TileRadius"/> for a compiled binding to a corner radius.</summary>
     public static CornerRadius TileCornerRadius => new(TileRadius);
+
+    /// <summary>Gets the corners of thumbnails in rows, which a tile's full radius would turn into ovals.</summary>
+    public static CornerRadius SmallTileCornerRadius => new(Math.Min(TileRadius, 3));
+
+    /// <summary>Gets the corner radius a colour theme's tiles take with the corners chosen for it.</summary>
+    public static double GetTileRadius(ColourThemeOption theme) =>
+        ColourThemes.GetTileRadius(theme, _settings?.GetPosterCorners(theme) ?? ColourThemes.GetDefaultCorners(theme));
 
     /// <summary>The corner radius of 32 px buttons and fields, from the button shape the app started with.</summary>
     public static double ControlRadius { get; private set; } = ButtonShapes.GetControlRadius(ButtonShapeOption.Standard);
@@ -163,18 +170,19 @@ public static class AppearanceResources
     }
 
     /// <summary>
-    /// Writes the corner radii for the button shape and the theme's tiles over App.xaml's and WinUI's. A dictionary
+    /// Writes the corner radii for the button shape and the tiles over App.xaml's and WinUI's. A dictionary
     /// merged last wins, as replacing App.xaml's own values does not reach what is already parsed.
     /// </summary>
     private static void ApplyCorners(GeneralSettingsContext settings)
     {
         try
         {
-            TileRadius = ColourThemes.Get(settings.ColourTheme).TileRadius;
+            double defaultTileRadius = TileRadius;
+            TileRadius = GetTileRadius(settings.ColourTheme);
             ControlRadius = ButtonShapes.GetControlRadius(settings.ButtonShape);
             MediumControlRadius = ButtonShapes.GetMediumControlRadius(settings.ButtonShape);
             TallControlRadius = ButtonShapes.GetTallControlRadius(settings.ButtonShape);
-            if (settings.ColourTheme == ColourThemeOption.Ember && settings.ButtonShape == ButtonShapeOption.Standard) return;
+            if (TileRadius == defaultTileRadius && settings.ButtonShape == ButtonShapeOption.Standard) return;
 
             EmberThemeResources.Merge(Application.Current, new ResourceDictionary
             {

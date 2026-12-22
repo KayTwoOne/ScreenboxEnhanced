@@ -1,4 +1,5 @@
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Services;
 
 namespace Screenbox.Core.Contexts;
@@ -21,6 +22,7 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
     private const string BackgroundGlowKey = "Appearance/BackgroundGlow";
     private const string ColourThemeKey = "Appearance/ColourTheme";
     private const string ButtonShapeKey = "Appearance/ButtonShape";
+    private const string PosterCornersKey = "Appearance/PosterCorners/";
     private const string PlayBarStyleKey = "Appearance/PlayBarStyle";
     private const string PlayBarSizeKey = "Appearance/PlayBarSize";
     private const string FollowWindowsMotionKey = "Appearance/FollowWindowsMotion";
@@ -86,6 +88,13 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
         get => Get(ButtonShapeKey, ButtonShapeOption.Standard);
         set => Set(ButtonShapeKey, value);
     }
+
+    /// <summary>Gets the corners chosen for a colour theme. Until the user picks, they are the ones the theme was drawn with.</summary>
+    public PosterCornersOption GetPosterCorners(ColourThemeOption theme) =>
+        Get(PosterCornersKey + theme, ColourThemes.GetDefaultCorners(theme));
+
+    /// <summary>Stores the corners for one colour theme. The others keep theirs.</summary>
+    public void SetPosterCorners(ColourThemeOption theme, PosterCornersOption corners) => Set(PosterCornersKey + theme, corners);
 
     public PlayBarStyle PlayBarStyle
     {

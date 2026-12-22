@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Screenbox.Controls;
+using Screenbox.Core.Contexts;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
@@ -86,6 +87,7 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedTo(e);
         AppearanceResources.AccentChanged += UpdateAccentPreview;
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
+        ViewModel.GeneralSettings.PropertyChanged += GeneralSettings_OnPropertyChanged;
         UpdateAccentPreview();
         await ViewModel.LoadLibraryLocations();
         await ViewModel.LoadFrameCaptureFolderAsync();
@@ -97,6 +99,7 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedFrom(e);
         AppearanceResources.AccentChanged -= UpdateAccentPreview;
         ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
+        ViewModel.GeneralSettings.PropertyChanged -= GeneralSettings_OnPropertyChanged;
         ViewModel.OnNavigatedFrom();
     }
 
@@ -181,6 +184,12 @@ public sealed partial class SettingsPage : Page
         if (e.PropertyName == nameof(SettingsPageViewModel.Theme)) UpdateThemeSwatches();
     }
 
+    /// <summary>Follows the setting, not the page's choice: Reset appearance also changes the cards of themes not in use.</summary>
+    private void GeneralSettings_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(GeneralSettingsContext.SetPosterCorners)) UpdateAccentPreview();
+    }
+
     private string GetFollowMotionDescription(bool windowsAllowsMotion) =>
         windowsAllowsMotion ? Strings.Resources.SettingsFollowWindowsMotionOn : Strings.Resources.SettingsFollowWindowsMotionOff;
 
@@ -229,7 +238,7 @@ public sealed partial class SettingsPage : Page
         var theme = (ColourThemeOption)ViewModel.ColourTheme;
 
         UpdateThemeSwatches();
-        PreviewTile.SetPreviewCorners(ColourThemes.Get(theme).TileRadius);
+        PreviewTile.SetPreviewCorners(AppearanceResources.GetTileRadius(theme));
         ThemeAccentSwatchBrush.Color = ColourThemes.GetColours(theme, isDarkTheme, isUltraDark: false).Accent;
         EmberSwatchBrush.Color = ColourThemes.GetColours(ColourThemeOption.Ember, isDarkTheme, isUltraDark: false).Accent;
         WindowsSwatchBrush.Color = AppearanceResources.WindowsAccent;
