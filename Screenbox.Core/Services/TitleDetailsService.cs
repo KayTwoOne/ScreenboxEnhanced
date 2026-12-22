@@ -75,7 +75,7 @@ public sealed class TitleDetailsService : ITitleDetailsService
     }
 
     /// <inheritdoc/>
-    public async Task<(string? Summary, string? ArtUrl)> GetVideoIntroAsync(string filePath, bool isEpisode, CancellationToken ct)
+    public async Task<(string? Summary, string? ArtUrl, string? LogoUrl)> GetVideoIntroAsync(string filePath, bool isEpisode, CancellationToken ct)
     {
         if (!_librarySettings.MetadataEnabled || Path.GetDirectoryName(filePath) is not { Length: > 0 } folder) return default;
 
@@ -96,7 +96,7 @@ public sealed class TitleDetailsService : ITitleDetailsService
 
         match ??= await FindMatchAsync(folder);
         if (match is null || await GetTitleAsync(match, ct) is not { } title || (isEpisode && title.IsFilm)) return default;
-        return (title.Synopsis, title.GetArtUrl(MediaNames.SeasonOf(Path.GetFileName(folder))));
+        return (title.Synopsis, title.GetArtUrl(MediaNames.SeasonOf(Path.GetFileName(folder))), title.LogoUrl);
     }
 
     /// <inheritdoc/>

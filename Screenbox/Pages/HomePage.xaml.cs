@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.WinUI;
 using Screenbox.Commands;
+using Screenbox.Controls;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.ViewModels;
 using Screenbox.Dialogs;
@@ -50,6 +51,10 @@ public sealed partial class HomePage : Page
     private long _headerVisibilityToken;
     private double _heroWidth;
     private HomeHeroViewModel? _shownHero;
+    private string? _logoUrl;
+
+    // The same wait as a show's page: a logo seen before arrives within it, and a slow one never hides the name for long.
+    private readonly DispatcherTimer _logoTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
 
     public HomePage()
     {
@@ -61,6 +66,7 @@ public sealed partial class HomePage : Page
         HeroTitleText.RegisterPropertyChangedCallback(TextBlock.TextProperty, HeroTitleText_OnTextChanged);
         HeroArt.Changed += UpdateHeroLayout;
         HeroArt.Failed += HeroArt_OnFailed;
+        _logoTimer.Tick += (_, _) => ShowHeroName();
         Loaded += HomePage_OnLoaded;
         Unloaded += (_, _) =>
         {
@@ -91,12 +97,61 @@ public sealed partial class HomePage : Page
         HeroArt.Hide();
         if (hero?.Frame is { } frame) HeroArt.Show(frame);
         else if (hero?.ArtUrl is { } url) HeroArt.Show(url);
+        ShowHeroLogo(hero);
+    }
+
+    /// <summary>Puts the title's logo in place of its name, which stays when there is no logo or it cannot be loaded or read.</summary>
+    private async void ShowHeroLogo(HomeHeroViewModel? hero)
+    {
+        // The next episode has the same one.
+        if (hero?.LogoUrl == _logoUrl) return;
+        _logoUrl = hero?.LogoUrl;
+
+        // A new control each time, so one that arrives late cannot take the place of the next title's.
+        HeroLogo.Child = null;
+        UpdateHeroTitle();
+        if (hero is null || _logoUrl is not { } url) return;
+
+        var logo = new TitleLogo();
+        logo.IsReadableChanged += UpdateHeroTitle;
+        HeroLogo.Child = logo;
+        HeroTitleText.Opacity = 0;
+        _logoTimer.Start();
+        try
+        {
+            await logo.LoadAsync(url, hero.Title);
+        }
+        catch (Exception)
+        {
+            // No connection, or not a picture. The name stays as text, and the next visit tries again.
+            if (HeroLogo.Child != logo) return;
+            _logoUrl = null;
+            ShowHeroName();
+        }
+    }
+
+    private void UpdateHeroTitle()
+    {
+        bool showsLogo = HeroLogo.Child is TitleLogo { IsReadable: true };
+        HeroLogo.Visibility = showsLogo ? Visibility.Visible : Visibility.Collapsed;
+        HeroTitleText.Visibility = showsLogo ? Visibility.Collapsed : Visibility.Visible;
+        ShowHeroName();
+
+        // A hidden name cannot be measured, so its size may be the last one's.
+        if (!showsLogo) UpdateHeroLayout();
+    }
+
+    private void ShowHeroName()
+    {
+        _logoTimer.Stop();
+        HeroTitleText.Opacity = 1;
     }
 
     private void Hero_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (sender is not HomeHeroViewModel hero || hero != _shownHero) return;
         if (e.PropertyName == nameof(HomeHeroViewModel.Summary)) HeroIntro.ShowSummary(hero.Summary);
+        else if (e.PropertyName == nameof(HomeHeroViewModel.LogoUrl)) ShowHeroLogo(hero);
         else if (e.PropertyName == nameof(HomeHeroViewModel.ArtUrl) && hero.ArtUrl is { } url) HeroArt.Show(url);
         else if (e.PropertyName == nameof(HomeHeroViewModel.Frame) && hero.Frame is { } frame) HeroArt.Show(frame);
     }

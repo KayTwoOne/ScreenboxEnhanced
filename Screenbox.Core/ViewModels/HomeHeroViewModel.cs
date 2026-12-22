@@ -37,6 +37,10 @@ public sealed partial class HomeHeroViewModel : ObservableObject
     [ObservableProperty]
     public partial string? ArtUrl { get; set; }
 
+    /// <summary>Gets the address of the title's own lettering, which stands in for its name, or null when it has none.</summary>
+    [ObservableProperty]
+    public partial string? LogoUrl { get; set; }
+
     /// <summary>Gets a frame of the video, for an item without a picture.</summary>
     [ObservableProperty]
     public partial IRandomAccessStream? Frame { get; set; }
@@ -47,6 +51,9 @@ public sealed partial class HomeHeroViewModel : ObservableObject
 
     /// <summary>Gets the item's name when the title was chosen, to tell when it has been renamed since.</summary>
     internal string MediaName { get; init; } = string.Empty;
+
+    /// <summary>Gets whether the title names one part of a show, so the show's logo would name the wrong thing.</summary>
+    internal bool HasOwnName { get; init; }
 
     /// <summary>Gets the address of the item's poster on this PC, or null when it has none.</summary>
     internal string? PosterUrl { get; init; }

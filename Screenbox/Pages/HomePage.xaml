@@ -199,6 +199,13 @@
                                 Foreground="{ThemeResource EmberTextMutedBrush}"
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Text="{x:Bind GetHeroEyebrow(ViewModel.Hero.IsInProgress), Mode=OneWay}" />
+                            <!--  The title's own logo in place of its name, once there is one that can be read here.  -->
+                            <Border
+                                x:Name="HeroLogo"
+                                MaxWidth="380"
+                                MaxHeight="112"
+                                HorizontalAlignment="Left"
+                                Visibility="Collapsed" />
                             <TextBlock
                                 x:Name="HeroTitleText"
                                 Foreground="{ThemeResource EmberTextBrush}"
@@ -661,6 +668,8 @@
                         <Setter Target="HeaderText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="HeaderOpenButtonText.Visibility" Value="Collapsed" />
                         <Setter Target="HeroCopy.Margin" Value="16,80,16,24" />
+                        <Setter Target="HeroLogo.MaxWidth" Value="290" />
+                        <Setter Target="HeroLogo.MaxHeight" Value="86" />
                         <Setter Target="ContinueWatchingSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <!--  No room for it beside the arrows, where it would be cut off mid-word.  -->
                         <Setter Target="ContinueWatchingCountText.Visibility" Value="Collapsed" />
