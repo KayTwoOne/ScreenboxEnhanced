@@ -407,7 +407,8 @@ public sealed partial class TitlePageViewModel : ObservableObject
     {
         if (Kind != TitlePageKind.Film) return;
         IEnumerable<CastEntry> everyone = Groups.SelectMany(group => group.Entries);
-        People = [.. ShowsEveryone ? everyone : everyone.Take(FirstPeople)];
+        // A list, not [..]: ItemsRepeater cannot read the type a collection expression makes in a trimmed build.
+        People = (ShowsEveryone ? everyone : everyone.Take(FirstPeople)).ToList();
     }
 
     /// <summary>Shows everyone in a film, or only the biggest parts again.</summary>
