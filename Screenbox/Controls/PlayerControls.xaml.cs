@@ -593,10 +593,13 @@ public sealed partial class PlayerControls : UserControl
             return;
         }
 
-        if (Clip.MarkIn is not { } start) return;
-        (string format, string[] values) = Clip.MarkOut is { } end
-            ? (Strings.Resources.ClipRange("{0}", "{1}", "{2}"), new[] { ClipTime(start), ClipTime(end), ClipTime(end - start) })
-            : (Strings.Resources.ClipRangeOpen("{0}"), new[] { ClipTime(start) });
+        (string format, string[] values) = (Clip.MarkIn, Clip.MarkOut) switch
+        {
+            ({ } start, { } end) => (Strings.Resources.ClipRange("{0}", "{1}", "{2}"), new[] { ClipTime(start), ClipTime(end), ClipTime(end - start) }),
+            ({ } start, null) => (Strings.Resources.ClipRangeOpen("{0}"), new[] { ClipTime(start) }),
+            (null, { } end) => (Strings.Resources.ClipRangeEnd("{0}"), new[] { ClipTime(end) }),
+            _ => (string.Empty, Array.Empty<string>())
+        };
         foreach (string part in Regex.Split(format, @"(\{\d\})"))
         {
             if (part.Length == 3 && part[0] == '{' && part[2] == '}' && part[1] - '0' is var index && index < values.Length)

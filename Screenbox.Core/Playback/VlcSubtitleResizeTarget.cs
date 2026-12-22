@@ -83,7 +83,15 @@ internal sealed class VlcSubtitleResizeTarget : ISubtitleResizeTarget
     }
 
     /// <inheritdoc/>
-    public bool ShowResized(string mrl) => _player.AddGeneratedSubtitle(mrl);
+    public bool ShowResized(string mrl)
+    {
+        if (!_player.AddGeneratedSubtitle(mrl)) return false;
+
+        // A paused VLC draws nothing from a new track until it seeks, so seek to where it already is.
+        // Without a known length the position would be clamped to the start.
+        if (_player.PlaybackState is MediaPlaybackState.Paused && _player.NaturalDuration > TimeSpan.Zero) _player.Position = _player.Position;
+        return true;
+    }
 
     /// <inheritdoc/>
     public void ShowOriginal(SubtitleTrackInfo track) => _player.VlcPlayer.SetSpu(track.VlcSpu);

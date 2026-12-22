@@ -200,7 +200,9 @@ public sealed partial class SubtitleResizeCoordinator : ObservableRecipient, ISu
 
         int scale = _playerSettings.SubtitleScale;
         SubtitleTrackInfo? track = target.SelectedTrack;
-        if (scale == SubtitleScaleRange.Default || track is not { IsResizableCodec: true })
+
+        // Back at 100% a generated file stays in use: VLC would not draw the embedded track's current line again.
+        if (track is not { IsResizableCodec: true } || (scale == SubtitleScaleRange.Default && _shown is null))
         {
             ShowOriginal(target, track);
             return;

@@ -131,7 +131,7 @@ public sealed class SubtitleResizeCoordinatorTests
     }
 
     [Test]
-    public async Task ReturningToOneHundredPercent_SwitchesBackToTheEmbeddedTrack()
+    public async Task ReturningToOneHundredPercent_KeepsAGeneratedFileSoTheLineStaysOnScreen()
     {
         PlayerSettingsContext settings = new(new MemorySettingsStorage()) { SubtitleScale = 150 };
         FakeStore store = new();
@@ -144,8 +144,8 @@ public sealed class SubtitleResizeCoordinatorTests
         coordinator.Receive(ScaleChanged());
         await coordinator.PendingUpdate;
 
-        await Assert.That(target.ShownOriginal).IsEquivalentTo(new[] { Dialogue });
-        await Assert.That(store.Written.Count).IsEqualTo(1);
+        await Assert.That(target.ShownOriginal.Count).IsEqualTo(0);
+        await Assert.That(target.ShownResized.Count).IsEqualTo(2);
         await Assert.That(target.OpenCount).IsEqualTo(1);
     }
 
