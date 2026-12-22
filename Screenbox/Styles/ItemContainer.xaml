@@ -55,6 +55,15 @@
             <StaticResource x:Key="MediaGridViewItemForegroundPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
             <StaticResource x:Key="MediaGridViewItemBorderBrushPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
 
+            <!--  Rows hold text and links in colours of their own, which Windows' highlight colour behind them would hide.  -->
+            <StaticResource x:Key="ListViewItemBackgroundPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="ListViewItemForegroundPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="ListViewItemForegroundSelected" ResourceKey="SystemColorHighlightColorBrush" />
+
             <StaticResource x:Key="MediaListViewHeaderItemBackground" ResourceKey="SystemColorButtonFaceColorBrush" />
             <StaticResource x:Key="MediaListViewHeaderItemBackgroundPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
             <StaticResource x:Key="MediaListViewHeaderItemBackgroundPressed" ResourceKey="SystemColorHighlightTextColorBrush" />

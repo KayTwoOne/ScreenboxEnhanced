@@ -1,6 +1,7 @@
 using System;
 using CommunityToolkit.WinUI;
 using Screenbox.Core.ViewModels;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
@@ -38,6 +39,11 @@ public sealed partial class FolderListRow : UserControl
         get => (TimeSpan)GetValue(DurationProperty);
         set => SetValue(DurationProperty, value);
     }
+
+    // Wider with Windows' larger text, so that a length is never cut short.
+    private static readonly GridLength ScaledRuntimeWidth = new(80 * new UISettings().TextScaleFactor);
+
+    private GridLength RuntimeWidth => ScaledRuntimeWidth;
 
     public FolderListRow()
     {

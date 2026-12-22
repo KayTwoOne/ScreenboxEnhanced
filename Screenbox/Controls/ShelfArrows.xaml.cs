@@ -21,6 +21,11 @@ public sealed partial class ShelfArrows : UserControl
     /// <summary>Where the shelf is gliding to, so that a second press goes on from there and not from halfway.</summary>
     private double? _target;
 
+    /// <summary>
+    /// Pans the shelf when the app may animate but Windows' own animations are off, where ChangeView always jumps.
+    /// </summary>
+    private readonly ValueTween _pan;
+
     private string _heading = string.Empty;
 
     /// <summary>Gets or sets the shelf these move. Its tiles must all be the same width.</summary>
@@ -51,6 +56,7 @@ public sealed partial class ShelfArrows : UserControl
     public ShelfArrows()
     {
         InitializeComponent();
+        _pan = new ValueTween(offset => _scrollViewer?.ChangeView(offset, null, null, true), 350);
     }
 
     private static void SetName(Button button, string name)
@@ -72,7 +78,7 @@ public sealed partial class ShelfArrows : UserControl
 
     private void ScrollViewer_OnViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
-        if (!e.IsIntermediate) _target = null;
+        if (!e.IsIntermediate && !_pan.IsMoving) _target = null;
         Update();
     }
 
@@ -110,6 +116,14 @@ public sealed partial class ShelfArrows : UserControl
         double room = scrollViewer.ViewportWidth - _shelf.Padding.Left + tile.Margin.Right;
         double target = ShelfPaging.GetTarget(_target ?? scrollViewer.HorizontalOffset, step, room, isForward);
         target = Math.Min(target, scrollViewer.ScrollableWidth);
+        if (MotionHelper.IsMotionAllowed && !AppearanceResources.WindowsAllowsMotion)
+        {
+            _pan.MoveTo(scrollViewer.HorizontalOffset, false);
+            _target = target;
+            _pan.MoveTo(target, true);
+            return;
+        }
+
         _target = scrollViewer.ChangeView(target, null, null, !MotionHelper.IsMotionAllowed) ? target : null;
     }
 }

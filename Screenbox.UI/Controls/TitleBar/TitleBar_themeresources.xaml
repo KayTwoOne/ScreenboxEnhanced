@@ -54,13 +54,13 @@
 
         <ResourceDictionary x:Key="HighContrast">
             <StaticResource x:Key="TitleBarCaptionButtonBackground" ResourceKey="SystemColorButtonFaceColorBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonBackgroundPointerOver" ResourceKey="SystemColorButtonFaceColorBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonBackgroundPressed" ResourceKey="SystemColorButtonFaceColorBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonBackgroundPointerOver" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonBackgroundPressed" ResourceKey="SystemColorHighlightColorBrush" />
             <StaticResource x:Key="TitleBarCaptionButtonBackgroundDisabled" ResourceKey="SystemColorButtonFaceColorBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonForeground" ResourceKey="SystemColorButtonFaceColorBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonForegroundPointerOver" ResourceKey="SystemColorButtonFaceColorBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="SystemColorButtonFaceColorBrush" />
-            <StaticResource x:Key="TitleBarCaptionButtonForegroundDisabled" ResourceKey="SystemColorButtonFaceColorBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForeground" ResourceKey="SystemColorButtonTextColorBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="TitleBarCaptionButtonForegroundDisabled" ResourceKey="SystemColorGrayTextColorBrush" />
 
             <StaticResource x:Key="TitleBarForeground" ResourceKey="TextFillColorPrimaryBrush" />
             <StaticResource x:Key="TitleBarForegroundDeactivated" ResourceKey="TextFillColorTertiaryBrush" />

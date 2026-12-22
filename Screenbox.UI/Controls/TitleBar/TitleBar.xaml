@@ -53,6 +53,7 @@
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
                             Foreground="{ThemeResource TitleBarForeground}"
+                            IsTextScaleFactorEnabled="False"
                             OpticalMarginAlignment="{ThemeResource TitleBarTitleOpticalMarginAlignment}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{TemplateBinding Title}"

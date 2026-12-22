@@ -141,7 +141,10 @@
                                         Height="68"
                                         Background="{ThemeResource EmberSurfaceHoverBrush}"
                                         CornerRadius="4">
-                                        <Image Source="{x:Bind dialogs:FindMatchDialog.Poster(Match.PosterUrl)}" Stretch="UniformToFill" />
+                                        <Image
+                                            FlowDirection="LeftToRight"
+                                            Source="{x:Bind dialogs:FindMatchDialog.Poster(Match.PosterUrl)}"
+                                            Stretch="UniformToFill" />
                                     </Border>
                                     <StackPanel
                                         Grid.Column="1"

@@ -119,11 +119,15 @@
         <controls:FolderToolsBar
             x:Name="FolderTools"
             Grid.Row="1"
-            Height="48"
+            MinHeight="48"
             Margin="{StaticResource ContentPagePadding}"
             HorizontalAlignment="Right"
             VerticalAlignment="Top"
-            Canvas.ZIndex="1" />
+            Canvas.ZIndex="1">
+            <controls:FolderToolsBar.RenderTransform>
+                <TranslateTransform x:Name="FolderToolsPlace" />
+            </controls:FolderToolsBar.RenderTransform>
+        </controls:FolderToolsBar>
 
         <muxc:NavigationView
             x:Name="LibraryNavView"

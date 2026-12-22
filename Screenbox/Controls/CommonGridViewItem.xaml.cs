@@ -268,9 +268,9 @@ public sealed partial class CommonGridViewItem : UserControl
     private VerticalAlignment GetArtVerticalAlignment(bool isTop) => isTop ? VerticalAlignment.Top : VerticalAlignment.Stretch;
 
     private HorizontalAlignment GetPlaceholderHorizontalAlignment(bool isPosterCard) =>
-        isPosterCard ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+        !isPosterCard ? HorizontalAlignment.Stretch : GlobalizationHelper.IsRightToLeftLanguage ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 
-    private Thickness GetPlaceholderMargin(bool isPosterCard) => isPosterCard ? new Thickness(12, 14, 0, 0) : new Thickness(0);
+    private Thickness GetPlaceholderMargin(bool isPosterCard) => isPosterCard ? new Thickness(12, 14, 12, 0) : new Thickness(0);
 
     private Visibility GetCardTitleVisibility(bool isPosterCard, bool isFrame, ImageSource? source) =>
         isPosterCard && (isFrame || source is null) ? Visibility.Visible : Visibility.Collapsed;

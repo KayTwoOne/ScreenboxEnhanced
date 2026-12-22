@@ -92,7 +92,7 @@
             SelectionMode="Multiple">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="local:FolderCategoryRow">
-                    <Grid Height="44" ColumnSpacing="12">
+                    <Grid MinHeight="44" ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -108,7 +108,10 @@
                                     FontSize="16"
                                     Foreground="{ThemeResource EmberTextMutedBrush}"
                                     Glyph="{x:Bind converters:GlyphConverter.ToStorageItemGlyph(Folder.StorageItem, Folder.IsInMusicLibrary)}" />
-                                <Image Source="{x:Bind Folder.Thumbnail, Mode=OneWay, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                                <Image
+                                    FlowDirection="LeftToRight"
+                                    Source="{x:Bind Folder.Thumbnail, Mode=OneWay, FallbackValue={x:Null}}"
+                                    Stretch="UniformToFill" />
                             </Grid>
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -117,7 +120,7 @@
                                 Text="{x:Bind Folder.DisplayName, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
-                                Foreground="{ThemeResource EmberTextMutedBrush}"
+                                Opacity="{ThemeResource TextFillColorSecondaryOpacity}"
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Text="{x:Bind Note, Mode=OneWay}"
                                 Visibility="{x:Bind HasNote, Mode=OneWay}" />

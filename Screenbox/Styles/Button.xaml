@@ -455,9 +455,8 @@
 
     <!--  A colour theme: its drawn window over its name. The chosen one gains a tick, weight 800 and a 2 px border, drawn over the top so nothing moves.  -->
     <Style x:Key="ColourThemeRadioButtonStyle" TargetType="RadioButton">
-        <Setter Property="Width" Value="138" />
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Height" Value="112" />
+        <Setter Property="MinWidth" Value="138" />
+        <Setter Property="MinHeight" Value="112" />
         <Setter Property="Background" Value="{ThemeResource EmberSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource EmberStrokeControlBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -473,9 +472,14 @@
                         x:Name="RootGrid"
                         Background="{TemplateBinding Background}"
                         CornerRadius="{TemplateBinding CornerRadius}">
-                        <ContentPresenter VerticalAlignment="Top" Content="{TemplateBinding Tag}" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <ContentPresenter HorizontalAlignment="Center" Content="{TemplateBinding Tag}" />
                         <ContentPresenter
                             x:Name="ContentPresenter"
+                            Grid.Row="1"
                             Margin="10,0,28,9"
                             VerticalAlignment="Bottom"
                             Content="{TemplateBinding Content}"
@@ -483,6 +487,7 @@
                             Foreground="{TemplateBinding Foreground}" />
                         <FontIcon
                             x:Name="CheckGlyph"
+                            Grid.Row="1"
                             Margin="0,0,10,11"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
@@ -492,6 +497,7 @@
                             Visibility="Collapsed" />
                         <Border
                             x:Name="Outline"
+                            Grid.RowSpan="2"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{TemplateBinding CornerRadius}" />

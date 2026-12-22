@@ -10,7 +10,7 @@
         <!--  Only there while the page is narrowed to a genre, so its edge says that something is on.  -->
         <Button
             x:Name="GenreButton"
-            Height="36"
+            MinHeight="36"
             Padding="12,0"
             AutomationProperties.Name="{x:Bind GetGenreClearName(ViewModel.Genre), Mode=OneWay}"
             Click="GenreButton_OnClick"
@@ -28,7 +28,7 @@
         </Button>
         <muxc:DropDownButton
             x:Name="ShowButton"
-            Height="36"
+            MinHeight="36"
             AutomationProperties.Name="{x:Bind GetFilterName(ViewModel.Filter), Mode=OneWay}"
             Background="Transparent"
             BorderBrush="Transparent"
@@ -64,7 +64,7 @@
             </StackPanel>
         </muxc:DropDownButton>
         <muxc:DropDownButton
-            Height="36"
+            MinHeight="36"
             AccessKey="{x:Bind strings:KeyboardResources.CommandSortByKey}"
             AutomationProperties.Name="{x:Bind GetSortName(ViewModel.SortBy), Mode=OneWay}"
             Background="Transparent"

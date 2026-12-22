@@ -3,6 +3,7 @@ using System.Numerics;
 using Screenbox.Helpers;
 using Windows.UI;
 using Windows.UI.Composition;
+using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -30,6 +31,7 @@ public sealed partial class TitleArt : UserControl
     private const float ShadeHeight = 72;
     private const int ScrollToFade = 140;
 
+    private readonly AccessibilitySettings _accessibility = new();
     private LoadedImageSurface? _surface;
     private ContainerVisual? _visual;
     private ScrollViewer? _scrollViewer;
@@ -45,13 +47,28 @@ public sealed partial class TitleArt : UserControl
         this.InitializeComponent();
         SizeChanged += (_, _) => Draw();
         ActualThemeChanged += (_, _) => Draw();
-        Unloaded += (_, _) => Clear();
+        Loaded += (_, _) => _accessibility.HighContrastChanged += OnHighContrastChanged;
+        Unloaded += (_, _) =>
+        {
+            _accessibility.HighContrastChanged -= OnHighContrastChanged;
+            Clear();
+        };
     }
+
+    // Raised off the UI thread. The picture comes back when the page is next opened.
+    private void OnHighContrastChanged(AccessibilitySettings sender, object args) => _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+    {
+        if (!_accessibility.HighContrast) return;
+        Clear();
+        Opacity = 0;
+        StrongWidth = 0;
+        StrongWidthChanged?.Invoke();
+    });
 
     /// <summary>Shows a picture once it has arrived. A picture that cannot be loaded leaves the page as it is.</summary>
     public void Show(string url)
     {
-        if (_surface is not null || new AccessibilitySettings().HighContrast) return;
+        if (_surface is not null || _accessibility.HighContrast) return;
         LoadedImageSurface surface = _surface = LoadedImageSurface.StartLoadFromUri(new Uri(url));
         surface.LoadCompleted += (_, args) =>
         {

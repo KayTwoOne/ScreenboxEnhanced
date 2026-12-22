@@ -144,7 +144,7 @@
                                         <TextBlock
                                             VerticalAlignment="Center"
                                             FontSize="13"
-                                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                                            Opacity="{ThemeResource TextFillColorSecondaryOpacity}"
                                             Text="{x:Bind Entries.Count, Mode=OneWay}" />
                                     </StackPanel>
                                 </Button>

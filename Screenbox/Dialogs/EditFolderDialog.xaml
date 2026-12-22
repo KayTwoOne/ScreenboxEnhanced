@@ -99,6 +99,7 @@
             <Image
                 x:Name="PreviewImage"
                 MaxHeight="200"
+                FlowDirection="LeftToRight"
                 Stretch="Uniform"
                 Visibility="Collapsed" />
             <TextBlock
