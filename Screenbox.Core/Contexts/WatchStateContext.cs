@@ -155,6 +155,11 @@ public sealed partial class WatchStateContext : ObservableObject
                     {
                         media = _mediaFactory.GetOrCreate(file);
                     }
+                    else
+                    {
+                        // It may have been named before the library's folders were known, or its folder renamed since.
+                        _mediaFactory.Describe(media);
+                    }
 
                     media.RefreshWatchState(_watchStateService);
                     resolved.Add(media);

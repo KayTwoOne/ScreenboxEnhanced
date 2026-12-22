@@ -45,6 +45,9 @@ public sealed partial class HomeHeroViewModel : ObservableObject
     [ObservableProperty]
     public partial string? Summary { get; set; }
 
+    /// <summary>Gets the item's name when the title was chosen, to tell when it has been renamed since.</summary>
+    internal string MediaName { get; init; } = string.Empty;
+
     /// <summary>Gets the address of the item's poster on this PC, or null when it has none.</summary>
     internal string? PosterUrl { get; init; }
 

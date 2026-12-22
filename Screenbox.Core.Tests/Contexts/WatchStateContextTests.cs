@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Factories;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.MediaSources;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
@@ -145,6 +146,26 @@ public sealed class WatchStateContextTests
         MediaViewModel second = context.ContinueWatching[0];
 
         await Assert.That(ReferenceEquals(first, second)).IsTrue();
+    }
+
+    [Test]
+    public async Task RefreshAsync_NamesACachedItemAgain()
+    {
+        // Home can list a film before the library's folders are known, when it can only be named by its file.
+        using var fixture = new TestDirectoryFixture();
+        WatchStateService service = await CreateWatchStateServiceAsync(fixture.DirectoryPath);
+        string filePath = Path.Combine(fixture.DirectoryPath, "Lantern Hours.mkv");
+        await File.WriteAllTextAsync(filePath, "x");
+        await service.RecordProgressAsync(filePath, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(20));
+        var context = new WatchStateContext(service, CreateMediaFactory(), new FakeFolderStatsService(), NullLogger<WatchStateContext>.Instance);
+        await context.RefreshAsync();
+        MediaViewModel media = context.ContinueWatching[0];
+        media.Describe(new MediaName(MediaNameKind.Film, "An early name", null, null));
+
+        await context.RefreshAsync();
+
+        await Assert.That(context.ContinueWatching[0]).IsSameReferenceAs(media);
+        await Assert.That(media.Name).IsEqualTo("Lantern Hours");
     }
 
     [Test]
