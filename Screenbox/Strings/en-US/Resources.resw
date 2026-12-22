@@ -336,6 +336,10 @@
   <data name="Cast" xml:space="preserve">
     <value>Cast</value>
   </data>
+  <data name="CastTab" xml:space="preserve">
+    <value>Cast</value>
+    <comment>The actors and voices of a season, not casting to a device.</comment>
+  </data>
   <data name="StopCast" xml:space="preserve">
     <value>Stop casting</value>
   </data>
@@ -2311,5 +2315,89 @@
   <data name="ShowNamedAgain" xml:space="preserve">
     <value>Show {0} again</value>
     <comment>#Format[String name]</comment>
+  </data>
+  <data name="TitleYears" xml:space="preserve">
+    <value>{0} to {1}</value>
+    <comment>#Format[String first, String last]</comment>
+  </data>
+  <data name="SeasonsCount_One" xml:space="preserve">
+    <value>{0} season</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="SeasonsCount_Other" xml:space="preserve">
+    <value>{0} seasons</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="SeasonNumber" xml:space="preserve">
+    <value>Season {0}</value>
+    <comment>#Format[Int32 number]</comment>
+  </data>
+  <data name="Specials" xml:space="preserve">
+    <value>Specials</value>
+  </data>
+  <data name="ShowLess" xml:space="preserve">
+    <value>Less</value>
+  </data>
+  <data name="Episodes" xml:space="preserve">
+    <value>Episodes</value>
+  </data>
+  <data name="Japanese" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="CastVoices_One" xml:space="preserve">
+    <value>{0} voice</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastVoices_Other" xml:space="preserve">
+    <value>{0} voices</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastPeople_One" xml:space="preserve">
+    <value>{0} person in this season</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastPeople_Other" xml:space="preserve">
+    <value>{0} people in this season</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastMain" xml:space="preserve">
+    <value>Main cast</value>
+    <comment>The heading over the main actors of a live-action season</comment>
+  </data>
+  <data name="CastMainParts" xml:space="preserve">
+    <value>Main</value>
+    <comment>The heading over the voices of the main characters</comment>
+  </data>
+  <data name="CastSupportingParts" xml:space="preserve">
+    <value>Supporting</value>
+    <comment>The heading over the voices of supporting characters</comment>
+  </data>
+  <data name="CastSmallerParts" xml:space="preserve">
+    <value>Smaller parts</value>
+  </data>
+  <data name="CastGuests" xml:space="preserve">
+    <value>Guests</value>
+  </data>
+  <data name="CastNoEnglish_One" xml:space="preserve">
+    <value>{0} more part has no English voice listed.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastNoEnglish_Other" xml:space="preserve">
+    <value>{0} more parts have no English voice listed.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastNoJapanese_One" xml:space="preserve">
+    <value>{0} more part has no Japanese voice listed.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastNoJapanese_Other" xml:space="preserve">
+    <value>{0} more parts have no Japanese voice listed.</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="CastFailed" xml:space="preserve">
+    <value>The cast could not be loaded.</value>
   </data>
 </root>

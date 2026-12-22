@@ -20,6 +20,7 @@ public sealed partial class LibrarySettingsContext : SettingsContextBase<Library
     private const string MetadataTmdbApiKeyKey = "Metadata/TmdbApiKey";
     private const string VideosOtherFoldersCollapsedKey = "Videos/OtherFoldersCollapsed";
     private const string MusicOtherFoldersCollapsedKey = "Music/OtherFoldersCollapsed";
+    private const string CastCollapsedKey = "Cast/Collapsed/";
     private const string PersistentVideosSortOrderKey = "Values/Videos/SortOrder";
     private const string VideosAsListKey = "Videos/AsList";
 
@@ -65,6 +66,11 @@ public sealed partial class LibrarySettingsContext : SettingsContextBase<Library
         get => Get(MusicOtherFoldersCollapsedKey, false);
         set => Set(MusicOtherFoldersCollapsedKey, value);
     }
+
+    /// <summary>Whether a cast's parts of one size are closed, on every season's page.</summary>
+    public bool IsCastGroupCollapsed(CastRole role) => Get(CastCollapsedKey + role, false);
+
+    public void SetCastGroupCollapsed(CastRole role, bool isCollapsed) => Set(CastCollapsedKey + role, isCollapsed);
 
     public bool UseIndexer
     {

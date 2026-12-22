@@ -1,0 +1,15 @@
+<UserControl
+    x:Class="Screenbox.Controls.TitleArt"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AutomationProperties.AccessibilityView="Raw"
+    IsHitTestVisible="False"
+    IsTabStop="False"
+    Opacity="0">
+
+    <!--  Never seen. It holds the theme's page colour for the shade, which is drawn in code.  -->
+    <Border
+        x:Name="PageColour"
+        Background="{ThemeResource EmberPageBrush}"
+        Visibility="Collapsed" />
+</UserControl>

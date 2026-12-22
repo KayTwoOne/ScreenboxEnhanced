@@ -74,6 +74,8 @@ public sealed partial class FolderViewPage : Page
         _logger = DefaultLogging.CreateLogger<FolderViewPage>();
         DataContext = Ioc.Default.GetRequiredService<FolderViewPageViewModel>();
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
+        Title = Ioc.Default.GetRequiredService<TitlePageViewModel>();
+        SetUpTitle();
         FolderView.ChoosingItemContainer += FolderViewOnChoosingItemContainer;
         _tileTemplate = FolderView.ItemTemplate;
         _tileStyle = FolderView.ItemContainerStyle;
@@ -114,7 +116,11 @@ public sealed partial class FolderViewPage : Page
         // unplugged or access is revoked - that must leave an empty page, not a closed app.
         try
         {
-            await ViewModel.OnNavigatedTo(e.Parameter);
+            Task loading = ViewModel.OnNavigatedTo(e.Parameter);
+
+            // Beside the listing, not after it. The folder is known as soon as that has started.
+            _ = OpenTitleAsync();
+            await loading;
             RestoreScrollVerticalOffset();
 
             // The folder has gone, or is further down than the grid has drawn.
@@ -139,6 +145,7 @@ public sealed partial class FolderViewPage : Page
         base.OnNavigatedFrom(e);
         ExitSelection();
         ViewModel.OnNavigatedFrom();
+        Title.Stop();
     }
 
     private void RestoreScrollVerticalOffset()
@@ -224,7 +231,7 @@ public sealed partial class FolderViewPage : Page
     /// <summary>Gets the artwork at the top of this page, or null when neither place for it is showing.</summary>
     private UIElement? GetLandedArt()
     {
-        if (ViewModel.HasPoster && PosterColumnHost.Visibility == Visibility.Visible) return PosterArt;
+        if (HasPosterColumn && PosterColumnHost.Visibility == Visibility.Visible) return PosterArt;
         return HeaderArt.Visibility == Visibility.Visible ? HeaderArt : null;
     }
 
@@ -251,6 +258,13 @@ public sealed partial class FolderViewPage : Page
     private void LandOpenedArt()
     {
         if (ConnectedAnimationService.GetForCurrentView().GetAnimation(OpenArtKey) is not { } animation) return;
+        if (GetLandedArt() is null && Title.Kind != TitlePageKind.None)
+        {
+            // The logo is this page's heading, and has no room for a poster beside it.
+            animation.Cancel();
+            return;
+        }
+
         if (GetLandedArt() is null)
         {
             HeaderArtBrush.ImageSource = _travellingArt;
@@ -368,7 +382,7 @@ public sealed partial class FolderViewPage : Page
         {
             UpdateRows();
         }
-        else if (e.PropertyName == nameof(FolderViewPageViewModel.IsPosterKnown) && ViewModel.IsPosterKnown)
+        else if (e.PropertyName == nameof(FolderViewPageViewModel.IsPosterKnown) && ViewModel.IsPosterKnown && Title.IsKindKnown)
         {
             LandOpenedArt();
         }
@@ -496,15 +510,18 @@ public sealed partial class FolderViewPage : Page
     }
 
     /// <summary>
-    /// Shows sections while there are categories, and the plain list otherwise. With sections, Tab also stops at each
-    /// heading's buttons, which the grid's arrow keys cannot reach.
+    /// Shows sections while there are categories, and the plain list otherwise.
     /// </summary>
     private void UpdateItemsSource()
     {
         FolderView.ItemsSource = ViewModel.IsGrouped ? GroupedFolders.View : ViewModel.ShownItems;
-        FolderView.TabNavigation = ViewModel.IsGrouped ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
         FolderView.CanDragItems = ViewModel.IsGrouped;
+        UpdateTabNavigation();
     }
+
+    /// <summary>Lets Tab stop at each section heading's buttons and a summary's More, which the grid's arrow keys cannot reach.</summary>
+    private void UpdateTabNavigation() =>
+        FolderView.TabNavigation = ViewModel.IsGrouped || Title.Kind == TitlePageKind.Show ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
 
     private void FolderView_OnDragItemsStarting(object sender, DragItemsStartingEventArgs e)
     {
@@ -839,6 +856,7 @@ public sealed partial class FolderViewPage : Page
         _scrollViewer = FolderView.FindDescendant<ScrollViewer>();
         if (_scrollViewer == null) return;
         _scrollViewer.ViewChanging += ScrollViewerOnViewChanging;
+        Art.Follow(_scrollViewer);
         ShowReturn();
     }
 
