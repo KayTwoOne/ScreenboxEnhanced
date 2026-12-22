@@ -254,7 +254,7 @@
                                 <Button
                                     Background="{ThemeResource EmberPageBrush}"
                                     Command="{x:Bind ViewModel.OpenHeroFolderCommand}"
-                                    Content="{x:Bind strings:Resources.AllEpisodes}"
+                                    Content="{x:Bind GetHeroFolderLabel(ViewModel.Hero.EpisodeFigure), Mode=OneWay}"
                                     Style="{StaticResource OutlineButtonStyle}"
                                     Visibility="{x:Bind ViewModel.Hero.CanOpenFolder, Mode=OneWay}" />
                             </ctc:WrapPanel>

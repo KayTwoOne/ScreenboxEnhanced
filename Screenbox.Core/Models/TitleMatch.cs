@@ -5,4 +5,5 @@ namespace Screenbox.Core.Models;
 /// <param name="Id">The entry's id there.</param>
 /// <param name="Season">The season to look for from that entry, or null when the entry is exactly the folder's.</param>
 /// <param name="Query">The show's name as a scan searches for it.</param>
-public sealed record TitleMatch(string Provider, string Id, int? Season, string Query);
+/// <param name="IsPinned">Whether the user chose it for this very folder.</param>
+public sealed record TitleMatch(string Provider, string Id, int? Season, string Query, bool IsPinned = false);

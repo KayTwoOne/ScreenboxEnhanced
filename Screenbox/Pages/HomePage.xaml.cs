@@ -128,6 +128,10 @@ public sealed partial class HomePage : Page
         return isInProgress ? Strings.Resources.HeroEyebrowInProgress : Strings.Resources.HeroEyebrowRecent;
     }
 
+    /// <summary>A film has no episodes to list.</summary>
+    private string GetHeroFolderLabel(string? episodeFigure) =>
+        string.IsNullOrEmpty(episodeFigure) ? Strings.Resources.OpenFolder : Strings.Resources.AllEpisodes;
+
     private string GetHeroActionLabel(bool isInProgress, bool isPlaying)
     {
         if (isPlaying) return Strings.Resources.Pause;

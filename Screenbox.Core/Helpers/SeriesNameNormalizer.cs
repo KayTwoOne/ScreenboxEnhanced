@@ -31,6 +31,10 @@ public static partial class SeriesNameNormalizer
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SeasonSuffixRegex();
 
+    // "Winterlight (Movie)" says what it is, and no source has it in the title that way.
+    [GeneratedRegex(@"\s*[(\[](?:The\s+)?(?:Movie|Film)[)\]]$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FilmSuffixRegex();
+
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
     private static partial Regex WhitespaceRegex();
 
@@ -56,7 +60,7 @@ public static partial class SeriesNameNormalizer
             return string.Empty;
         }
 
-        return SeasonSuffixRegex().Replace(collapsed, string.Empty).Trim();
+        return SeasonSuffixRegex().Replace(FilmSuffixRegex().Replace(collapsed, string.Empty), string.Empty).Trim();
     }
 
     /// <summary>

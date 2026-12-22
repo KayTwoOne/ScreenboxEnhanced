@@ -33,7 +33,7 @@ public sealed class TitleDetailsServiceTests
 
         public Task<MetadataMatch?> FindSeasonAsync(string id, int season, CancellationToken ct) => throw new NotSupportedException();
 
-        public Task<TitleDetails?> GetTitleAsync(string id, CancellationToken ct)
+        public Task<TitleDetails?> GetTitleAsync(string id, CancellationToken ct, string? name = null)
         {
             Asked.Add((id, null));
             return Task.FromResult(Title);

@@ -37,12 +37,14 @@ public sealed class TitlePageViewModelTests
         public TitleDetails? Title { get; set; } = new("A summary.", 2021, 2024, [MediaGenre.Fantasy]);
         public bool Throws { get; set; }
         public int Requests { get; private set; }
+        public TitleMatch? LastTitle { get; private set; }
 
         public Task<TitleMatch?> FindMatchAsync(string folderPath) => Task.FromResult(Matches.GetValueOrDefault(folderPath));
 
         public Task<TitleDetails?> GetTitleAsync(TitleMatch match, CancellationToken ct)
         {
             Requests++;
+            LastTitle = match;
             return Throws ? throw new InvalidOperationException() : Task.FromResult(Title);
         }
 
@@ -178,6 +180,38 @@ public sealed class TitlePageViewModelTests
         await page.FindAsync(Path.Combine(Library, "Lantern Hours"));
 
         await Assert.That(page.Kind).IsEqualTo(TitlePageKind.Show);
+    }
+
+    [Test]
+    [Arguments(false, "part")]
+    [Arguments(true, "show")]
+    public async Task AShowWithNamedParts_IsDescribedByThePart_UnlessTheUserChoseAMatch(bool isPinned, string expected)
+    {
+        AddVideos(MediaNameKind.Episode, @"Kestrel Road\Dusk\Kestrel Road - Dusk 01.mkv", @"Kestrel Road\Extras\Kestrel Road - 01.mkv");
+        string show = Path.Combine(Library, "Kestrel Road");
+        _details.Matches[show] = new TitleMatch("anilist", "show", null, "Kestrel Road", isPinned);
+        _details.Matches[Path.Combine(show, "Dusk")] = new TitleMatch("anilist", "part", null, "Dusk");
+        TitlePageViewModel page = Create();
+        await page.FindAsync(show);
+        await page.LoadAsync();
+
+        await Assert.That(page.Kind).IsEqualTo(TitlePageKind.Show);
+        await Assert.That(_details.LastTitle?.Id).IsEqualTo(expected);
+        await Assert.That(page.HasOwnName).IsEqualTo(!isPinned);
+    }
+
+    [Test]
+    [Arguments(@"D\Dusk Road\Dusk Road 01.mkv", @"D\Dawn Road\Dawn Road 01.mkv", TitlePageKind.None)]
+    [Arguments(@"Dusk\Dusk Road\Dusk Road 01.mkv", @"Dusk\Dusk Harbour\Dusk Harbour 01.mkv", TitlePageKind.None)]
+    [Arguments(@"Kestrel Road\Dusk\Kestrel Road Dusk 01.mkv", @"Kestrel Road\Kestrel Road 01.mkv", TitlePageKind.Season)]
+    public async Task FoldersNamedAlike_AreNotTheShowsParts(string first, string second, TitlePageKind expected)
+    {
+        AddVideos(MediaNameKind.Episode, first, second);
+        Match(Path.GetDirectoryName(first)!);
+        TitlePageViewModel page = Create();
+        await page.FindAsync(Match(first.Split('\\')[0]));
+
+        await Assert.That(page.Kind).IsEqualTo(expected);
     }
 
     [Test]

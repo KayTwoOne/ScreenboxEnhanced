@@ -93,4 +93,17 @@ public sealed class MetadataMatchScorerTests
         await Assert.That(MetadataMatchScorer.AcceptThreshold).IsGreaterThan(0.0);
         await Assert.That(MetadataMatchScorer.AcceptThreshold).IsLessThanOrEqualTo(1.0);
     }
+
+    [Test]
+    [Arguments("Lantern Hours", "LANTERN HOURS: The Long Way Back 1st STAGE", true)]
+    [Arguments("Lantern Hours - Harbour Arc", "Lantern Hours \u2013 The Movie: Harbour Arc", true)]
+    [Arguments("Lantern Hours Dusk", "Lantern Hours", false)]
+    [Arguments("Harbour Arc", "Lantern Hours: Harbour Arc", false)]
+    [Arguments("Lantern Hours", "Lantern of Quiet Hours", false)]
+    [Arguments("Lantern", "Lantern: Quiet Hours", true)]
+    [Arguments("", "Lantern Hours", false)]
+    public async Task IsShortFor_NeedsEveryWordInOrder_FromTheFirst(string query, string title, bool expected)
+    {
+        await Assert.That(MetadataMatchScorer.IsShortFor(query, title)).IsEqualTo(expected);
+    }
 }

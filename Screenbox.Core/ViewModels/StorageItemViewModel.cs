@@ -310,8 +310,8 @@ public sealed partial class StorageItemViewModel : ObservableObject
         _folderStatsLoaded = true;
     }
 
-    /// <summary>Filling a portrait tile with a picture this much wider would cut off its sides, so it is shown whole.</summary>
-    internal static bool IsTooWideForPoster(int width, int height) => width > height * 0.8;
+    /// <summary>Filling a portrait tile with a picture this much wider would cut off its sides, so it is shown whole. A 4:5 poster still fills it.</summary>
+    internal static bool IsTooWideForPoster(int width, int height) => width > height * 0.85;
 
     [DynamicWindowsRuntimeCast(typeof(BitmapImage))]
     private void OnThumbnailOpened(object sender, RoutedEventArgs e)

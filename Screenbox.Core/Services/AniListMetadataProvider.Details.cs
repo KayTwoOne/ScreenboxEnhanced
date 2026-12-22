@@ -29,10 +29,10 @@ public sealed partial class AniListMetadataProvider
 
     /// <inheritdoc/>
     public async Task<MetadataMatch?> FindSeasonAsync(string id, int season, CancellationToken ct) =>
-        await LoadChainAsync(id, ct).ConfigureAwait(false) is { } chain && FindSeason(chain, season) is { } entry ? ToMatch(entry) : null;
+        await LoadChainAsync(id, ct).ConfigureAwait(false) is { } chain && FindSeasonFrom(chain, id, season) is { } entry ? ToMatch(entry) : null;
 
     /// <inheritdoc/>
-    public async Task<TitleDetails?> GetTitleAsync(string id, CancellationToken ct)
+    public async Task<TitleDetails?> GetTitleAsync(string id, CancellationToken ct, string? name = null)
     {
         if (await LoadChainAsync(id, ct).ConfigureAwait(false) is not { } chain) return null;
 
@@ -45,10 +45,21 @@ public sealed partial class AniListMetadataProvider
 
         // The first season speaks for the show: later ones describe what has happened since.
         if ((FindSeason(chain, 1) ?? chain.FirstOrDefault()) is not { } show) return null;
+
+        // A part with a name of its own, such as "Kestrel Road: Dusk" for a folder called "Dusk", speaks for itself too.
+        if (name is { Length: > 0 } && !IsNamed(show) && chain.FirstOrDefault(entry => entry.Id.ToString(CultureInfo.InvariantCulture) == id) is { } part && IsNamed(part))
+        {
+            return new TitleDetails(StripHtml(part.Description), part.StartDate?.Year, part.EndDate?.Year, MediaGenres.FromNames(part.Genres),
+                ArtUrls: string.IsNullOrWhiteSpace(part.BannerImage) ? Banners(show) : Banners(part));
+        }
+
         AniListMedia[] seasons = Enumerable.Range(1, chain.Count).Select(number => FindSeason(chain, number)).TakeWhile(season => season is not null).ToArray()!;
         int? last = chain.Where(IsSeason).Max(entry => entry.EndDate?.Year ?? entry.StartDate?.Year);
         return new TitleDetails(StripHtml(show.Description), show.StartDate?.Year, last, MediaGenres.FromNames(show.Genres),
             ArtUrls: Banners([show, .. seasons]));
+
+        bool IsNamed(AniListMedia entry) =>
+            MetadataMatchScorer.IsShortFor(name, entry.Title?.English) || MetadataMatchScorer.IsShortFor(name, entry.Title?.Romaji);
 
         // A season without a banner has the show's, so the others keep their places.
         static List<string> Banners(params AniListMedia[] entries) =>
@@ -63,7 +74,8 @@ public sealed partial class AniListMetadataProvider
         if (season is not null)
         {
             if (await LoadChainAsync(id, ct).ConfigureAwait(false) is not { } chain) return null;
-            if (FindSeason(chain, season.Value) is not { } found) return [];
+            // A scan saves the season's own entry, and counting from that again would go one too far.
+            if ((FindSeason(chain, season.Value) is { } own && own.Id.ToString(CultureInfo.InvariantCulture) == id ? own : FindSeasonFrom(chain, id, season.Value)) is not { } found) return [];
             entry = found.Id;
         }
 
@@ -114,6 +126,10 @@ public sealed partial class AniListMetadataProvider
 
     private static AniListMedia? FindSeason(IReadOnlyList<AniListMedia> chain, int season) =>
         SeasonChain.Find(chain.Where(IsSeason).Select(ToEntry), season) is { } found ? chain.First(entry => entry.Id == found.Id) : null;
+
+    private static AniListMedia? FindSeasonFrom(IReadOnlyList<AniListMedia> chain, string id, int season) =>
+        SeasonChain.FindFrom(chain.Where(IsSeason).Select(ToEntry).ToList(), int.Parse(id, CultureInfo.InvariantCulture), season) is { } found
+            ? chain.First(entry => entry.Id == found.Id) : null;
 
     private static bool IsSeason(AniListMedia entry) => entry.Format is "TV" or "TV_SHORT" or "ONA";
 

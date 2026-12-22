@@ -60,4 +60,17 @@ public sealed class SeasonChainTests
     {
         await Assert.That(Find(2, Entry(1, null, "Kestrel Road: Return"), Entry(9, 2020, "Kestrel Road"))).IsEqualTo(1);
     }
+
+    [Test]
+    [Arguments(3, 2, 4)]
+    [Arguments(4, 2, 4)]
+    [Arguments(1, 2, 2)]
+    [Arguments(3, 1, 3)]
+    [Arguments(2, 1, 1)]
+    public async Task APartThatNumbersItsSeasonsAgain_IsCountedFromItself(int from, int season, int expected)
+    {
+        SeasonEntry[] entries = [Entry(1, 2014, "Kestrel Road"), Entry(2, 2015, "Kestrel Road A"), Entry(3, 2018, "Kestrel Road:dusk"), Entry(4, 2019, "Kestrel Road:dusk 2")];
+
+        await Assert.That(SeasonChain.FindFrom(entries, from, season)?.Id).IsEqualTo(expected);
+    }
 }

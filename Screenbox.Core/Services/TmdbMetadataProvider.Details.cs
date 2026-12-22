@@ -48,7 +48,7 @@ public sealed partial class TmdbMetadataProvider
     }
 
     /// <inheritdoc/>
-    public async Task<TitleDetails?> GetTitleAsync(string id, CancellationToken ct)
+    public async Task<TitleDetails?> GetTitleAsync(string id, CancellationToken ct, string? name = null)
     {
         // A film answers with the same summary, genres and pictures. Its dates are not read, as nothing shows them yet.
         bool isFilm = id.StartsWith(FilmIdPrefix, StringComparison.Ordinal);

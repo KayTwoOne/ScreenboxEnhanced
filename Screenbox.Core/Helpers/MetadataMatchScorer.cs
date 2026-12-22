@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Screenbox.Core.Models;
 
 namespace Screenbox.Core.Helpers;
@@ -59,6 +60,34 @@ public static class MetadataMatchScorer
     /// <summary>The better of a match's two titles, as a folder may use the original one.</summary>
     public static double ScoreTitles(string? query, MetadataMatch match) =>
         Math.Max(Score(query, match.Title), Score(query, match.OtherTitle));
+
+    /// <summary>
+    /// Whether a title is the query with more words after or between its own, as "Lantern Hours: The Long Way Back" is for
+    /// "Lantern Hours". A folder often leaves out a long subtitle, which alone puts <see cref="Score"/> too low.
+    /// The first two words must stand together, or "My Life" would be short for "My Next Life".
+    /// </summary>
+    public static bool IsShortFor(string? query, string? title)
+    {
+        string[] asked = Words(query);
+        string[] words = Words(title);
+        if (asked.Length == 0 || !words.Take(Math.Min(2, asked.Length)).SequenceEqual(asked.Take(2))) return false;
+        int found = 0;
+        foreach (string word in words)
+        {
+            if (found < asked.Length && word == asked[found]) found++;
+        }
+
+        return found == asked.Length;
+    }
+
+    /// <summary>Whether the query is short for either of a match's two titles.</summary>
+    public static bool IsShortFor(string? query, MetadataMatch match) =>
+        IsShortFor(query, match.Title) || IsShortFor(query, match.OtherTitle);
+
+    /// <summary>The words of a name, without its punctuation.</summary>
+    internal static string[] Words(string? value) =>
+        new string((value ?? string.Empty).Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     // Windows allows no name to end in a full stop or hold a question mark, so a title that does is no further from it.
     private static string Normalize(string? value) =>
