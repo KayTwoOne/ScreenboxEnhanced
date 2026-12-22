@@ -81,7 +81,7 @@ public sealed partial class TitleArt : UserControl
 
     private void Clear()
     {
-        ElementCompositionPreview.SetElementChildVisual(this, null);
+        ElementCompositionPreview.SetElementChildVisual(PictureHost, null);
         _visual?.Dispose();
         _visual = null;
         _surface?.Dispose();
@@ -98,7 +98,7 @@ public sealed partial class TitleArt : UserControl
         double width = Math.Min(Math.Min(LargestWidth, ActualWidth * (ActualWidth < NarrowPage ? NarrowShare : WideShare)), sharpest);
         var size = new Vector2((float)width, (float)(width * 9 / 16));
 
-        Compositor compositor = ElementCompositionPreview.GetElementVisual(this).Compositor;
+        Compositor compositor = ElementCompositionPreview.GetElementVisual(PictureHost).Compositor;
         _visual?.Dispose();
         _visual = compositor.CreateContainerVisual();
         _visual.Size = size;
@@ -132,7 +132,7 @@ public sealed partial class TitleArt : UserControl
 
         AddLayer(picture);
         AddLayer(shade);
-        ElementCompositionPreview.SetElementChildVisual(this, _visual);
+        ElementCompositionPreview.SetElementChildVisual(PictureHost, _visual);
         StartFading();
 
         StrongWidth = width * StrongShare;
