@@ -21,32 +21,46 @@ Screenbox is licensed under GPL-3.0, and so is this fork. Credit for the player 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/assets/images/docs/PC-HeroVideosPage-Dark.png?raw=true">
   <source media="(prefers-color-scheme: light)" srcset="/assets/images/docs/PC-HeroVideosPage-Light.png?raw=true">
-  <img alt="Screenshot of the Screenbox Enhanced video library, with series posters grouped into categories, and episode counts, runtimes and unwatched totals under each." src="/assets/images/docs/PC-HeroVideosPage-Dark.png?raw=true" width="1248">
+  <img alt="Screenshot of the Screenbox Enhanced video library, with series posters grouped into categories and how much is left to watch under each." src="/assets/images/docs/PC-HeroVideosPage-Dark.png?raw=true" width="1248">
 </picture>
 
 ## What this fork adds
 
 ### A library that knows your series
 
-Every folder shows how many episodes it holds, their total runtime and how many you haven't watched yet. Episode numbers and titles are read from file names, so a season reads as an ordered list rather than a pile of files.
+Every folder shows how many episodes it holds and how many you haven't watched yet. View them as posters, wide tiles or a list, filter by unwatched or in progress, and sort by name, when they were added or what has the most left to watch. Episode numbers and titles are read from file names, so a season reads as an ordered list rather than a pile of files.
 
 Artwork comes from a `poster.jpg` or `folder.jpg` in the folder, an image you pick yourself, or a frame from the first episode. With [online metadata](#optional-online-posters) switched on, it can also come from AniList, Jikan or TMDB.
+
+### A page for every show and film
+
+Open a show and you get its artwork, a summary and its seasons. Each season has its episodes and its full cast, with the Japanese and English voices for anime. A film has a page of its own, with its story, length and cast. The details come from [online metadata](#optional-online-posters), and the pages stay plain while it is off.
+
+![Screenshot of a show page, with its logo, summary and seasons, and artwork fading in from the top right.](/assets/images/docs/PC-ShowPage-Dark.png)
+
+![Screenshot of the Cast tab on a season page, listing main and supporting voices, with a switch between Japanese and English.](/assets/images/docs/PC-SeasonCast-Dark.png)
+
+![Screenshot of a film page, with its poster, summary, cast and the film itself.](/assets/images/docs/PC-FilmPage-Dark.png)
+
+If the wrong title was found, right-click the folder and choose Find match to pick the right one. Later scans keep your choice.
 
 ### Categories
 
 Sort your folders into categories of your own, such as Anime and Films. Each category is a section you can collapse, rename, reorder or delete, and you can drag a folder from one to another. To move several at once, Ctrl+click them (or right-click one and choose Select folders), then use Move to category. Folders you haven't sorted wait under Other folders. Music has a Folders tab of its own, with its own categories.
 
+Right-click a folder and choose Hide from library to keep it out of sight. The files are not touched, and Settings lists everything you have hidden.
+
 ### Watched tracking
 
 Episodes are marked watched as you finish them, and partly watched ones show how far you got. Right-click any episode to mark it watched or unwatched yourself, for something you watched elsewhere or skipped through.
 
-![Screenshot of a season, with watched ticks on finished episodes, a progress bar on the episode in progress, and the Mark as watched menu open.](/assets/images/docs/PC-WatchedTracking-Dark.png)
+![Screenshot of a season, with a Watched mark on each finished episode and a button to resume the one in progress.](/assets/images/docs/PC-WatchedTracking-Dark.png)
 
 ### Pick up where you left off
 
-Home opens on the episode you were last watching, with a Resume button, followed by a Continue Watching row and your recent media.
+Home opens on the episode you were last watching, with a Resume button, followed by a Continue watching row, your genres and your recent media.
 
-![Screenshot of the Home page, with the last episode watched and its Resume button, and a Continue Watching row below.](/assets/images/docs/PC-HomeContinueWatching-Dark.png)
+![Screenshot of the Home page, with the last episode watched and its Resume button, a Continue watching row, and genre cards below.](/assets/images/docs/PC-HomeContinueWatching-Dark.png)
 
 ### Skip the opening
 
@@ -74,9 +88,17 @@ The first size change on a file reads its subtitle track, which can take up to a
 
 ### Your colours
 
-Choose a dark, light or Ultra dark theme, and an accent colour: the warm Ember orange, your Windows accent, or one of your own. Tiles come in three sizes, and a soft glow behind each page can be turned off.
+Pick one of six colour themes: Ember, Matinee, Silver Screen, Tidepool, Mosslight or Afterglow. Each works in light, dark or Ultra dark. Use the theme's own accent colour, your Windows accent or one you choose. Buttons can be standard, rounder or square, posters tall or wide with rounded or square corners, and tiles come in three sizes. The soft glow behind each page can be turned off.
 
-![Screenshot of the Appearance settings, with the theme, accent colour, tile size and background glow, and a live preview.](/assets/images/docs/PC-Appearance-Dark.png)
+![Screenshot of the Home page in the Tidepool colour theme.](/assets/images/docs/PC-ThemeTidepool-Dark.png)
+
+![Screenshot of the Appearance settings, with the colour themes, accent colour, background glow, button shape, poster corners and play bar, and a live preview.](/assets/images/docs/PC-Appearance-Dark.png)
+
+### Two play bars
+
+Keep the standard play bar, or switch to the Expressive one, with larger rounded controls. Either can be set from 75% to 125% of its normal size.
+
+![Screenshot of the video player, paused, with the Expressive play bar.](/assets/images/docs/PC-ExpressiveBar-Dark.png)
 
 ### Discord
 
@@ -84,9 +106,9 @@ Show what you're watching or listening to on Discord, with the show and episode,
 
 ### Optional online posters
 
-Turn on online metadata in Settings to fetch posters from AniList, Jikan (an unofficial MyAnimeList API) and TMDB, using your own TMDB key. It is off by default and sends nothing until you switch it on. Only a cleaned-up folder or film name is sent, and your folders and files are never renamed. TMDB is the source for films. See the [privacy policy](PRIVACY.md).
+Turn on online metadata in Settings to fetch posters, summaries, casts and artwork from AniList, Jikan (an unofficial MyAnimeList API) and TMDB, using your own TMDB key. It is off by default and sends nothing until you switch it on. Only a cleaned-up folder or film name is sent, and your folders and files are never renamed. TMDB is the source for films. See the [privacy policy](PRIVACY.md).
 
-![Screenshot of the Online metadata settings with AniList and Jikan enabled.](/assets/images/docs/PC-OnlineMetadata-Dark.png)
+![Screenshot of the Online metadata settings with AniList turned on.](/assets/images/docs/PC-OnlineMetadata-Dark.png)
 
 ## Everything from Screenbox
 
@@ -107,6 +129,8 @@ Screenbox Enhanced is not on the Microsoft Store. Install it from the [latest re
 
 1. Under **Assets**, download the `.zip` file and extract it.
 2. Right-click `Install.ps1` and choose **Run with PowerShell**. The first time, it asks to trust the Screenbox Enhanced signing certificate (this needs administrator approval), then installs the app.
+
+The screenshots show the newest code, so some of what you see here may not be in the latest release yet. Building from source gives you all of it.
 
 The package is signed with this project's own certificate rather than one from a certificate authority, so Windows has to be told to trust it once. You can also build the app from source, as described below.
 
