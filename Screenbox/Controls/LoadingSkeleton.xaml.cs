@@ -34,6 +34,9 @@ public enum SkeletonTileKind
 
     /// <summary>The rows of a list.</summary>
     Row,
+
+    /// <summary>The people in a cast, below its language choice and first heading.</summary>
+    Person,
 }
 
 /// <summary>A heading that is itself still unknown, so it is drawn as a block.</summary>
@@ -267,6 +270,28 @@ public sealed partial class LoadingSkeleton : UserControl
             }
 
             AddArea(width, rows * rowHeight, bars);
+            return;
+        }
+
+        if (TileKind == SkeletonTileKind.Person)
+        {
+            const double headerHeight = 96;
+            const double personHeight = 76;
+            AddArea(width, headerHeight, [new Block(0, 0, 190, 36, AppearanceResources.TileRadius), new Block(0, 60, 130, 20, 4)]);
+            int across = Math.Max(1, (int)((width + 12) / 216));
+            double pitch = (width + 12) / across;
+            int down = GetRowCount(personHeight);
+            List<Block> people = [];
+            for (int i = 0; i < across * down; i++)
+            {
+                double x = i % across * pitch;
+                double y = i / across * personHeight;
+                people.Add(new Block(x, y + 8, 56, 56, 28));
+                people.Add(new Block(x + 68, y + 21, 112, 12, 4));
+                people.Add(new Block(x + 68, y + 41, 76, 10, 4));
+            }
+
+            AddArea(width, down * personHeight, people);
             return;
         }
 

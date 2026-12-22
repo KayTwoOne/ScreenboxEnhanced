@@ -1,0 +1,17 @@
+<UserControl
+    x:Class="Screenbox.Controls.TitleLogo"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    HorizontalAlignment="Left"
+    FlowDirection="LeftToRight"
+    IsTabStop="False">
+
+    <Grid>
+        <!--  Never seen. It holds the theme's page colour, which the logo is measured against.  -->
+        <Border
+            x:Name="PageColour"
+            Background="{ThemeResource EmberPageBrush}"
+            Visibility="Collapsed" />
+        <Image x:Name="Picture" AutomationProperties.HeadingLevel="Level1" />
+    </Grid>
+</UserControl>

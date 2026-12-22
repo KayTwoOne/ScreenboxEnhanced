@@ -1,0 +1,35 @@
+<UserControl
+    x:Class="Screenbox.Controls.TitleIntro"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False">
+
+    <StackPanel>
+        <TextBlock
+            x:Name="MetaText"
+            Foreground="{ThemeResource EmberTextMutedBrush}"
+            TextWrapping="Wrap" />
+        <TextBlock
+            x:Name="SummaryText"
+            MaxWidth="560"
+            Margin="0,8,0,0"
+            HorizontalAlignment="Left"
+            FontSize="15.5"
+            IsTextTrimmedChanged="SummaryText_OnIsTextTrimmedChanged"
+            LineHeight="24"
+            MaxLines="4"
+            TextTrimming="CharacterEllipsis"
+            TextWrapping="Wrap" />
+        <!--  Its text lines up with the summary's.  -->
+        <Button
+            x:Name="MoreButton"
+            Height="32"
+            Margin="-10,4,0,0"
+            Padding="10,0"
+            Click="MoreButton_OnClick"
+            FontWeight="ExtraBold"
+            Foreground="{ThemeResource EmberAccentBrush}"
+            Style="{StaticResource SubtleButtonStyle}"
+            Visibility="Collapsed" />
+    </StackPanel>
+</UserControl>

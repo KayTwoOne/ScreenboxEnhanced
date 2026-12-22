@@ -85,6 +85,13 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!--  First, so everything else is drawn over it. As tall as it ever gets: 720 px at 16 by 9.  -->
+        <controls:TitleArt
+            x:Name="Art"
+            Grid.RowSpan="3"
+            Height="405"
+            VerticalAlignment="Top" />
+
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -125,6 +132,30 @@
                     <behaviors:OverflowTextToolTipBehavior />
                 </interactivity:Interaction.Behaviors>
             </TextBlock>
+
+            <!--  A show's own logo in place of its name, with the season beside it on a season's page.  -->
+            <StackPanel
+                x:Name="LogoTitle"
+                Grid.Column="1"
+                Margin="{StaticResource BottomLargeMargin}"
+                Padding="{StaticResource ContentPagePadding}"
+                Orientation="Horizontal"
+                Spacing="28"
+                Visibility="Collapsed">
+                <controls:TitleLogo
+                    x:Name="Logo"
+                    MaxWidth="{x:Bind GetLogoWidth(Title.Kind, Common.NavigationViewDisplayMode), Mode=OneWay}"
+                    MaxHeight="{x:Bind GetLogoHeight(Title.Kind, Common.NavigationViewDisplayMode), Mode=OneWay}"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    x:Name="SeasonText"
+                    VerticalAlignment="Center"
+                    FontSize="64"
+                    LineHeight="64"
+                    Style="{StaticResource TitleMediumTextBlockStyle}"
+                    Text="{x:Bind GetSeasonTitle(Title.Season), Mode=OneWay}"
+                    Visibility="{x:Bind GetSeasonVisibility(Title.Kind, Title.Season), Mode=OneWay}" />
+            </StackPanel>
         </Grid>
 
         <muxc:BreadcrumbBar
@@ -148,6 +179,46 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--  A season's episodes and its cast. They stay put while either scrolls. The first word starts where the tiles do.  -->
+            <StackPanel
+                x:Name="TitleTabs"
+                Grid.Column="1"
+                Margin="42,10,0,0"
+                Orientation="Horizontal"
+                Spacing="4"
+                Visibility="{x:Bind GetTabsVisibility(Title.Kind, Title.HasCast), Mode=OneWay}">
+                <RadioButton
+                    x:Name="EpisodesTab"
+                    AutomationProperties.Name="{x:Bind GetTabName(strings:Resources.Episodes, Title.EpisodeCount), Mode=OneWay}"
+                    Checked="TitleTab_OnChecked"
+                    Style="{StaticResource TabRadioButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{x:Bind strings:Resources.Episodes}" />
+                        <TextBlock
+                            FontWeight="Normal"
+                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                            Text="{x:Bind GetTabCount(Title.EpisodeCount), Mode=OneWay}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton
+                    x:Name="CastTab"
+                    AutomationProperties.Name="{x:Bind GetTabName(strings:Resources.Cast, Title.CastCount), Mode=OneWay}"
+                    Checked="TitleTab_OnChecked"
+                    Style="{StaticResource TabRadioButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{x:Bind strings:Resources.Cast}" />
+                        <TextBlock
+                            FontWeight="Normal"
+                            Foreground="{ThemeResource EmberTextMutedBrush}"
+                            Text="{x:Bind GetTabCount(Title.CastCount), Mode=OneWay}" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
 
             <!--
                 The host is hidden below 900 px by PosterColumnStates. The column inside closes up when there is no poster, leaving
@@ -156,6 +227,7 @@
             -->
             <Grid
                 x:Name="PosterColumnHost"
+                Grid.RowSpan="2"
                 Grid.Column="0"
                 Canvas.ZIndex="1"
                 Visibility="Collapsed">
@@ -165,7 +237,7 @@
                     HorizontalScrollBarVisibility="Disabled"
                     HorizontalScrollMode="Disabled"
                     VerticalScrollBarVisibility="Hidden"
-                    Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay}">
+                    Visibility="{x:Bind GetPosterColumnVisibility(ViewModel.HasPoster, Title.IsKindKnown, Title.Kind), Mode=OneWay}">
                     <!--  A margin, not the viewer's padding: the viewer clips to its padding, which would cut off the poster's shadow.  -->
                     <StackPanel Margin="56,20,32,0">
                         <Grid
@@ -216,6 +288,7 @@
             <!--  Lights up the section a dragged folder would land in. Behind the grid, so the tiles stay on top.  -->
             <Canvas
                 x:Name="DropHighlightCanvas"
+                Grid.Row="1"
                 Grid.Column="1"
                 IsHitTestVisible="False">
                 <Border
@@ -235,6 +308,7 @@
 
             <GridView
                 x:Name="FolderView"
+                Grid.Row="1"
                 Grid.Column="1"
                 Margin="{StaticResource TopLargeMargin}"
                 Padding="{StaticResource MediaContentPagePadding}"
@@ -326,7 +400,8 @@
                                     </Button>
                                     <!--  An edge for the section without a box: a hairline that fades out to the right.  -->
                                     <Rectangle
-                                        Grid.Column="1"
+                                        Grid.Row="1"
+                Grid.Column="1"
                                         Height="1"
                                         VerticalAlignment="Center">
                                         <Rectangle.Fill>
@@ -363,6 +438,14 @@
                         </GroupStyle.HeaderTemplate>
                     </GroupStyle>
                 </GridView.GroupStyle>
+                <GridView.Header>
+                    <!--  4 px in, where the tiles' own edges are.  -->
+                    <controls:TitleIntro
+                        x:Name="Intro"
+                        MinHeight="{x:Bind GetIntroMinHeight(Title.IsLoadingDetails), Mode=OneWay}"
+                        Margin="4,0,4,24"
+                        Visibility="{x:Bind GetIntroVisibility(Title.Kind, Title.IsLoadingDetails, Title.Details), Mode=OneWay}" />
+                </GridView.Header>
                 <GridView.Footer>
                     <Border x:Name="FolderViewFooter" Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
                 </GridView.Footer>
@@ -379,8 +462,9 @@
 
             <controls:LoadingSkeleton
                 x:Name="Skeleton"
+                Grid.Row="1"
                 Grid.Column="1"
-                Margin="{StaticResource TopLargeMargin}"
+                Margin="{x:Bind GetSkeletonMargin(Title.Kind), Mode=OneWay}"
                 Padding="{StaticResource MediaContentPagePadding}"
                 Categories="{x:Bind ViewModel.WaitingCategories, Mode=OneWay}"
                 IsActive="{x:Bind ViewModel.IsWaiting, Mode=OneWay}"
@@ -389,6 +473,7 @@
             <!--  Empty content  -->
             <sbuc:ContentUnavailableView
                 x:Name="NoContentPanel"
+                Grid.Row="1"
                 Grid.Column="1"
                 Margin="{StaticResource TopLargeMargin}"
                 Padding="{StaticResource ContentPagePadding}"
@@ -399,6 +484,7 @@
             <!--  Nothing left by the choice in Show  -->
             <sbuc:ContentUnavailableView
                 x:Name="NoMatchesPanel"
+                Grid.Row="1"
                 Grid.Column="1"
                 Margin="{StaticResource TopLargeMargin}"
                 Padding="{StaticResource ContentPagePadding}"
@@ -410,6 +496,7 @@
             <sbuc:ContentUnavailableView
                 x:Name="LoadErrorPanel"
                 Title="{x:Bind strings:Resources.FolderLoadErrorTitle}"
+                Grid.Row="1"
                 Grid.Column="1"
                 Margin="{x:Bind Common.FooterBottomPaddingMargin, Mode=OneWay}"
                 Padding="{StaticResource ContentPagePadding}"
@@ -426,6 +513,13 @@
                         Style="{StaticResource OutlineButtonStyle}" />
                 </sbuc:ContentUnavailableView.ActionContent>
             </sbuc:ContentUnavailableView>
+
+            <!--  Made the first time Cast is chosen.  -->
+            <Border
+                x:Name="CastHost"
+                Grid.Row="1"
+                Grid.Column="1"
+                Visibility="Collapsed" />
         </Grid>
 
         <!--
@@ -509,6 +603,12 @@
                         <Setter Target="TitleText.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="TitleText.FontSize" Value="{StaticResource TitleMediumTextBlockMinimalFontSize}" />
                         <Setter Target="TitleText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
+                        <Setter Target="LogoTitle.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <Setter Target="LogoTitle.Orientation" Value="Vertical" />
+                        <Setter Target="LogoTitle.Spacing" Value="6" />
+                        <Setter Target="SeasonText.FontSize" Value="44" />
+                        <Setter Target="SeasonText.LineHeight" Value="46" />
+                        <Setter Target="TitleTabs.Margin" Value="2,10,0,0" />
                         <Setter Target="BreadcrumbBar.Margin" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="FolderView.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
                         <Setter Target="NoContentPanel.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
