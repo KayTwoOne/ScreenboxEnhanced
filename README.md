@@ -11,7 +11,7 @@
 https://github.com/user-attachments/assets/fdee9b31-df43-4b74-88fe-b4aded5b5fd8
 
 <p align="center">
-  <sub>Two minutes, with sound. The app's screens are redrawn for the video, and the last section shows ideas that are planned but not in the app yet.</sub>
+  <sub>Three minutes, with sound. The app's screens are redrawn for the video. It contains flashing images and very fast cuts.</sub>
 </p>
 
 Screenbox Enhanced is a fork of [Screenbox](https://github.com/huynhsontung/Screenbox), the modern media player by [Tung Huynh](https://github.com/huynhsontung). Everything that makes Screenbox a fast, friendly player is still here. This fork adds a library layer on top, for people who keep a collection of series and films on their own drives.
