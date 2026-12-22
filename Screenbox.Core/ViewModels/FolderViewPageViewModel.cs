@@ -531,6 +531,9 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
         // An episode further down the page has not been drawn yet, so nothing has given it its watch state.
         item?.Media?.RefreshWatchState(_watchStateService);
+
+        // A film page's button says whether it was watched, and its cast can push the file itself out of sight.
+        foreach (StorageItemViewModel film in Items.Where(i => i.Media?.Described?.Kind == MediaNameKind.Film)) film.Media!.RefreshWatchState(_watchStateService);
         ResumeItem = item;
     }
 
