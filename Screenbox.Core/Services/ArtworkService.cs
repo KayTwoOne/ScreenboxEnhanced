@@ -197,10 +197,12 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             }
 
             StorageFile? video = await FindFirstVideoAsync(folder, MaxRecursionDepth);
-            if (video is not null) return await GenerateFrameAsync(folder, video, ThumbnailMode.SingleItem);
+
+            // Off the UI thread: the pictures' streams belong to the thread that opens them, and coding many at once through it freezes the window.
+            if (video is not null) return await Task.Run(() => GenerateFrameAsync(folder, video, ThumbnailMode.SingleItem));
 
             // No video, as in a music folder: the picture Windows has for the folder, usually the album art inside.
-            string? folderPicture = await GenerateFrameAsync(folder, folder, ThumbnailMode.MusicView);
+            string? folderPicture = await Task.Run(() => GenerateFrameAsync(folder, folder, ThumbnailMode.MusicView));
             if (folderPicture is null) _foldersWithoutArtwork.TryAdd(folder.Path, 0);
             return folderPicture;
         }
