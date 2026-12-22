@@ -210,7 +210,11 @@ public sealed partial class ClipViewModel : ObservableRecipient
     [RelayCommand]
     private void SetMarkOut()
     {
-        if (CanMark && MediaPlayer is { } player) MarkOut = player.Position;
+        if (!CanMark || MediaPlayer is not { } player) return;
+        MarkOut = player.Position;
+
+        // The newer mark wins, as in SetMarkInAsync.
+        if (MarkIn > MarkOut) MarkIn = null;
     }
 
     /// <summary>Asks where to save the clip, then copies the marked stretch there.</summary>

@@ -1979,6 +1979,10 @@
     <value>Clip {0} to the playhead · set Mark out to finish</value>
     <comment>#Format[String start]</comment>
   </data>
+  <data name="ClipRangeEnd" xml:space="preserve">
+    <value>Clip ends at {0} · set Mark in to finish</value>
+    <comment>#Format[String end]</comment>
+  </data>
   <data name="ClipSaving" xml:space="preserve">
     <value>Saving {0}</value>
     <comment>#Format[String name]</comment>

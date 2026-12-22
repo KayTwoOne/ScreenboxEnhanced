@@ -63,7 +63,13 @@ public partial class VideoView : SwapChainPanel
         {
             if (_loaded)
             {
-                TryExecuteUpdate(UpdateScale);
+                TryExecuteUpdate(() =>
+                {
+                    UpdateScale();
+
+                    // SizeChanged may have run first, with the old scale.
+                    UpdateSize();
+                });
             }
             else
             {

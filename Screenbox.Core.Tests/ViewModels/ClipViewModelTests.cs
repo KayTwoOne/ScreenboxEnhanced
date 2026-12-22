@@ -124,6 +124,23 @@ public sealed partial class ClipViewModelTests
     }
 
     [Test]
+    public async Task MarkOut_BeforeMarkIn_DropsMarkIn()
+    {
+        using var fixture = new TestDirectoryFixture();
+        (ClipViewModel clip, _) = await StartAsync(fixture);
+
+        clip.MarkIn = TimeSpan.Zero;
+        clip.SetMarkOutCommand.Execute(null);
+        await Assert.That(clip.MarkIn).IsEqualTo(TimeSpan.Zero);
+
+        clip.MarkIn = TimeSpan.FromSeconds(5);
+        clip.SetMarkOutCommand.Execute(null);
+        await Assert.That(clip.MarkIn).IsNull();
+        await Assert.That(clip.MarkOut).IsEqualTo(TimeSpan.Zero);
+        await Assert.That(clip.CanSave).IsFalse();
+    }
+
+    [Test]
     public async Task LimitedAudio_IsLeftAloneAfterClippingIsCancelled()
     {
         using var fixture = new TestDirectoryFixture();
