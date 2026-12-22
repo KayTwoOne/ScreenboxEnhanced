@@ -121,7 +121,7 @@ public sealed class TitleDetailsServiceTests
     public async Task AnIntro_IsTheFilmsForAFilm_AndTheShowsForAnEpisode(string file, bool isEpisode, string? asked, string? picture)
     {
         using var fixture = new TestDirectoryFixture();
-        var provider = new FakeDetailsProvider("tmdb") { Title = new("Tides.", null, null, [], ArtUrls: ["show", "one", "two"]) };
+        var provider = new FakeDetailsProvider("tmdb") { Title = new("Tides.", null, null, [], LogoUrl: "logo", ArtUrls: ["show", "one", "two"]) };
         (TitleDetailsService service, DatabaseService database, LibrarySettingsContext settings) = await CreateAsync(fixture, provider);
         await MatchAsync(database, Show, "tmdb", "movie/603");
         await MatchAsync(database, Season2, "tmdb", "7/season/2");
@@ -129,11 +129,11 @@ public sealed class TitleDetailsServiceTests
         // Looked up on its own, and not found.
         await database.SaveScrapeCacheAsync(new FolderScrapeCacheDto { Path = Show + @"\Northline.mkv" });
 
-        await Assert.That(await service.GetVideoIntroAsync(file, isEpisode, CancellationToken.None)).IsEqualTo((asked is null ? null : "Tides.", picture));
+        await Assert.That(await service.GetVideoIntroAsync(file, isEpisode, CancellationToken.None)).IsEqualTo((asked is null ? null : "Tides.", picture, asked is null ? null : "logo"));
         await Assert.That(provider.Asked.SingleOrDefault().Id).IsEqualTo(asked);
 
         settings.MetadataEnabled = false;
-        await Assert.That(await service.GetVideoIntroAsync(file, isEpisode, CancellationToken.None)).IsEqualTo(((string?)null, (string?)null));
+        await Assert.That(await service.GetVideoIntroAsync(file, isEpisode, CancellationToken.None)).IsEqualTo(((string?)null, (string?)null, (string?)null));
     }
 
     [Test]
@@ -144,8 +144,8 @@ public sealed class TitleDetailsServiceTests
         (TitleDetailsService service, DatabaseService database, _) = await CreateAsync(fixture, provider);
         await MatchAsync(database, Show, "anilist", "2");
 
-        await Assert.That(await service.GetVideoIntroAsync(Show + @"\Lantern Hours - 03.mkv", true, CancellationToken.None)).IsEqualTo(((string?)null, (string?)null));
-        await Assert.That(await service.GetVideoIntroAsync(Show + @"\Lantern Hours.mkv", false, CancellationToken.None)).IsEqualTo(("Tides.", "film"));
+        await Assert.That(await service.GetVideoIntroAsync(Show + @"\Lantern Hours - 03.mkv", true, CancellationToken.None)).IsEqualTo(((string?)null, (string?)null, (string?)null));
+        await Assert.That(await service.GetVideoIntroAsync(Show + @"\Lantern Hours.mkv", false, CancellationToken.None)).IsEqualTo(("Tides.", "film", null));
     }
 
     [Test]

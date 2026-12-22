@@ -118,4 +118,14 @@ public sealed class HomeHeroChooserTests
         await Assert.That(HomeHeroChooser.IsSeasonOrSpecialsFolder("Mob Psycho 100")).IsFalse();
         await Assert.That(HomeHeroChooser.IsSeasonOrSpecialsFolder(null)).IsFalse();
     }
+
+    [Test]
+    public async Task IsNamedPart_IsOnlyAFolderWithAnotherNameAndNoSeason()
+    {
+        await Assert.That(HomeHeroChooser.IsNamedPart("Harbour Lights The Long Winter", "Harbour Lights")).IsTrue();
+        await Assert.That(HomeHeroChooser.IsNamedPart("Harbour Lights Season 2", "Harbour Lights")).IsFalse();
+        await Assert.That(HomeHeroChooser.IsNamedPart("[Group] Harbour Lights (1080p)", "Harbour Lights")).IsFalse();
+        await Assert.That(HomeHeroChooser.IsNamedPart("Extras", "Harbour Lights")).IsFalse();
+        await Assert.That(HomeHeroChooser.IsNamedPart(null, "Harbour Lights")).IsFalse();
+    }
 }

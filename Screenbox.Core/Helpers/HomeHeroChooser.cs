@@ -61,6 +61,16 @@ public static class HomeHeroChooser
         !string.IsNullOrWhiteSpace(folderName) && SeriesNameNormalizer.Normalize(folderName).Length == 0;
 
     /// <summary>
+    /// True when a folder is a part of a show with a name of its own and no season number, such as "Show: The Long Winter".
+    /// The show's logo would name the wrong thing there, as on the folder's own page.
+    /// </summary>
+    /// <param name="folderName">The folder's name.</param>
+    /// <param name="showName">The show its files are named for, or null.</param>
+    public static bool IsNamedPart(string? folderName, string? showName) =>
+        !string.IsNullOrEmpty(folderName) && !string.IsNullOrEmpty(showName) && !IsSeasonOrSpecialsFolder(folderName)
+        && MediaNames.SeasonOf(folderName) is null && TrackDefaults.NameKey(SeriesNameNormalizer.ToQuery(folderName).Title) != TrackDefaults.NameKey(showName);
+
+    /// <summary>
     /// Chooses the hero's title. A custom title is the user's own word for the folder, so it always wins. A folder's
     /// name only counts when the file parsed as an episode: a film sitting in a folder of unrelated files must not be
     /// called "Downloads". Everything else falls back to the file's title.

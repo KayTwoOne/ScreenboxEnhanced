@@ -554,6 +554,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
             CreateFolderNavigation(chain))
         {
             MediaName = mediaName,
+            HasOwnName = episode.Episode is not null && HomeHeroChooser.IsNamedPart(parent?.Name, media.Described?.Series),
             PosterUrl = posterFile is null ? null : $"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}"
         };
     }
@@ -564,8 +565,9 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         try
         {
             if (hero.Media is not { MediaType: not MediaPlaybackType.Music, Source: IFileMediaSource }) return;
-            (hero.Summary, string? artUrl) = await _titleDetails.GetVideoIntroAsync(hero.Media.Location, hero.EpisodeFigure.Length > 0, CancellationToken.None);
+            (hero.Summary, string? artUrl, string? logoUrl) = await _titleDetails.GetVideoIntroAsync(hero.Media.Location, hero.EpisodeFigure.Length > 0, CancellationToken.None);
             if (artUrl is not null) hero.ArtUrl = artUrl;
+            if (!hero.HasOwnName) hero.LogoUrl = logoUrl;
         }
         catch (Exception e)
         {
