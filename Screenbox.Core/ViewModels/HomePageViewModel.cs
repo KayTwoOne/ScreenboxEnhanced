@@ -217,6 +217,9 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     {
         _dispatcherQueue.TryEnqueue(UpdateLibraryState);
         RefreshGenresLater();
+
+        // The shelf can be listed before the library's folders are known, when a film can only be named by its file.
+        RefreshContinueWatchingLater();
     }
 
     public void Receive(PropertyChangedMessage<MusicLibrary> message) => _dispatcherQueue.TryEnqueue(UpdateLibraryState);
@@ -242,8 +245,16 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
 
         async void DebouncedAction()
         {
-            // Runs detached from any awaiter: RefreshContinueWatchingAsync catches its own failures.
+            // Runs detached from any awaiter: an exception escaping here would end the process with no crash log.
             await RefreshContinueWatchingAsync();
+            try
+            {
+                if (Hero is { } hero && hero.MediaName != hero.Media.Name) await RefreshHeroAsync();
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to refresh the home page hero.");
+            }
         }
     }
 
@@ -472,7 +483,8 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
             return;
         }
 
-        if (Hero is { } current && ReferenceEquals(current.Media, choice.Item) && current.IsInProgress == choice.IsInProgress)
+        if (Hero is { } current && ReferenceEquals(current.Media, choice.Item) && current.IsInProgress == choice.IsInProgress
+            && current.MediaName == choice.Item.Name)
         {
             return;
         }
@@ -516,7 +528,8 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         }
 
         FolderMetadataDto? seriesMetadata = series is not null ? await TryLoadFolderMetadataAsync(series) : null;
-        string title = HomeHeroChooser.ChooseTitle(seriesMetadata?.CustomTitle, series?.DisplayName, episode, media.Name, fileName);
+        string mediaName = media.Name;
+        string title = HomeHeroChooser.ChooseTitle(seriesMetadata?.CustomTitle, series?.DisplayName, episode, mediaName, fileName);
 
         // A season's own poster, then its series' poster: the same order the season page uses.
         (bool sharesFolder, string? posterFile) = file is not null && isVideo && episode.Episode is null
@@ -540,6 +553,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
             episode.Title ?? string.Empty,
             CreateFolderNavigation(chain))
         {
+            MediaName = mediaName,
             PosterUrl = posterFile is null ? null : $"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}"
         };
     }
