@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Enums;
@@ -47,7 +48,7 @@ public sealed class FolderViewPageCategoryTests
         {
             DispatcherQueueTestHelper.EnsureDispatcherQueue();
             var vm = new FolderViewPageViewModel(null!, null!, null!, null!, Database, null!, Watched,
-                store ?? Database, Settings, Context, NullLogger<FolderViewPageViewModel>.Instance)
+                store ?? Database, Settings, Context, NullLogger<FolderViewPageViewModel>.Instance, new WeakReferenceMessenger())
             {
                 IsCategoryRoot = true,
                 Library = library

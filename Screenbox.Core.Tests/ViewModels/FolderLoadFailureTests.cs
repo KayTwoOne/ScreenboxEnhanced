@@ -1,4 +1,5 @@
 using System.Reflection;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Services;
 using Screenbox.Core.Tests.Helpers;
@@ -62,7 +63,7 @@ public sealed class FolderLoadFailureTests
         StorageFolder folder = await StorageFolder.GetFolderFromPathAsync(fixture.DirectoryPath);
         DispatcherQueueTestHelper.EnsureDispatcherQueue();
         var vm = new FolderViewPageViewModel(FakeFilesService.Create(() => throw new IOException("offline")), null!, null!, null!,
-            null!, null!, null!, null!, null!, null!, NullLogger<FolderViewPageViewModel>.Instance)
+            null!, null!, null!, null!, null!, null!, NullLogger<FolderViewPageViewModel>.Instance, new WeakReferenceMessenger())
         {
             IsLoading = true,
             IsEmpty = true

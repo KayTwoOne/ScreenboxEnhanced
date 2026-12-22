@@ -56,7 +56,8 @@ public sealed class FolderViewPageViewModelTests
             folderCategoryStore: null!,
             librarySettings: null!,
             libraryContext: null!,
-            logger: NullLogger<FolderViewPageViewModel>.Instance);
+            logger: NullLogger<FolderViewPageViewModel>.Instance,
+            messenger: new WeakReferenceMessenger());
     }
 
     private static FolderViewPageViewModel CreateViewModel(IDatabaseService databaseService, IArtworkService artworkService)
@@ -73,7 +74,8 @@ public sealed class FolderViewPageViewModelTests
             folderCategoryStore: null!,
             librarySettings: null!,
             libraryContext: null!,
-            logger: NullLogger<FolderViewPageViewModel>.Instance);
+            logger: NullLogger<FolderViewPageViewModel>.Instance,
+            messenger: new WeakReferenceMessenger());
     }
 
     /// <summary>
@@ -121,9 +123,10 @@ public sealed class FolderViewPageViewModelTests
         var files = new FilesService(NullLogger<FilesService>.Instance, library);
         var media = new MediaViewModelFactory(new MediaSourceFactory(files), library);
         DispatcherQueueTestHelper.EnsureDispatcherQueue();
+        var messenger = new WeakReferenceMessenger();
         var vm = new FolderViewPageViewModel(files, null!,
             new StorageItemViewModelFactory(files, null!, media, NullLogger<StorageItemViewModel>.Instance, null!, null!, null!),
-            null!, null!, null!, null!, null!, null!, library, NullLogger<FolderViewPageViewModel>.Instance);
+            null!, null!, null!, null!, null!, null!, library, NullLogger<FolderViewPageViewModel>.Instance, messenger);
 
         // Nothing pumps the dispatcher queue in a test, so an await that came back to it would never finish.
         SynchronizationContext.SetSynchronizationContext(null);
@@ -134,13 +137,12 @@ public sealed class FolderViewPageViewModelTests
         // The queue the page plays from.
         string[]? queued = null;
         var recipient = new object();
-        WeakReferenceMessenger.Default.Register<SetQueueMessage>(recipient, (_, m) =>
+        messenger.Register<SetQueueMessage>(recipient, (_, m) =>
         {
             string[] locations = [.. m.Value.Items.Select(i => i.Media.Location)];
             if (locations.Length > 0 && locations[0].StartsWith(path, StringComparison.OrdinalIgnoreCase)) queued = locations;
         });
         vm.PlayCommand.Execute(vm.Items[0]);
-        WeakReferenceMessenger.Default.UnregisterAll(recipient);
         await Assert.That(string.Join("|", queued!.Select(Path.GetFileName))).IsEqualTo(string.Join("|", expected));
 
         // The queue, and then the single file steps, for a file opened from File Explorer.
