@@ -60,6 +60,7 @@ public sealed partial class HomePage : Page
         _selectionCommand = new SelectDeselectAllCommand();
         HeroTitleText.RegisterPropertyChangedCallback(TextBlock.TextProperty, HeroTitleText_OnTextChanged);
         Loaded += HomePage_OnLoaded;
+        ActualThemeChanged += (_, _) => RaiseToWindowTop();
         Unloaded += (_, _) => ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
     }
 
@@ -181,10 +182,13 @@ public sealed partial class HomePage : Page
     /// Raises the page past ContentFrame's top margin, so the hero runs to the window's top edge. MainPage deepens the
     /// margin while the app's name sits over the page, which moves the page's own title down without moving the hero.
     /// With no hero the page has a title instead, and what follows keeps its usual distance below it.
+    /// In a light theme the hero stops below the title bar, whose dark buttons would be lost against it.
     /// </summary>
     private void RaiseToWindowTop()
     {
-        double raise = HeaderGrid.Visibility == Visibility.Visible ? MainPage.ContentFrameTop : Frame?.Margin.Top ?? 0;
+        double raise = HeaderGrid.Visibility == Visibility.Visible ? MainPage.ContentFrameTop
+            : ActualTheme == ElementTheme.Light ? 0
+            : Frame?.Margin.Top ?? 0;
         ContentViewer.Margin = new Thickness(0, -raise, 0, 0);
         ApplyPageScrollBarMargin();
     }

@@ -15,8 +15,8 @@ namespace Screenbox.Controls;
 /// <summary>A genre on the home page: its name, how many titles have it, and up to three of their posters.</summary>
 public sealed partial class GenreCardView : UserControl
 {
-    private const double PosterWidth = 56;
-    private const double PosterHeight = 84;
+    private const double PosterWidth = 80;
+    private const double PosterHeight = 120;
     private const double Ring = 2;
 
     private GenreCard? _genre;
@@ -73,8 +73,8 @@ public sealed partial class GenreCardView : UserControl
                 }
             };
             poster.SetBinding(Border.BackgroundProperty, new Binding { Source = Card, Path = new PropertyPath("Background") });
-            Canvas.SetLeft(poster, -(10 + 29 * place + PosterWidth + Ring));
-            Canvas.SetTop(poster, 42 + 14 * place - Ring);
+            Canvas.SetLeft(poster, -(12 + 40 * place + PosterWidth + Ring));
+            Canvas.SetTop(poster, 56 + 12 * place - Ring);
             Posters.Children.Add(poster);
         }
     }

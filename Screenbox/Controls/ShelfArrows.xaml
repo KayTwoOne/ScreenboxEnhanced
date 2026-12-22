@@ -1,0 +1,39 @@
+<UserControl
+    x:Class="Screenbox.Controls.ShelfArrows"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    HorizontalAlignment="Right"
+    VerticalAlignment="Center"
+    IsTabStop="False"
+    Visibility="Collapsed">
+
+    <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button
+            x:Name="PreviousButton"
+            Width="36"
+            Height="36"
+            Padding="0"
+            Click="PreviousButton_OnClick"
+            CornerRadius="{ThemeResource MediumControlCornerRadius}"
+            IsEnabled="False"
+            Style="{StaticResource OutlineButtonStyle}">
+            <FontIcon
+                FontSize="14"
+                Glyph="&#xE76B;"
+                MirroredWhenRightToLeft="True" />
+        </Button>
+        <Button
+            x:Name="NextButton"
+            Width="36"
+            Height="36"
+            Padding="0"
+            Click="NextButton_OnClick"
+            CornerRadius="{ThemeResource MediumControlCornerRadius}"
+            Style="{StaticResource OutlineButtonStyle}">
+            <FontIcon
+                FontSize="14"
+                Glyph="&#xE76C;"
+                MirroredWhenRightToLeft="True" />
+        </Button>
+    </StackPanel>
+</UserControl>

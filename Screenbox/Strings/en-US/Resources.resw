@@ -2059,6 +2059,14 @@
   <data name="HomeGenres" xml:space="preserve">
     <value>Genres</value>
   </data>
+  <data name="ShelfPrevious" xml:space="preserve">
+    <value>Previous in {0}</value>
+    <comment>#Format[String shelf]</comment>
+  </data>
+  <data name="ShelfNext" xml:space="preserve">
+    <value>Next in {0}</value>
+    <comment>#Format[String shelf]</comment>
+  </data>
   <data name="MediaGenreAction" xml:space="preserve">
     <value>Action</value>
   </data>

@@ -383,17 +383,27 @@
                 <Grid
                     x:Name="ContinueWatchingSubHeaderGrid"
                     Margin="0,16,0,0"
-                    Padding="{StaticResource ContentPagePadding}">
+                    Padding="{StaticResource ContentPagePadding}"
+                    ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <TextBlock
                             x:Name="ContinueWatchingHeaderText"
                             Style="{StaticResource SectionHeaderTextBlockStyle}"
                             Text="{x:Bind strings:Resources.ContinueWatching}" />
                         <TextBlock
+                            x:Name="ContinueWatchingCountText"
                             Foreground="{ThemeResource EmberTextMutedBrush}"
                             Style="{StaticResource FigureTextBlockStyle}"
                             Text="{x:Bind strings:Resources.ItemsCount(ViewModel.ContinueWatchingCount), Mode=OneWay}" />
                     </StackPanel>
+                    <controls:ShelfArrows
+                        Grid.Column="1"
+                        Heading="{x:Bind strings:Resources.ContinueWatching}"
+                        Shelf="{x:Bind ContinueWatchingGridView}" />
                 </Grid>
 
                 <GridView
@@ -406,7 +416,7 @@
                     ItemTemplate="{StaticResource ContinueWatchingGridViewItemTemplate}"
                     ItemsSource="{x:Bind ViewModel.ContinueWatching}"
                     KeyboardAcceleratorPlacementMode="Hidden"
-                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.HorizontalScrollBarVisibility="Hidden"
                     ScrollViewer.HorizontalScrollMode="Auto"
                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
                     ScrollViewer.VerticalScrollMode="Disabled"
@@ -427,11 +437,20 @@
                     x:Name="GenresSubHeaderGrid"
                     Margin="0,40,0,0"
                     Padding="{StaticResource ContentPagePadding}"
+                    ColumnSpacing="16"
                     Visibility="{x:Bind ViewModel.HasGenres, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock
                         x:Name="GenresHeaderText"
                         Style="{StaticResource SectionHeaderTextBlockStyle}"
                         Text="{x:Bind strings:Resources.HomeGenres}" />
+                    <controls:ShelfArrows
+                        Grid.Column="1"
+                        Heading="{x:Bind strings:Resources.HomeGenres}"
+                        Shelf="{x:Bind GenresGridView}" />
                 </Grid>
 
                 <GridView
@@ -442,7 +461,7 @@
                     IsItemClickEnabled="True"
                     ItemClick="GenresGridView_OnItemClick"
                     ItemsSource="{x:Bind ViewModel.Genres, Mode=OneWay}"
-                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.HorizontalScrollBarVisibility="Hidden"
                     ScrollViewer.HorizontalScrollMode="Auto"
                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
                     ScrollViewer.VerticalScrollMode="Disabled"
@@ -451,7 +470,7 @@
                     <GridView.ItemContainerStyle>
                         <!--  The margin holds the focus ring, and lines the first card up with the heading.  -->
                         <Style BasedOn="{StaticResource DefaultGridViewItemStyle}" TargetType="GridViewItem">
-                            <Setter Property="Margin" Value="4,4,10,4" />
+                            <Setter Property="Margin" Value="4,4,12,4" />
                             <Setter Property="CornerRadius" Value="6" />
                         </Style>
                     </GridView.ItemContainerStyle>
@@ -667,6 +686,8 @@
                         <Setter Target="HeroScrimSide.Background" Value="{ThemeResource EmberHeroScrimSolidBrush}" />
                         <Setter Target="HeroCopy.Margin" Value="16,80,16,24" />
                         <Setter Target="ContinueWatchingSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
+                        <!--  No room for it beside the arrows, where it would be cut off mid-word.  -->
+                        <Setter Target="ContinueWatchingCountText.Visibility" Value="Collapsed" />
                         <Setter Target="ContinueWatchingGridView.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
                         <Setter Target="GenresSubHeaderGrid.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="GenresGridView.Padding" Value="{StaticResource MediaContentPageMinimalPadding}" />
