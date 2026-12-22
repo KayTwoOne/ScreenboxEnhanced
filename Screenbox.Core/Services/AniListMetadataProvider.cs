@@ -24,7 +24,7 @@ namespace Screenbox.Core.Services;
 /// populated "errors" array rather than a non-2xx status, so success is determined from the
 /// response body, never from the status line alone.
 /// </summary>
-public sealed partial class AniListMetadataProvider : IMetadataProvider
+public sealed partial class AniListMetadataProvider : ITitleDetailsProvider
 {
     private const string Endpoint = "https://graphql.anilist.co";
 
@@ -92,7 +92,28 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
         return found.Count > 0 ? found[0] : null;
     }
 
-    private async Task<IReadOnlyList<MetadataMatch>> QueryAsync(string graphQuery, string query, CancellationToken ct)
+    private async Task<IReadOnlyList<MetadataMatch>> QueryAsync(string graphQuery, string query, CancellationToken ct) =>
+        (await SendAsync(graphQuery, query, ct).ConfigureAwait(false) ?? []).Select(ToMatch).OfType<MetadataMatch>().ToList();
+
+    private static MetadataMatch? ToMatch(AniListMedia item)
+    {
+        string? title = !string.IsNullOrWhiteSpace(item.Title?.English) ? item.Title!.English : item.Title?.Romaji;
+        if (string.IsNullOrWhiteSpace(title)) return null;
+
+        return new MetadataMatch(
+            item.Id.ToString(CultureInfo.InvariantCulture),
+            title!,
+            StripHtml(item.Description),
+            item.StartDate?.Year,
+            PickCoverUrl(item.CoverImage),
+            Format: MediaFormats.Parse(item.Format),
+            Episodes: item.Episodes,
+            OtherTitle: item.Title?.Romaji,
+            Genres: MediaGenres.FromNames(item.Genres));
+    }
+
+    /// <summary>Sends a query. Null when there was no usable answer, empty when nothing was found.</summary>
+    private async Task<IReadOnlyList<AniListMedia>?> SendAsync(string graphQuery, string query, CancellationToken ct)
     {
         using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_requestTimeout);
@@ -108,16 +129,25 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
             string requestJson = JsonSerializer.Serialize(requestBody, MetadataJsonContext.Default.AniListRequest);
             using StringContent content = new(requestJson, Encoding.UTF8, "application/json");
 
-            using HttpResponseMessage response = await _client
+            HttpResponseMessage response = await _client
                 .PostAsync(Endpoint, content, timeoutCts.Token)
                 .ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests
+                && response.Headers.RetryAfter?.Delta is { } wait && wait < _requestTimeout)
+            {
+                response.Dispose();
+                await Task.Delay(wait, timeoutCts.Token).ConfigureAwait(false);
+                response = await _client.PostAsync(Endpoint, content, timeoutCts.Token).ConfigureAwait(false);
+            }
+
+            using HttpResponseMessage answered = response;
 
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning(
                     "AniList search for '{Query}' failed with status code {StatusCode}.",
                     query, (int)response.StatusCode);
-                return Array.Empty<MetadataMatch>();
+                return null;
             }
 
             string responseBody = await response.Content.ReadAsStringAsync(timeoutCts.Token).ConfigureAwait(false);
@@ -130,7 +160,7 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
             catch (JsonException e)
             {
                 _logger.LogWarning(e, "AniList search for '{Query}' returned a malformed response body.", query);
-                return Array.Empty<MetadataMatch>();
+                return null;
             }
 
             // The trap: AniList answers a failed GraphQL query with HTTP 200 and an "errors"
@@ -139,40 +169,11 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
             {
                 string messages = string.Join("; ", errors.Select(e => e.Message ?? "unknown error"));
                 _logger.LogWarning("AniList search for '{Query}' returned errors: {Errors}", query, messages);
-                return Array.Empty<MetadataMatch>();
+                return null;
             }
 
-            List<AniListMedia>? media = envelope?.Data?.Page?.Media;
-            if (media is null || media.Count == 0)
-            {
-                return Array.Empty<MetadataMatch>();
-            }
-
-            List<MetadataMatch> matches = new(media.Count);
-            foreach (AniListMedia item in media)
-            {
-                string? title = !string.IsNullOrWhiteSpace(item.Title?.English)
-                    ? item.Title!.English
-                    : item.Title?.Romaji;
-
-                if (string.IsNullOrWhiteSpace(title))
-                {
-                    continue;
-                }
-
-                matches.Add(new MetadataMatch(
-                    item.Id.ToString(CultureInfo.InvariantCulture),
-                    title!,
-                    StripHtml(item.Description),
-                    item.StartDate?.Year,
-                    PickCoverUrl(item.CoverImage),
-                    Format: MediaFormats.Parse(item.Format),
-                    Episodes: item.Episodes,
-                    OtherTitle: item.Title?.Romaji,
-                    Genres: MediaGenres.FromNames(item.Genres)));
-            }
-
-            return matches;
+            // AniList sends an id it does not know back with no media, or a null in the list.
+            return envelope?.Data?.Page is { } page ? (page.Media ?? []).Where(item => item is not null).ToList() : null;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -183,12 +184,12 @@ public sealed partial class AniListMetadataProvider : IMetadataProvider
         {
             // Our own request timeout tripped, not the caller's token - treat as a failed search.
             _logger.LogWarning(e, "AniList search for '{Query}' timed out.", query);
-            return Array.Empty<MetadataMatch>();
+            return null;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "AniList search for '{Query}' failed unexpectedly.", query);
-            return Array.Empty<MetadataMatch>();
+            return null;
         }
     }
 

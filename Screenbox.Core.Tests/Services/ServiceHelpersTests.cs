@@ -64,6 +64,7 @@ public class ServiceHelpersTests
 
         using ServiceProvider provider = services.BuildServiceProvider();
 
+        await Assert.That(provider.GetRequiredService<ITitleDetailsStore>()).IsSameReferenceAs(provider.GetRequiredService<IDatabaseService>());
         IPlaylistThumbnailService thumbnailService = provider.GetRequiredService<IPlaylistThumbnailService>();
         await Assert.That(thumbnailService).IsNotNull();
         await Assert.That(thumbnailService).IsTypeOf<PlaylistThumbnailService>();

@@ -1,3 +1,5 @@
+using System.Net.Http;
+using System.Net;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -199,6 +201,39 @@ public sealed class MetadataScrapeCoordinatorTests
         await Assert.That(provider.LastQuery).IsEqualTo("Jujutsu Kaisen")
             .Because("\"Season 1\" normalizes to empty; the coordinator must search the parent folder's name instead.");
         await Assert.That((await db.LoadScrapeCacheAsync(path))?.ProviderId).IsEqualTo("1");
+    }
+
+    [Test]
+    [Arguments(2, "3", "The harbour years.")]
+    [Arguments(5, "1", "A lamp goes out.")]
+    public async Task ScrapeLibraryAsync_ASeasonFolder_GetsItsOwnSeason_OrTheShowsWhenThereIsNone(int season, string expectedId, string expectedSynopsis)
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        string path = $@"D:\Anime\Lantern Hours\Season {season}";
+        await db.SetFolderCustomTitleAsync(path, null);
+        const string found = """
+            {"data":{"Page":{"media":[{"id":1,"format":"TV","title":{"english":"Lantern Hours"},"startDate":{"year":2021},
+            "description":"A lamp goes out.","genres":["Drama"]}]}}}
+            """;
+        const string seasons = """
+            {"data":{"Page":{"media":[{"id":1,"format":"TV","title":{"english":"Lantern Hours"},"startDate":{"year":2021},
+            "relations":{"edges":[{"relationType":"SEQUEL","node":{"id":3,"type":"ANIME","format":"TV",
+            "title":{"english":"Lantern Hours 2nd Season"},"startDate":{"year":2024},"description":"The harbour years.","relations":{"edges":[]}}}]}}]}}}
+            """;
+        var handler = new StubHttpMessageHandler(async (request, ct) => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent((await request.Content!.ReadAsStringAsync(ct)).Contains("search:") ? found : seasons)
+        });
+        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true };
+        var coordinator = CreateCoordinator(settings, new FakeMetadataProviderFactory(new AniListMetadataProvider(new HttpClient(handler))), db);
+
+        await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
+
+        FolderScrapeCacheDto? match = await db.LoadScrapeCacheAsync(path);
+        await Assert.That(match?.ProviderId).IsEqualTo(expectedId);
+        await Assert.That(match?.Synopsis).IsEqualTo(expectedSynopsis);
+        await Assert.That((await db.ListGenresAsync())[path]).IsEquivalentTo(new[] { MediaGenre.Drama });
     }
 
     // ------------------------------------------------------------------

@@ -69,6 +69,10 @@ public sealed class AniListMedia
     [JsonPropertyName("coverImage")]
     public AniListCoverImage? CoverImage { get; set; }
 
+    /// <summary>ANIME or MANGA. A show's relations include the books it is taken from.</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
     [JsonPropertyName("format")]
     public string? Format { get; set; }
 
@@ -77,6 +81,93 @@ public sealed class AniListMedia
 
     [JsonPropertyName("genres")]
     public List<string?>? Genres { get; set; }
+
+    [JsonPropertyName("endDate")]
+    public AniListFuzzyDate? EndDate { get; set; }
+
+    [JsonPropertyName("bannerImage")]
+    public string? BannerImage { get; set; }
+
+    [JsonPropertyName("relations")]
+    public AniListRelations? Relations { get; set; }
+
+    [JsonPropertyName("characters")]
+    public AniListCharacters? Characters { get; set; }
+}
+
+public sealed class AniListRelations
+{
+    [JsonPropertyName("edges")]
+    public List<AniListRelation>? Edges { get; set; }
+}
+
+public sealed class AniListRelation
+{
+    [JsonPropertyName("relationType")]
+    public string? RelationType { get; set; }
+
+    [JsonPropertyName("node")]
+    public AniListMedia? Node { get; set; }
+}
+
+public sealed class AniListCharacters
+{
+    [JsonPropertyName("pageInfo")]
+    public AniListPageInfo? PageInfo { get; set; }
+
+    [JsonPropertyName("edges")]
+    public List<AniListCharacterEdge>? Edges { get; set; }
+}
+
+/// <summary>Only <see cref="HasNextPage"/> can be trusted: AniList's totals are guesses.</summary>
+public sealed class AniListPageInfo
+{
+    [JsonPropertyName("hasNextPage")]
+    public bool HasNextPage { get; set; }
+}
+
+public sealed class AniListCharacterEdge
+{
+    /// <summary>MAIN, SUPPORTING or BACKGROUND.</summary>
+    [JsonPropertyName("role")]
+    public string? Role { get; set; }
+
+    [JsonPropertyName("node")]
+    public AniListPerson? Node { get; set; }
+
+    [JsonPropertyName("ja")]
+    public List<AniListVoice>? Japanese { get; set; }
+
+    [JsonPropertyName("en")]
+    public List<AniListVoice>? English { get; set; }
+}
+
+public sealed class AniListVoice
+{
+    [JsonPropertyName("roleNotes")]
+    public string? RoleNotes { get; set; }
+
+    [JsonPropertyName("voiceActor")]
+    public AniListPerson? VoiceActor { get; set; }
+}
+
+/// <summary>A voice actor, or a character.</summary>
+public sealed class AniListPerson
+{
+    [JsonPropertyName("id")]
+    public int Id { get; set; }
+
+    [JsonPropertyName("name")]
+    public AniListPersonName? Name { get; set; }
+
+    [JsonPropertyName("image")]
+    public AniListCoverImage? Image { get; set; }
+}
+
+public sealed class AniListPersonName
+{
+    [JsonPropertyName("full")]
+    public string? Full { get; set; }
 }
 
 public sealed class AniListTitle
@@ -92,6 +183,12 @@ public sealed class AniListFuzzyDate
 {
     [JsonPropertyName("year")]
     public int? Year { get; set; }
+
+    [JsonPropertyName("month")]
+    public int? Month { get; set; }
+
+    [JsonPropertyName("day")]
+    public int? Day { get; set; }
 }
 
 public sealed class AniListCoverImage

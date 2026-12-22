@@ -23,6 +23,9 @@ public sealed partial class MetadataProviderFactory : IMetadataProviderFactory
     private readonly LibrarySettingsContext _librarySettings;
     private readonly ILoggerFactory _loggerFactory;
 
+    // Kept, as it remembers how the seasons it has looked up belong together.
+    private AniListMetadataProvider? _aniList;
+
     private readonly Lazy<HttpClient> _client = new(() =>
     {
         HttpClient client = new() { Timeout = ClientTimeout };
@@ -54,7 +57,7 @@ public sealed partial class MetadataProviderFactory : IMetadataProviderFactory
 
         if (useAniList)
         {
-            providers.Add(new AniListMetadataProvider(client, _loggerFactory.CreateLogger<AniListMetadataProvider>()));
+            providers.Add(_aniList ??= new AniListMetadataProvider(client, _loggerFactory.CreateLogger<AniListMetadataProvider>()));
         }
 
         if (useJikan)

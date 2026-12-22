@@ -88,6 +88,8 @@ public sealed partial class DatabaseService
         EnsureReplaceableTable(connection, "folder_scrape_cache", CreateFolderScrapeCacheSql,
             "path", "provider", "provider_id", "synopsis", "year", "scraped_poster", "last_scraped");
         EnsureReplaceableTable(connection, "metadata_details", CreateMetadataDetailsSql, "provider", "provider_id", "genres");
+        EnsureReplaceableTable(connection, "title_details", CreateTitleDetailsSql, "key", "json", "fetched");
+        DeleteOldTitleDetails(connection);
         EnsureReplaceableTable(connection, "recent_entries", CreateRecentEntriesSql,
             "id", "kind", "source_id", "title", "subtitle", "token", "last_played");
         EnsureDurableSchema(connection);
@@ -132,6 +134,7 @@ public sealed partial class DatabaseService
         ExecuteNonQuery(connection, CreatePlaybackProgressSql);
         ExecuteNonQuery(connection, CreateFolderScrapeCacheSql);
         ExecuteNonQuery(connection, CreateMetadataDetailsSql);
+        ExecuteNonQuery(connection, CreateTitleDetailsSql);
         ExecuteNonQuery(connection, CreateRecentEntriesSql);
         ExecuteNonQuery(connection, CreatePlaylistsSql);
         ExecuteNonQuery(connection, CreatePlaylistItemsSql);
@@ -805,6 +808,15 @@ public sealed partial class DatabaseService
             provider_id TEXT NOT NULL,
             genres      TEXT NOT NULL,
             PRIMARY KEY (provider, provider_id)
+        );
+        """;
+
+    // A cache: casts and show details, as the app's own JSON.
+    private const string CreateTitleDetailsSql = """
+        CREATE TABLE IF NOT EXISTS title_details (
+            key     TEXT PRIMARY KEY,
+            json    TEXT NOT NULL,
+            fetched INTEGER NOT NULL
         );
         """;
 

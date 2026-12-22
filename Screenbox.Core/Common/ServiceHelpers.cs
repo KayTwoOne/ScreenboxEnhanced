@@ -87,6 +87,7 @@ public static class ServiceHelpers
         services.AddSingleton<IDatabaseService, DatabaseService>();
         services.AddSingleton<IFolderCategoryStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IShowTrackDefaultsStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
+        services.AddSingleton<ITitleDetailsStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IHiddenPathsStore>(provider => (DatabaseService)provider.GetRequiredService<IDatabaseService>());
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<IFilesService, FilesService>();
@@ -109,6 +110,7 @@ public static class ServiceHelpers
         // constructed at app startup. The factory constructs its single shared HttpClient lazily,
         // on first use, only after the coordinator has confirmed the user opted in.
         services.AddSingleton<IMetadataProviderFactory, MetadataProviderFactory>();
+        services.AddSingleton<ITitleDetailsService, TitleDetailsService>();
 
         // Its HttpClient waits for the first check, which the user asks for or switches on.
         services.AddSingleton<IUpdateService, UpdateService>();
