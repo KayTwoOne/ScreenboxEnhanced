@@ -7,9 +7,14 @@
     IsTabStop="False"
     Opacity="0">
 
-    <!--  Never seen. It holds the theme's page colour for the shade, which is drawn in code.  -->
-    <Border
-        x:Name="PageColour"
-        Background="{ThemeResource EmberPageBrush}"
-        Visibility="Collapsed" />
+    <Grid>
+        <!--  Never seen. It holds the theme's page colour for the shade, which is drawn in code.  -->
+        <Border
+            x:Name="PageColour"
+            Background="{ThemeResource EmberPageBrush}"
+            Visibility="Collapsed" />
+
+        <!--  Drawn on in code. The control itself fades in, and Windows allows only one of the two on an element.  -->
+        <Border x:Name="PictureHost" />
+    </Grid>
 </UserControl>
