@@ -400,8 +400,7 @@
                                     </Button>
                                     <!--  An edge for the section without a box: a hairline that fades out to the right.  -->
                                     <Rectangle
-                                        Grid.Row="1"
-                Grid.Column="1"
+                                        Grid.Column="1"
                                         Height="1"
                                         VerticalAlignment="Center">
                                         <Rectangle.Fill>
