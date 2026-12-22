@@ -109,6 +109,43 @@ public sealed class TitleDetailsServiceTests
     }
 
     [Test]
+    [Arguments(Show + @"\Lantern Hours.mkv", false, "movie/603", "show")]
+    [Arguments(Show + @"\Northline.mkv", false, null, null)]
+    [Arguments(Show + @"\Lantern Hours - 03.mkv", true, null, null)]
+    [Arguments(Season2 + @"\Lantern Hours - 03.mkv", true, "7", "two")]
+    [Arguments(@"D:\Films\Winterlight.mkv", false, "movie/9", "show")]
+    [Arguments(@"D:\Films\Slack Water.mkv", false, null, null)]
+    public async Task AnIntro_IsTheFilmsForAFilm_AndTheShowsForAnEpisode(string file, bool isEpisode, string? asked, string? picture)
+    {
+        using var fixture = new TestDirectoryFixture();
+        var provider = new FakeDetailsProvider("tmdb") { Title = new("Tides.", null, null, [], ArtUrls: ["show", "one", "two"]) };
+        (TitleDetailsService service, DatabaseService database, LibrarySettingsContext settings) = await CreateAsync(fixture, provider);
+        await MatchAsync(database, Show, "tmdb", "movie/603");
+        await MatchAsync(database, Season2, "tmdb", "7/season/2");
+        await MatchAsync(database, @"D:\Films\Winterlight.mkv", "tmdb", "movie/9");
+        // Looked up on its own, and not found.
+        await database.SaveScrapeCacheAsync(new FolderScrapeCacheDto { Path = Show + @"\Northline.mkv" });
+
+        await Assert.That(await service.GetVideoIntroAsync(file, isEpisode, CancellationToken.None)).IsEqualTo((asked is null ? null : "Tides.", picture));
+        await Assert.That(provider.Asked.SingleOrDefault().Id).IsEqualTo(asked);
+
+        settings.MetadataEnabled = false;
+        await Assert.That(await service.GetVideoIntroAsync(file, isEpisode, CancellationToken.None)).IsEqualTo(((string?)null, (string?)null));
+    }
+
+    [Test]
+    public async Task AnEpisode_NeverHasAFilmsIntro()
+    {
+        using var fixture = new TestDirectoryFixture();
+        var provider = new FakeDetailsProvider("anilist") { Title = new("Tides.", 2021, null, [], ArtUrls: ["film"], IsFilm: true) };
+        (TitleDetailsService service, DatabaseService database, _) = await CreateAsync(fixture, provider);
+        await MatchAsync(database, Show, "anilist", "2");
+
+        await Assert.That(await service.GetVideoIntroAsync(Show + @"\Lantern Hours - 03.mkv", true, CancellationToken.None)).IsEqualTo(((string?)null, (string?)null));
+        await Assert.That(await service.GetVideoIntroAsync(Show + @"\Lantern Hours.mkv", false, CancellationToken.None)).IsEqualTo(("Tides.", "film"));
+    }
+
+    [Test]
     public async Task AnExtrasFolder_NeverTakesTheShowsPage()
     {
         using var fixture = new TestDirectoryFixture();
@@ -198,7 +235,7 @@ public sealed class TitleDetailsServiceTests
 
         TitleDetails? title = await service.GetTitleAsync(new TitleMatch("anilist", "1", null, "Lantern Hours"), CancellationToken.None);
 
-        await Assert.That(title?.LogoUrl).IsEqualTo("https://image.tmdb.org/t/p/w500/right.png");
+        await Assert.That(title?.LogoUrl).IsEqualTo("https://image.tmdb.org/t/p/original/right.png");
         await Assert.That(title?.Synopsis).IsEqualTo("A lamp goes out.");
     }
 }

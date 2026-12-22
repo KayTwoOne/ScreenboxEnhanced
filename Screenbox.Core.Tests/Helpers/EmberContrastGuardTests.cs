@@ -44,9 +44,6 @@ public sealed class EmberContrastGuardTests
         new("Control border on pressed", "EmberStrokeControlBrush", "EmberSurfacePressedBrush", Control),
         new("Focus ring on page", "EmberFocusOuterBrush", "EmberPageBrush", Control),
         new("Error text in a dialog", "EmberDangerBrush", "EmberOverlayBrush", Text),
-        new("Hero text, 92% scrim", "EmberOnArtBrush", "EmberScrimHeroColor", Text),
-        new("Hero muted text, 92% scrim", "EmberTextMutedBrush", "EmberScrimHeroColor", Text),
-        new("Hero outlined button border", "EmberStrokeControlBrush", "EmberScrimHeroColor", Control),
         new("Player icons, 72% scrim", "EmberOnArtBrush", "EmberScrimPlayerColor", Control),
         new("Progress on ink track", "EmberProgressOnArtBrush", "EmberInkBrush", Control),
         new("Watched chip", "EmberOnArtBrush", "EmberInkBrush", Text),
@@ -82,7 +79,6 @@ public sealed class EmberContrastGuardTests
         "EmberOnArtBrush",
         "EmberProgressOnArtBrush",
         "EmberInkColor",
-        "EmberScrimHeroColor",
         "EmberScrimPlayerColor",
     ];
 
@@ -112,7 +108,7 @@ public sealed class EmberContrastGuardTests
     [Test]
     public async Task BoardTable_HasEveryPair()
     {
-        await Assert.That(DarkPairs.Length + LightPairs.Length).IsEqualTo(44);
+        await Assert.That(DarkPairs.Length + LightPairs.Length).IsEqualTo(41);
     }
 
     [Test]

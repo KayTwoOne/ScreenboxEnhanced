@@ -50,16 +50,12 @@ public static class ColourThemes
     /// </summary>
     public static IReadOnlyList<string> InkBrushes { get; } = new[]
     {
-        "EmberHeroScrimSideBrush",
-        "EmberHeroScrimBottomBrush",
-        "EmberHeroScrimTopBrush",
-        "EmberHeroScrimSolidBrush",
         "EmberPlayerScrimTopBrush",
         "EmberPlayerScrimBottomBrush",
     };
 
     /// <summary>The colour resources that fade ink, each keeping its own opacity.</summary>
-    public static IReadOnlyList<string> InkColours { get; } = new[] { "EmberInkColor", "EmberScrimHeroColor", "EmberScrimPlayerColor" };
+    public static IReadOnlyList<string> InkColours { get; } = new[] { "EmberInkColor", "EmberScrimPlayerColor" };
 
     /// <summary>
     /// The control keys of WinUI that take a token directly: what floats over the page, and rows and items on it under

@@ -5,6 +5,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,11 +22,9 @@ using Screenbox.Core.MediaSources;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
-using Windows.Graphics.Imaging;
 using Windows.Storage;
 using Windows.Storage.Streams;
 using Windows.System;
-using Windows.UI.Xaml.Media.Imaging;
 
 namespace Screenbox.Core.ViewModels;
 
@@ -37,11 +36,8 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     IRecipient<PropertyChangedMessage<bool>>,
     IRecipient<QueueCurrentItemChangedMessage>
 {
-    /// <summary>Twice the hero's height, so the poster stays sharp at 200% display scaling.</summary>
-    private const int HeroPosterDecodeHeight = 904;
-
-    /// <summary>Plenty to average the wash's colours from, and quick to decode.</summary>
-    private const int HeroWashSourceSize = 256;
+    // Plenty for details saved earlier, so the hero appears whole. Short enough that a slow connection does not hold it up.
+    private static readonly TimeSpan HeroPatience = TimeSpan.FromMilliseconds(300);
 
     /// <summary>A library is never this deep. This only stops a walk up the folders from running on forever.</summary>
     private const int MaxFolderDepth = 32;
@@ -143,6 +139,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     private readonly IDatabaseService _databaseService;
     private readonly ISourceMetadataService _sourceMetadataService;
     private readonly IMediaThumbnailService _thumbnailService;
+    private readonly ITitleDetailsService _titleDetails;
     private readonly ILogger<HomePageViewModel> _logger;
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly DispatcherQueueTimer _changeDebounceTimer;
@@ -167,6 +164,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         IDatabaseService databaseService,
         ISourceMetadataService sourceMetadataService,
         IMediaThumbnailService thumbnailService,
+        ITitleDetailsService titleDetails,
         ILogger<HomePageViewModel> logger,
         IMessenger? messenger = null)
         : base(messenger ?? WeakReferenceMessenger.Default)
@@ -185,6 +183,7 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         _databaseService = databaseService;
         _sourceMetadataService = sourceMetadataService;
         _thumbnailService = thumbnailService;
+        _titleDetails = titleDetails;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _changeDebounceTimer = _dispatcherQueue.CreateTimer();
@@ -280,9 +279,6 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         catch (Exception e)
         {
             _logger.LogError(e, "Failed to load home page content.");
-        }
-        finally
-        {
             IsHeroPending = false;
         }
     }
@@ -482,8 +478,10 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         }
 
         HomeHeroViewModel hero = await CreateHeroAsync(choice.Item, choice.IsInProgress);
+        await Task.WhenAny(LoadHeroIntroAsync(hero), Task.Delay(HeroPatience));
         if (generation == _heroGeneration)
         {
+            if (hero.ArtUrl is null) _ = ShowOwnHeroPictureAsync(hero);
             Hero = hero;
             IsHeroPending = false;
         }
@@ -520,36 +518,71 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
         FolderMetadataDto? seriesMetadata = series is not null ? await TryLoadFolderMetadataAsync(series) : null;
         string title = HomeHeroChooser.ChooseTitle(seriesMetadata?.CustomTitle, series?.DisplayName, episode, media.Name, fileName);
 
-        HomeHeroViewModel hero = new(
+        // A season's own poster, then its series' poster: the same order the season page uses.
+        (bool sharesFolder, string? posterFile) = file is not null && isVideo && episode.Episode is null
+            ? await TryGetFilmPosterAsync(file.Path)
+            : default;
+        if (!sharesFolder && parent is not null)
+        {
+            posterFile = await GetKeyArtAsync(parent, ReferenceEquals(parent, series) ? seriesMetadata : null);
+        }
+
+        if (!sharesFolder && posterFile is null && series is not null && !ReferenceEquals(series, parent))
+        {
+            posterFile = await GetKeyArtAsync(series, seriesMetadata);
+        }
+
+        return new HomeHeroViewModel(
             media,
             isInProgress,
             title,
             HomeHeroChooser.FormatEpisodeFigure(episode),
             episode.Title ?? string.Empty,
-            CreateFolderNavigation(chain));
-
-        // A season's own poster, then its series' poster: the same order the season page uses.
-        string? posterFile = parent is not null
-            ? await GetKeyArtAsync(parent, ReferenceEquals(parent, series) ? seriesMetadata : null)
-            : null;
-        if (posterFile is null && series is not null && !ReferenceEquals(series, parent))
+            CreateFolderNavigation(chain))
         {
-            posterFile = await GetKeyArtAsync(series, seriesMetadata);
-        }
+            PosterUrl = posterFile is null ? null : $"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}"
+        };
+    }
 
-        if (posterFile is not null)
+    /// <summary>Finds the hero's summary and wide picture, which may have to come from the network. Never throws.</summary>
+    private async Task LoadHeroIntroAsync(HomeHeroViewModel hero)
+    {
+        try
         {
-            Uri posterUri = new($"ms-appdata:///local/{ArtworkService.ArtworkFolderName}/{posterFile}");
-            hero.SetPoster(posterUri, HeroPosterDecodeHeight);
-            hero.Wash = await TryCreateWashAsync(
-                async () => await (await StorageFile.GetFileFromApplicationUriAsync(posterUri)).OpenReadAsync(), media);
+            if (hero.Media is not { MediaType: not MediaPlaybackType.Music, Source: IFileMediaSource }) return;
+            (hero.Summary, string? artUrl) = await _titleDetails.GetVideoIntroAsync(hero.Media.Location, hero.EpisodeFigure.Length > 0, CancellationToken.None);
+            if (artUrl is not null) hero.ArtUrl = artUrl;
         }
-        else
+        catch (Exception e)
         {
-            hero.Wash = await TryCreateWashAsync(() => _thumbnailService.GetThumbnailStreamAsync(media.Source), media);
+            // Type only: the message can hold the file's path.
+            _logger.LogWarning("Could not look up the hero's picture ({ExceptionType}).", e.GetType().Name);
         }
+    }
 
-        return hero;
+    /// <summary>
+    /// Shows what this PC has for an item whose picture is missing or cannot be shown: its poster, else a frame of it.
+    /// Never throws.
+    /// </summary>
+    public async Task ShowOwnHeroPictureAsync(HomeHeroViewModel hero)
+    {
+        try
+        {
+            string? shown = hero.ArtUrl;
+            if (hero.PosterUrl is { } poster && shown != poster)
+            {
+                hero.ArtUrl = poster;
+                return;
+            }
+
+            // The wide picture may have come meanwhile.
+            IRandomAccessStream? frame = await _thumbnailService.GetThumbnailStreamAsync(hero.Media.Source);
+            if (hero.ArtUrl == shown) hero.Frame = frame;
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning("Could not show the hero's own picture ({ExceptionType}).", e.GetType().Name);
+        }
     }
 
     /// <summary>
@@ -646,56 +679,30 @@ public sealed partial class HomePageViewModel : ObservableRecipient,
     }
 
     /// <summary>Finds a folder's poster, reading its metadata first unless the caller already has it.</summary>
+    /// <summary>
+    /// Gets the poster of a film that shares its folder. A scan looks such a film up on its own, so the folder's poster
+    /// would be another film's.
+    /// </summary>
+    private async Task<(bool SharesFolder, string? PosterFile)> TryGetFilmPosterAsync(string path)
+    {
+        try
+        {
+            return await _databaseService.LoadScrapeCacheAsync(path) is null
+                ? default
+                : (true, (await _databaseService.LoadFolderMetadataAsync(path))?.PosterFile);
+        }
+        catch (Exception e)
+        {
+            // Type only: the message can hold the file's path.
+            _logger.LogWarning("Could not read a film's own poster ({ExceptionType}).", e.GetType().Name);
+            return default;
+        }
+    }
+
     private async Task<string?> GetKeyArtAsync(StorageFolder folder, FolderMetadataDto? metadata)
     {
         metadata ??= await TryLoadFolderMetadataAsync(folder);
         return await _artworkService.GetKeyArtFileNameAsync(folder, metadata);
-    }
-
-    /// <summary>
-    /// Builds the hero's wash the way the folder cards build theirs: the image averaged down, blurred, darkened and
-    /// scaled up in stages. Stretching a tiny decode across the hero instead showed its pixels as blocks.
-    /// </summary>
-    private async Task<BitmapImage?> TryCreateWashAsync(Func<Task<IRandomAccessStream?>> openSource, MediaViewModel media)
-    {
-        try
-        {
-            using IRandomAccessStream? source = await openSource();
-            if (source is null) return null;
-
-            BitmapDecoder decoder = await BitmapDecoder.CreateAsync(source);
-            (int width, int height) = ArtworkCard.FitInside(
-                (int)decoder.PixelWidth, (int)decoder.PixelHeight, HeroWashSourceSize, HeroWashSourceSize);
-            BitmapTransform transform = new()
-            {
-                ScaledWidth = (uint)width,
-                ScaledHeight = (uint)height,
-                InterpolationMode = BitmapInterpolationMode.Fant
-            };
-
-            // Orientation is ignored: the wash keeps only the colours, which a turned image shares.
-            PixelDataProvider pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
-                transform, ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.ColorManageToSRgb);
-            byte[] image = pixels.DetachPixelData();
-            byte[] wash = await Task.Run(() => ArtworkCard.BuildWash(
-                ArtworkCard.SampleWash(image, width, height), ArtworkCard.WashSampleWidth, ArtworkCard.WashSampleHeight));
-
-            using InMemoryRandomAccessStream output = new();
-            BitmapEncoder encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, output);
-            encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
-                ArtworkCard.Width, ArtworkCard.Height, 96, 96, wash);
-            await encoder.FlushAsync();
-            output.Seek(0);
-
-            BitmapImage result = new();
-            await result.SetSourceAsync(output);
-            return result;
-        }
-        catch (Exception e)
-        {
-            _logger.LogInformation(e, "Could not build the hero's wash for '{Path}'.", media.Location);
-            return null;
-        }
     }
 
     /// <summary>

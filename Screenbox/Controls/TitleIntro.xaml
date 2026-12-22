@@ -8,7 +8,8 @@
         <TextBlock
             x:Name="MetaText"
             Foreground="{ThemeResource EmberTextMutedBrush}"
-            TextWrapping="Wrap" />
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
         <TextBlock
             x:Name="SummaryText"
             MaxWidth="560"

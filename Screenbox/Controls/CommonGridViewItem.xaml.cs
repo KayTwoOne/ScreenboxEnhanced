@@ -47,6 +47,9 @@ public sealed partial class CommonGridViewItem : UserControl
     public static readonly DependencyProperty CaptionDetailProperty = DependencyProperty.Register(
         nameof(CaptionDetail), typeof(string), typeof(CommonGridViewItem), new PropertyMetadata(string.Empty));
 
+    public static readonly DependencyProperty CaptionBackgroundProperty = DependencyProperty.Register(
+        nameof(CaptionBackground), typeof(Brush), typeof(CommonGridViewItem), new PropertyMetadata(default(Brush)));
+
     public static readonly DependencyProperty EpisodeNumberProperty = DependencyProperty.Register(
         nameof(EpisodeNumber), typeof(string), typeof(CommonGridViewItem), new PropertyMetadata(string.Empty));
 
@@ -164,6 +167,15 @@ public sealed partial class CommonGridViewItem : UserControl
     {
         get => (string)GetValue(CaptionDetailProperty);
         set => SetValue(CaptionDetailProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets what lies behind the caption, for a page with artwork under its tiles. None by default.
+    /// </summary>
+    public Brush? CaptionBackground
+    {
+        get => (Brush?)GetValue(CaptionBackgroundProperty);
+        set => SetValue(CaptionBackgroundProperty, value);
     }
 
     /// <summary>

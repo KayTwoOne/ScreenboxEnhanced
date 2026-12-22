@@ -85,7 +85,28 @@ public sealed class TitleDetailsProviderTests
 
         await Assert.That(title?.Synopsis).IsEqualTo("A lamp goes out.");
         await Assert.That((title?.FirstYear, title?.LastYear)).IsEqualTo((2021, 2024));
-        await Assert.That(title?.ArtUrl).IsEqualTo("https://img.example/banner.jpg");
+        // The second season has none of its own.
+        await Assert.That(title!.ArtUrls!).IsEquivalentTo(["https://img.example/banner.jpg", "https://img.example/banner.jpg", "https://img.example/banner.jpg"]);
+        await Assert.That(title.IsFilm).IsFalse();
+    }
+
+    [Test]
+    public async Task AniList_AFilmSpeaksForItself()
+    {
+        TitleDetails? title = await AniList(ChainAnswers).Provider.GetTitleAsync("2", CancellationToken.None);
+
+        await Assert.That((title?.IsFilm, title?.FirstYear, title?.ArtUrls?.Count)).IsEqualTo((true, 2022, 0));
+    }
+
+    [Test]
+    public async Task ASeasonsPicture_IsItsOwn_WhileThereAreEnough()
+    {
+        TitleDetails title = new(null, null, null, [], ArtUrls: ["show", "one", "two"]);
+
+        await Assert.That(new[] { title.GetArtUrl(null), title.GetArtUrl(1), title.GetArtUrl(2), title.GetArtUrl(3) })
+            .IsEquivalentTo(new[] { "show", "one", "two", "show" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That((title with { ArtUrls = [] }).GetArtUrl(1)).IsNull();
+        await Assert.That((title with { ArtUrls = null }).GetArtUrl(1)).IsNull();
     }
 
     [Test]
@@ -166,19 +187,33 @@ public sealed class TitleDetailsProviderTests
     }
 
     [Test]
-    public async Task Tmdb_ChoosesTheEnglishLogoAndAWordlessPicture()
+    public async Task Tmdb_ChoosesTheEnglishLogo_AndWordlessPictures_TheSharpOnesFirst()
     {
         const string body = """
             {"overview":"Tides.","first_air_date":"2021-03-01","last_air_date":"2024-02-01","genres":[{"id":18}],"backdrop_path":"/b0.jpg","images":{
             "logos":[{"file_path":"/l1.svg","iso_639_1":"en","vote_average":9},{"file_path":"/l2.png","iso_639_1":"en","vote_average":5},{"file_path":"/l3.png","iso_639_1":null,"vote_average":8}],
-            "backdrops":[{"file_path":"/b1.jpg","iso_639_1":"en","vote_average":9,"width":3840},{"file_path":"/b2.jpg","iso_639_1":null,"vote_average":5,"width":1920},{"file_path":"/b3.jpg","iso_639_1":null,"vote_average":8,"width":640}]}}
+            "backdrops":[{"file_path":"/b1.jpg","iso_639_1":"en","vote_average":9,"width":3840},{"file_path":"/b2.jpg","iso_639_1":null,"vote_average":5,"width":1920},{"file_path":"/b3.jpg","iso_639_1":null,"vote_average":8,"width":640},
+            {"file_path":"/b4.jpg","iso_639_1":null,"vote_average":7,"width":1280},{"file_path":"/b5.jpg","iso_639_1":null,"vote_average":6,"width":3840}]}}
             """;
 
         TitleDetails? title = await Tmdb(_ => (HttpStatusCode.OK, body)).Provider.GetTitleAsync("154", CancellationToken.None);
 
-        await Assert.That(title?.LogoUrl).IsEqualTo("https://image.tmdb.org/t/p/w500/l2.png");
-        await Assert.That(title?.ArtUrl).IsEqualTo("https://image.tmdb.org/t/p/w1280/b2.jpg");
+        await Assert.That(title?.LogoUrl).IsEqualTo("https://image.tmdb.org/t/p/original/l2.png");
+        await Assert.That(title!.ArtUrls!).IsEquivalentTo(
+            new[] { "/b5.jpg", "/b2.jpg", "/b4.jpg" }.Select(path => "https://image.tmdb.org/t/p/original" + path), TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That((title?.FirstYear, title?.LastYear)).IsEqualTo((2021, 2024));
+    }
+
+    [Test]
+    public async Task Tmdb_FindsAFilmsPicture()
+    {
+        (TmdbMetadataProvider provider, List<string> asked) = Tmdb(_ => (HttpStatusCode.OK, """{"overview":"Tides.","backdrop_path":"/b0.jpg"}"""));
+
+        TitleDetails? title = await provider.GetTitleAsync("movie/154", CancellationToken.None);
+
+        await Assert.That(asked.Single()).StartsWith("/3/movie/154?");
+        await Assert.That(title?.ArtUrls?.Single()).IsEqualTo("https://image.tmdb.org/t/p/original/b0.jpg");
+        await Assert.That(title!.IsFilm).IsTrue();
     }
 
     [Test]

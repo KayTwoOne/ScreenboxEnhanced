@@ -46,6 +46,8 @@ public sealed class TitlePageViewModelTests
             return Throws ? throw new InvalidOperationException() : Task.FromResult(Title);
         }
 
+        public Task<(string? Summary, string? ArtUrl)> GetVideoIntroAsync(string filePath, bool isEpisode, CancellationToken ct) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<CastCredit>?> GetCastAsync(TitleMatch match, CancellationToken ct)
         {
             Requests++;

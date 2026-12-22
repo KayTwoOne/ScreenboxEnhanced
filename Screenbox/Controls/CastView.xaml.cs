@@ -7,6 +7,7 @@ using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
 using Screenbox.Helpers;
 using Screenbox.Pages;
+using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
@@ -24,6 +25,9 @@ public sealed partial class CastView : UserControl
 
     /// <summary>Gets what scrolls, which the page's artwork follows.</summary>
     internal ScrollViewer ScrollViewer => Viewer;
+
+    /// <summary>Sets the colour behind each person, for a page with artwork under them.</summary>
+    internal Color PlateColor { set => Plate.Color = value; }
 
     public CastView(TitlePageViewModel viewModel)
     {

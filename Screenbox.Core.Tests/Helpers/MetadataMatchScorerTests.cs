@@ -30,6 +30,13 @@ public sealed class MetadataMatchScorerTests
     }
 
     [Test]
+    public async Task Score_AnEndingAFolderCannotHave_Returns1()
+    {
+        await Assert.That(MetadataMatchScorer.Score("Slack Water", "Slack Water.")).IsEqualTo(1.0);
+        await Assert.That(MetadataMatchScorer.Score("Slack Water", "Slack Water!")).IsLessThan(1.0);
+    }
+
+    [Test]
     public async Task Score_MinorPunctuationAndSpacingDrift_ScoresAboveTheAcceptThreshold()
     {
         // "Dandadan" is a real catalog title for a "Dan Da Dan" folder query - two inserted spaces

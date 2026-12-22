@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Screenbox.Core.Enums;
 
@@ -9,14 +10,23 @@ namespace Screenbox.Core.Models;
 /// <param name="LastYear">The year its newest season started or ended, or null when unknown.</param>
 /// <param name="Genres">Its genres.</param>
 /// <param name="LogoUrl">The show's own lettering as a picture, or null.</param>
-/// <param name="ArtUrl">A wide picture without text, or null.</param>
+/// <param name="ArtUrls">Wide pictures without text, best first. Null in an entry saved before there were several.</param>
+/// <param name="IsFilm">Whether it is a film rather than a show.</param>
 public sealed record TitleDetails(
     string? Synopsis,
     int? FirstYear,
     int? LastYear,
     IReadOnlyList<MediaGenre> Genres,
     string? LogoUrl = null,
-    string? ArtUrl = null);
+    IReadOnlyList<string>? ArtUrls = null,
+    bool IsFilm = false)
+{
+    /// <summary>
+    /// Gets the picture for a season, or for the whole show. Each season has its own while there are enough. No source
+    /// says which season a picture is from, only which show.
+    /// </summary>
+    public string? GetArtUrl(int? season) => ArtUrls is { Count: > 0 } urls ? urls[Math.Max(season ?? 0, 0) % urls.Count] : null;
+}
 
 /// <summary>One person playing one part.</summary>
 /// <param name="Part">A number shared by everyone who plays the same part, whatever the language.</param>

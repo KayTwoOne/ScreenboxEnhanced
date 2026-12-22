@@ -21,6 +21,12 @@ public sealed partial class TmdbMetadataProvider
     /// <summary>Separates a show's id from a season's number, as TMDB's seasons are found by number: "154/season/2".</summary>
     public const string SeasonIdPart = "/season/";
 
+    /// <summary>Wide enough to fill the artwork's place on Home without being enlarged.</summary>
+    private const int SharpArtWidth = 1920;
+
+    // Enough for each season of a long show to have its own.
+    private const int MaxArt = 10;
+
     private const string ImageBaseUrl = "https://image.tmdb.org/t/p/";
 
     /// <summary>The show's own id, whether or not the id names a season.</summary>
@@ -44,21 +50,28 @@ public sealed partial class TmdbMetadataProvider
     /// <inheritdoc/>
     public async Task<TitleDetails?> GetTitleAsync(string id, CancellationToken ct)
     {
-        if (GetSeriesNumber(id) is not { } show) return null;
-        (TmdbSeries? series, _) = await GetAsync(string.Create(CultureInfo.InvariantCulture, $"tv/{show}"),
+        // A film answers with the same summary, genres and pictures. Its dates are not read, as nothing shows them yet.
+        bool isFilm = id.StartsWith(FilmIdPrefix, StringComparison.Ordinal);
+        if (GetSeriesNumber(isFilm ? id[FilmIdPrefix.Length..] : id) is not { } number) return null;
+        (TmdbSeries? series, _) = await GetAsync(string.Create(CultureInfo.InvariantCulture, $"{(isFilm ? "movie" : "tv")}/{number}"),
             "&append_to_response=images&include_image_language=en,null", MetadataJsonContext.Default.TmdbSeries, ct).ConfigureAwait(false);
         if (series is null) return null;
 
         // The app cannot draw TMDB's few vector logos this way. A picture without a language has no words on it.
-        TmdbImage? logo = Best(series.Images?.Logos, image => image.Language == "en" && image.Path?.EndsWith(".png", StringComparison.OrdinalIgnoreCase) == true);
-        TmdbImage? art = Best(series.Images?.Backdrops, image => string.IsNullOrEmpty(image.Language) && image.Width >= 1280);
+        string? logo = series.Images?.Logos?
+            .Where(image => image.Language == "en" && image.Path?.EndsWith(".png", StringComparison.OrdinalIgnoreCase) == true)
+            .MaxBy(image => image.Score)?.Path;
+        List<string> art = (series.Images?.Backdrops ?? [])
+            .Where(image => image.Path is { Length: > 0 } && string.IsNullOrEmpty(image.Language) && image.Width >= 1280)
+            .OrderByDescending(image => image.Width >= SharpArtWidth).ThenByDescending(image => image.Score)
+            .Select(image => image.Path!).Take(MaxArt).ToList();
+        if (art.Count == 0 && series.BackdropPath is { Length: > 0 } main) art.Add(main);
         return new TitleDetails(series.Overview, ParseYear(series.FirstAirDate), ParseYear(series.LastAirDate),
             MediaGenres.FromTmdb(series.Genres?.Select(genre => genre.Id)),
-            logo is null ? null : ImageBaseUrl + "w500" + logo.Path,
-            (art?.Path ?? series.BackdropPath) is { Length: > 0 } path ? ImageBaseUrl + "w1280" + path : null);
-
-        static TmdbImage? Best(List<TmdbImage>? images, Func<TmdbImage, bool> fits) =>
-            images?.Where(image => image.Path is { Length: > 0 } && fits(image)).OrderByDescending(image => image.Score).FirstOrDefault();
+            // The next sizes down, 500 px wide and 720 px tall, are too small for a page on a large or a sharp screen.
+            logo is null ? null : ImageBaseUrl + "original" + logo,
+            art.Select(path => ImageBaseUrl + "original" + path).ToList(),
+            isFilm);
     }
 
     /// <inheritdoc/>

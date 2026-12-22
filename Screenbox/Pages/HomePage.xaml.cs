@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.WinUI;
@@ -27,9 +28,6 @@ public sealed partial class HomePage : Page
     /// <summary>The widest the hero's text runs, even in a very wide window.</summary>
     private const double HeroCopyMaxWidth = 660;
 
-    /// <summary>How far across the hero the side scrim stays at least 92% opaque. Text must stop short of this.</summary>
-    private const double HeroScrimOpaqueShare = 0.62;
-
     private const double HeroProgressRowMaxWidth = 420;
 
     /// <summary>Lines the hero title may take at full size before it drops to the smaller size.</summary>
@@ -39,6 +37,7 @@ public sealed partial class HomePage : Page
     /// <summary>The smaller title size. The full size comes from HeroTitleTextBlockStyle.</summary>
     private const double HeroTitleWrappedFontSize = 72;
     private const double HeroTitleWrappedLineHeight = 66;
+    private const double HeroTitleLeastFontSize = 40;
 
     internal HomePageViewModel ViewModel => (HomePageViewModel)DataContext;
 
@@ -50,6 +49,7 @@ public sealed partial class HomePage : Page
     private long _frameMarginToken;
     private long _headerVisibilityToken;
     private double _heroWidth;
+    private HomeHeroViewModel? _shownHero;
 
     public HomePage()
     {
@@ -59,20 +59,53 @@ public sealed partial class HomePage : Page
         Common = Ioc.Default.GetRequiredService<CommonViewModel>();
         _selectionCommand = new SelectDeselectAllCommand();
         HeroTitleText.RegisterPropertyChangedCallback(TextBlock.TextProperty, HeroTitleText_OnTextChanged);
+        HeroArt.Changed += UpdateHeroLayout;
+        HeroArt.Failed += HeroArt_OnFailed;
         Loaded += HomePage_OnLoaded;
-        ActualThemeChanged += (_, _) => RaiseToWindowTop();
-        Unloaded += (_, _) => ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
+        Unloaded += (_, _) =>
+        {
+            ViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
+            FollowHero(null);
+        };
     }
 
     private async void HomePage_OnLoaded(object sender, RoutedEventArgs e)
     {
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
+        FollowHero(ViewModel.Hero);
         await OfferSetupAsync();
     }
 
     private async void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(HomePageViewModel.Hero)) FollowHero(ViewModel.Hero);
         if (e.PropertyName == nameof(HomePageViewModel.IsLibraryEmpty)) await OfferSetupAsync();
+    }
+
+    private void FollowHero(HomeHeroViewModel? hero)
+    {
+        _shownHero?.PropertyChanged -= Hero_OnPropertyChanged;
+        _shownHero = hero;
+        _shownHero?.PropertyChanged += Hero_OnPropertyChanged;
+        HeroIntro.ShowSummary(hero?.Summary);
+        HeroArt.Hide();
+        if (hero?.Frame is { } frame) HeroArt.Show(frame);
+        else if (hero?.ArtUrl is { } url) HeroArt.Show(url);
+    }
+
+    private void Hero_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not HomeHeroViewModel hero || hero != _shownHero) return;
+        if (e.PropertyName == nameof(HomeHeroViewModel.Summary)) HeroIntro.ShowSummary(hero.Summary);
+        else if (e.PropertyName == nameof(HomeHeroViewModel.ArtUrl) && hero.ArtUrl is { } url) HeroArt.Show(url);
+        else if (e.PropertyName == nameof(HomeHeroViewModel.Frame) && hero.Frame is { } frame) HeroArt.Show(frame);
+    }
+
+    /// <summary>Falls back to a picture from this PC when the online one cannot be shown, as without a connection.</summary>
+    private async void HeroArt_OnFailed()
+    {
+        // Never throws.
+        if (_shownHero is { Frame: null } hero) await ViewModel.ShowOwnHeroPictureAsync(hero);
     }
 
     /// <summary>Shows the first run's steps, unless a video is open over this page or there is no folder picker to offer.</summary>
@@ -121,21 +154,19 @@ public sealed partial class HomePage : Page
     }
 
     /// <summary>
-    /// Keeps the hero's text on the opaque part of the scrim, then sizes its title: 104 px while the name fits two
-    /// lines, 72 px once it does not. Whether a name wraps depends on both the width and the name, so this measures it
-    /// rather than guessing from its length.
+    /// Keeps the hero's text clear of the picture, beside it or, in a narrow window, below it, then sizes its title: 104 px
+    /// while the name fits two lines, 72 px once it does not, and less where a word would break. Whether a name wraps
+    /// depends on both the width and the name, so this measures it rather than guessing from its length.
     /// </summary>
     private void UpdateHeroLayout()
     {
         if (_heroWidth <= 0) return;
 
         double gutter = HeroCopy.Margin.Left;
-        bool isFullWidth = HeroPosterLayer.Visibility == Visibility.Collapsed;
-        double copyWidth = isFullWidth
-            ? _heroWidth - gutter - HeroCopy.Margin.Right
-            : Math.Min(HeroCopyMaxWidth, _heroWidth * HeroScrimOpaqueShare - gutter);
-        copyWidth = Math.Max(copyWidth, 0);
+        double clear = HeroArt.ClearRadius;
+        double copyWidth = Math.Clamp(_heroWidth - gutter - (HeroArt.IsNarrow ? gutter : Math.Max(gutter, clear)), 0, HeroCopyMaxWidth);
         HeroCopy.Width = copyWidth;
+        HeroCopy.Padding = new Thickness(0, HeroArt.IsNarrow ? Math.Max(0, clear - HeroCopy.Margin.Top) : 0, 0, 0);
         HeroProgressRow.Width = Math.Min(HeroProgressRowMaxWidth, copyWidth);
 
         // Measuring needs the style's full size and no line limit in place, whatever the last name left behind.
@@ -147,11 +178,18 @@ public sealed partial class HomePage : Page
         HeroTitleText.Measure(new Size(copyWidth, double.PositiveInfinity));
         double wrapped = HeroTitleText.DesiredSize.Height;
 
-        bool fits = oneLine <= 0 || wrapped <= oneLine * HeroTitleLargeMaxLines + 1;
+        // Chinese and Japanese names have no spaces, and break anywhere.
+        string longestWord = HeroTitleText.Text.Split(' ').Where(word => word.All(c => c < '\u2E80')).MaxBy(word => word.Length) ?? string.Empty;
+        var word = new TextBlock { Style = HeroTitleText.Style, Text = longestWord };
+        word.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double wordFit = word.DesiredSize.Width > copyWidth ? copyWidth / word.DesiredSize.Width : 1;
+
+        bool fits = oneLine <= 0 || (wordFit == 1 && wrapped <= oneLine * HeroTitleLargeMaxLines + 1);
         if (!fits)
         {
-            HeroTitleText.FontSize = HeroTitleWrappedFontSize;
-            HeroTitleText.LineHeight = HeroTitleWrappedLineHeight;
+            double size = Math.Min(HeroTitleWrappedFontSize, Math.Max(HeroTitleLeastFontSize, Math.Floor(word.FontSize * wordFit)));
+            HeroTitleText.FontSize = size;
+            HeroTitleText.LineHeight = size / HeroTitleWrappedFontSize * HeroTitleWrappedLineHeight;
         }
 
         HeroTitleText.MaxLines = fits ? HeroTitleLargeMaxLines : HeroTitleWrappedMaxLines;
@@ -182,13 +220,10 @@ public sealed partial class HomePage : Page
     /// Raises the page past ContentFrame's top margin, so the hero runs to the window's top edge. MainPage deepens the
     /// margin while the app's name sits over the page, which moves the page's own title down without moving the hero.
     /// With no hero the page has a title instead, and what follows keeps its usual distance below it.
-    /// In a light theme the hero stops below the title bar, whose dark buttons would be lost against it.
     /// </summary>
     private void RaiseToWindowTop()
     {
-        double raise = HeaderGrid.Visibility == Visibility.Visible ? MainPage.ContentFrameTop
-            : ActualTheme == ElementTheme.Light ? 0
-            : Frame?.Margin.Top ?? 0;
+        double raise = HeaderGrid.Visibility == Visibility.Visible ? MainPage.ContentFrameTop : Frame?.Margin.Top ?? 0;
         ContentViewer.Margin = new Thickness(0, -raise, 0, 0);
         ApplyPageScrollBarMargin();
     }

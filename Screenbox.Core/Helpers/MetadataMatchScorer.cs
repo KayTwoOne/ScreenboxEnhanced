@@ -60,8 +60,9 @@ public static class MetadataMatchScorer
     public static double ScoreTitles(string? query, MetadataMatch match) =>
         Math.Max(Score(query, match.Title), Score(query, match.OtherTitle));
 
+    // Windows allows no name to end in a full stop or hold a question mark, so a title that does is no further from it.
     private static string Normalize(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().ToLowerInvariant();
+        string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().TrimEnd('.', '?').ToLowerInvariant();
 
     /// <summary>
     /// Classic Wagner-Fischer edit distance using a rolling two-row buffer - O(n*m) time,

@@ -56,7 +56,7 @@ public sealed class TitleDetailsService : ITitleDetailsService
         return match is not null && FindProvider(match.Provider) is not null ? match : null;
     }
 
-    private async Task<TitleMatch?> ReadMatchAsync(string folderPath, int? season, string query)
+    private async Task<TitleMatch?> ReadMatchAsync(string folderPath, int? season, string query, bool acceptsFilm = false)
     {
         if ((await _databaseService.LoadFolderMetadataAsync(folderPath))?.ProviderPin is { Length: > 0 } pin && pin.IndexOf(':') is > 0 and int colon)
         {
@@ -70,8 +70,33 @@ public sealed class TitleDetailsService : ITitleDetailsService
             : null;
 
         TitleMatch? Create(string provider, string id, int? number) =>
-            id.StartsWith(TmdbMetadataProvider.FilmIdPrefix, StringComparison.Ordinal) ? null
+            !acceptsFilm && id.StartsWith(TmdbMetadataProvider.FilmIdPrefix, StringComparison.Ordinal) ? null
             : new TitleMatch(provider, provider == "tmdb" ? TmdbMetadataProvider.GetShowId(id) : id, number, query);
+    }
+
+    /// <inheritdoc/>
+    public async Task<(string? Summary, string? ArtUrl)> GetVideoIntroAsync(string filePath, bool isEpisode, CancellationToken ct)
+    {
+        if (!_librarySettings.MetadataEnabled || Path.GetDirectoryName(filePath) is not { Length: > 0 } folder) return default;
+
+        TitleMatch? match = null;
+        if (!isEpisode)
+        {
+            // Films that share a folder are matched one by one, and a film with a folder to itself by that folder.
+            match = await ReadMatchAsync(filePath, null, SeriesNameNormalizer.ToQuery(Path.GetFileNameWithoutExtension(filePath)).Title, acceptsFilm: true);
+            if (match is null)
+            {
+                // A scan leaves a row for each film that shares its folder, even one it found nothing for. Such a folder's
+                // match is another film's.
+                string folderName = Path.GetFileName(folder);
+                if (FilmFolders.IsGenericName(folderName) || await _databaseService.LoadScrapeCacheAsync(filePath) is not null) return default;
+                match = await ReadMatchAsync(folder, null, MetadataScrapeCoordinator.ResolveQuery(folder, folderName).Title, acceptsFilm: true);
+            }
+        }
+
+        match ??= await FindMatchAsync(folder);
+        if (match is null || await GetTitleAsync(match, ct) is not { } title || (isEpisode && title.IsFilm)) return default;
+        return (title.Synopsis, title.GetArtUrl(MediaNames.SeasonOf(Path.GetFileName(folder))));
     }
 
     /// <inheritdoc/>
@@ -79,24 +104,27 @@ public sealed class TitleDetailsService : ITitleDetailsService
     {
         TmdbMetadataProvider? tmdb = match.Provider == "tmdb" ? null : FindProvider("tmdb") as TmdbMetadataProvider;
         return GetAsync($"title:{match.Provider}:{match.Id}{(tmdb is null ? "" : ":tmdb")}", MetadataJsonContext.Default.TitleDetails,
-            title => title.LogoUrl is null ? FreshWithoutLogo : FreshFor, FetchAsync, ct);
+            title => title.ArtUrls is null ? TimeSpan.Zero : title.LogoUrl is null ? FreshWithoutLogo : FreshFor, FetchAsync, ct);
 
         async Task<TitleDetails?> FetchAsync()
         {
             if (FindProvider(match.Provider) is not { } provider || await provider.GetTitleAsync(match.Id, ct) is not { } title) return null;
-            if (tmdb is null || await FindOnTmdbAsync(tmdb, match.Query, title.FirstYear, ct) is not { } pictures) return title;
-            return title with { LogoUrl = pictures.LogoUrl, ArtUrl = pictures.ArtUrl ?? title.ArtUrl };
+            if (tmdb is null || await FindOnTmdbAsync(tmdb, match.Query, title, ct) is not { } pictures) return title;
+            return title with { LogoUrl = pictures.LogoUrl, ArtUrls = pictures.ArtUrls is { Count: > 0 } art ? art : title.ArtUrls };
         }
     }
 
-    /// <summary>Finds an AniList show at TMDB, which has logos. Only an animated one: many have a live-action namesake.</summary>
-    private static async Task<TitleDetails?> FindOnTmdbAsync(TmdbMetadataProvider tmdb, string query, int? year, CancellationToken ct)
+    /// <summary>
+    /// Finds an AniList show or film at TMDB, which has logos and larger pictures. Only an animated one: many have a
+    /// live-action namesake.
+    /// </summary>
+    private static async Task<TitleDetails?> FindOnTmdbAsync(TmdbMetadataProvider tmdb, string query, TitleDetails title, CancellationToken ct)
     {
         if (query.Length == 0) return null;
         MetadataMatch? best = (await tmdb.SearchAsync(query, ct))
-            .Where(match => match.Format == MediaFormat.TvSeries && match.Genres?.Contains(MediaGenre.Animation) == true)
+            .Where(match => match.Format == (title.IsFilm ? MediaFormat.Film : MediaFormat.TvSeries) && match.Genres?.Contains(MediaGenre.Animation) == true)
             .Where(match => MetadataMatchScorer.ScoreTitles(query, match) >= MetadataMatchScorer.AcceptThreshold)
-            .OrderByDescending(match => match.Year is not null && match.Year == year)
+            .OrderByDescending(match => match.Year is not null && match.Year == title.FirstYear)
             .ThenByDescending(match => MetadataMatchScorer.ScoreTitles(query, match))
             .FirstOrDefault();
         return best is null ? null : await tmdb.GetTitleAsync(best.ProviderId, ct);

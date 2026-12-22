@@ -205,6 +205,13 @@
                 CornerRadius="{x:Bind GetOutlineCornerRadius(CornerRadius)}" />
         </Grid>
 
+        <!--  Behind the caption, where a page has artwork under its tiles.  -->
+        <Border
+            Grid.Row="1"
+            Margin="0,0,0,-4"
+            Background="{x:Bind CaptionBackground, Mode=OneWay}"
+            CornerRadius="6" />
+
         <!--
             This simulates the maximum amount of vertical space the text can occupy.
             Otherwise, on certain conditions, making the text larger can cause it to be cut off.
