@@ -8,10 +8,10 @@
   A personal media centre for Windows, built on Screenbox
 </p>
 
-https://github.com/user-attachments/assets/5b2e9b4d-9e11-4c70-a021-49513bddfe39
+https://github.com/user-attachments/assets/9d6087ac-e408-4f12-9505-868bbde79ce2
 
 <p align="center">
-  <sub>Three minutes, with sound. The app's screens are redrawn for the video. It contains flashing images and very fast cuts.</sub>
+  <sub>Three minutes, with sound. It opens on the original Screenbox, then shows Screenbox Enhanced 1.5.0 with its screens redrawn for the video. The part marked Coming in 2.0 is planned and not in the app yet. It contains flashing images and very fast cuts.</sub>
 </p>
 
 Screenbox Enhanced is a fork of [Screenbox](https://github.com/huynhsontung/Screenbox), the modern media player by [Tung Huynh](https://github.com/huynhsontung). Everything that makes Screenbox a fast, friendly player is still here. This fork adds a library layer on top, for people who keep a collection of series and films on their own drives.
@@ -32,9 +32,9 @@ Every folder shows how many episodes it holds and how many you haven't watched y
 
 Artwork comes from a `poster.jpg` or `folder.jpg` in the folder, an image you pick yourself, or a frame from the first episode. With [online metadata](#optional-online-posters) switched on, it can also come from AniList, Jikan or TMDB.
 
-### A page for every show and film
+### Pages for your shows and films
 
-Open a show and you get its artwork, a summary and its seasons. Each season has its episodes and its full cast, with the Japanese and English voices for anime. A film has a page of its own, with its story, length and cast. The details come from [online metadata](#optional-online-posters), and the pages stay plain while it is off.
+Open a show and you get its artwork, a summary and its seasons. Each season has its episodes and its full cast, with the Japanese and English voices for anime. A film in its own folder has a page too, with its story, length and cast. The details come from [online metadata](#optional-online-posters), and the pages stay plain while it is off.
 
 ![Screenshot of a show page, with its logo, summary and seasons, and artwork fading in from the top right.](/assets/images/docs/PC-ShowPage-Dark.png)
 
@@ -60,7 +60,7 @@ Episodes are marked watched as you finish them, and partly watched ones show how
 
 Home opens on the episode you were last watching, with a Resume button, followed by a Continue watching row, your genres and your recent media.
 
-![Screenshot of the Home page, with the last episode watched and its Resume button, a Continue watching row, and genre cards below.](/assets/images/docs/PC-HomeContinueWatching-Dark.png)
+![Screenshot of the Home page, with the logo of the show last watched, its Resume button, a Continue watching row, and genre cards below.](/assets/images/docs/PC-HomeContinueWatching-Dark.png)
 
 ### Skip the opening
 
@@ -68,7 +68,7 @@ When an episode has a chapter called Opening, OP or Intro, a Skip opening button
 
 ### Clip a section
 
-Mark the start and end of a section while a video plays, and save it as its own MKV or MP4 file at the original quality. The original file is never changed. If the sound is Dolby or DTS, which some apps and chats play silent, you can convert just the audio for sharing. Clipping works on MKV and MP4 files, and a clip can start slightly before your mark.
+Mark the start and end of a section while a video plays, and save it as its own MKV or MP4 file at the original quality. The original file is never changed. You can convert just the audio for sharing, which helps with Dolby and DTS sound that some apps and chats play silent. Clipping works on MKV and MP4 files, and a clip can start slightly before your mark.
 
 ### Audio and subtitles that stay put
 
@@ -106,7 +106,7 @@ Show what you're watching or listening to on Discord, with the show and episode,
 
 ### Optional online posters
 
-Turn on online metadata in Settings to fetch posters, summaries, casts and artwork from AniList, Jikan (an unofficial MyAnimeList API) and TMDB, using your own TMDB key. It is off by default and sends nothing until you switch it on. Only a cleaned-up folder or film name is sent, and your folders and files are never renamed. TMDB is the source for films. See the [privacy policy](PRIVACY.md).
+Turn on online metadata in Settings to fetch posters from AniList, Jikan (an unofficial MyAnimeList API) and TMDB, using your own TMDB key. Summaries, casts and artwork come from AniList and TMDB, and logos from TMDB. It is off by default and sends nothing until you switch it on. A cleaned-up folder or film name is sent, with a film's year and the app's language for TMDB, but never your files or their paths. Nothing is ever renamed. TMDB is the source for films. See the [privacy policy](PRIVACY.md).
 
 ![Screenshot of the Online metadata settings with AniList turned on.](/assets/images/docs/PC-OnlineMetadata-Dark.png)
 
@@ -129,8 +129,6 @@ Screenbox Enhanced is not on the Microsoft Store. Install it from the [latest re
 
 1. Under **Assets**, download the `.zip` file and extract it.
 2. Right-click `Install.ps1` and choose **Run with PowerShell**. The first time, it asks to trust the Screenbox Enhanced signing certificate (this needs administrator approval), then installs the app.
-
-The screenshots show the newest code, so some of what you see here may not be in the latest release yet. Building from source gives you all of it.
 
 The package is signed with this project's own certificate rather than one from a certificate authority, so Windows has to be told to trust it once. You can also build the app from source, as described below.
 
