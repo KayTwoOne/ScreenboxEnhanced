@@ -1,6 +1,7 @@
 using System;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
+using Screenbox.Helpers;
 using Windows.Foundation;
 using Windows.UI;
 using Windows.UI.Xaml;
@@ -37,7 +38,7 @@ public sealed partial class ColourThemeSwatch : UserControl
         SecondTileEdgeBrush.Color = colours.StrokeSubtle;
         ButtonBrush.Color = colours.Accent;
 
-        var tileCorners = new CornerRadius(theme.TileRadius / 2);
+        var tileCorners = new CornerRadius(AppearanceResources.GetTileRadius(option) / 2);
         FirstTile.CornerRadius = tileCorners;
         SecondTile.CornerRadius = tileCorners;
 

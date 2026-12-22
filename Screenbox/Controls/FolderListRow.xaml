@@ -24,7 +24,7 @@
             Width="32"
             Height="48"
             Background="{ThemeResource EmberSurfaceBrush}"
-            CornerRadius="3"
+            CornerRadius="{x:Bind helpers:AppearanceResources.SmallTileCornerRadius}"
             FlowDirection="LeftToRight">
             <FontIcon
                 AutomationProperties.AccessibilityView="Raw"

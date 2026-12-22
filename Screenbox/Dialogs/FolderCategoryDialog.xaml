@@ -5,6 +5,7 @@
     xmlns:converters="using:Screenbox.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Screenbox.Dialogs"
+    xmlns:helpers="using:Screenbox.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:strings="using:Screenbox.Strings"
     Background="{ThemeResource EmberSurfaceBrush}"
@@ -102,7 +103,7 @@
                             Height="32"
                             AutomationProperties.AccessibilityView="Raw"
                             Background="{ThemeResource EmberSurfaceHoverBrush}"
-                            CornerRadius="3">
+                            CornerRadius="{x:Bind helpers:AppearanceResources.SmallTileCornerRadius}">
                             <Grid>
                                 <FontIcon
                                     FontSize="16"

@@ -55,6 +55,59 @@ public sealed class GeneralSettingsAppearanceTests
     }
 
     [Test]
+    public async Task PosterCorners_StartAsEachThemeWasDrawn()
+    {
+        GeneralSettingsContext settings = new(new SettingsStorage(new PropertySet()));
+
+        foreach (ColourThemeOption theme in Enum.GetValues<ColourThemeOption>())
+        {
+            await Assert.That(settings.GetPosterCorners(theme))
+                .IsEqualTo(theme == ColourThemeOption.SilverScreen ? PosterCornersOption.Square : PosterCornersOption.Rounded);
+            await Assert.That(ColourThemes.GetTileRadius(theme, settings.GetPosterCorners(theme))).IsEqualTo(ColourThemes.Get(theme).TileRadius);
+        }
+    }
+
+    [Test]
+    public async Task PosterCorners_AreKeptPerTheme()
+    {
+        PropertySet storage = new();
+        new GeneralSettingsContext(new SettingsStorage(storage)).SetPosterCorners(ColourThemeOption.Tidepool, PosterCornersOption.Square);
+
+        // A new context, as after a restart
+        GeneralSettingsContext settings = new(new SettingsStorage(storage));
+
+        await Assert.That(settings.GetPosterCorners(ColourThemeOption.Tidepool)).IsEqualTo(PosterCornersOption.Square);
+        await Assert.That(settings.GetPosterCorners(ColourThemeOption.Ember)).IsEqualTo(PosterCornersOption.Rounded);
+        await Assert.That(settings.GetPosterCorners(ColourThemeOption.SilverScreen)).IsEqualTo(PosterCornersOption.Square);
+    }
+
+    /// <summary>Settings are stored by number, so these numbers must never move. An unknown one is drawn rounded.</summary>
+    [Test]
+    [Arguments(0, 12)]
+    [Arguments(1, 0)]
+    [Arguments(7, 12)]
+    public async Task StoredPosterCorners_KeepTheirMeaning(int stored, double expected)
+    {
+        GeneralSettingsContext settings = new(new SettingsStorage(new PropertySet { ["Appearance/PosterCorners/Tidepool"] = stored }));
+
+        await Assert.That(ColourThemes.GetTileRadius(ColourThemeOption.Tidepool, settings.GetPosterCorners(ColourThemeOption.Tidepool))).IsEqualTo(expected);
+    }
+
+    /// <summary>Silver Screen was drawn square, so it rounds as Ember does.</summary>
+    [Test]
+    [Arguments(ColourThemeOption.Ember, 6)]
+    [Arguments(ColourThemeOption.Matinee, 3)]
+    [Arguments(ColourThemeOption.SilverScreen, 6)]
+    [Arguments(ColourThemeOption.Tidepool, 12)]
+    [Arguments(ColourThemeOption.Mosslight, 8)]
+    [Arguments(ColourThemeOption.Afterglow, 14)]
+    public async Task PosterCorners_GiveEveryThemeBothShapes(ColourThemeOption theme, double rounded)
+    {
+        await Assert.That(ColourThemes.GetTileRadius(theme, PosterCornersOption.Rounded)).IsEqualTo(rounded);
+        await Assert.That(ColourThemes.GetTileRadius(theme, PosterCornersOption.Square)).IsEqualTo(0);
+    }
+
+    [Test]
     [Arguments(true, false, true, true)]
     [Arguments(true, false, false, false)]
     [Arguments(true, true, true, true)]

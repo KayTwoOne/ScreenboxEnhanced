@@ -55,6 +55,13 @@ public enum ButtonShapeOption
     Square
 }
 
+/// <summary>The corners of posters and tiles. Rounded is the curve the colour theme was drawn with.</summary>
+public enum PosterCornersOption
+{
+    Rounded,
+    Square
+}
+
 /// <summary>How the player's controls look.</summary>
 public enum PlayBarStyle
 {
