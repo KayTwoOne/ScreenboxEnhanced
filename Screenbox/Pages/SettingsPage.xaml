@@ -53,7 +53,7 @@
 
         <!--
             Choices in reading order, all one width, wrapping by rows. WinUI's own layout fills column by column, which put
-            90% alone under 75%. The page sets the columns: four, or two when four do not fit, so Bar size never leaves 125% alone.
+            90% alone under 75%. ChoicesLayout sets the columns.
         -->
         <Style x:Key="ChoiceRadioButtonsStyle" TargetType="muxc:RadioButtons">
             <Setter Property="IsTabStop" Value="False" />
@@ -63,12 +63,7 @@
                     <ControlTemplate TargetType="muxc:RadioButtons">
                         <muxc:ItemsRepeater x:Name="InnerRepeater">
                             <muxc:ItemsRepeater.Layout>
-                                <muxc:UniformGridLayout
-                                    ItemsStretch="Fill"
-                                    MaximumRowsOrColumns="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=MaxColumns}"
-                                    MinColumnSpacing="{StaticResource SettingsChoiceSpacing}"
-                                    MinItemWidth="{StaticResource SettingsChoiceWidth}"
-                                    MinRowSpacing="{StaticResource SettingsChoiceSpacing}" />
+                                <controls:ChoicesLayout MinItemWidth="{StaticResource SettingsChoiceWidth}" Spacing="{StaticResource SettingsChoiceSpacing}" />
                             </muxc:ItemsRepeater.Layout>
                         </muxc:ItemsRepeater>
                     </ControlTemplate>
@@ -556,9 +551,7 @@
                             HeaderIcon="{ui:FontIcon Glyph=&#xE743;}">
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsButtonShapeHeader}"
-                                MaxColumns="4"
                                 SelectedIndex="{x:Bind ViewModel.ButtonShape, Mode=TwoWay}"
-                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
                                 Style="{StaticResource ChoiceRadioButtonsStyle}">
                                 <RadioButton Content="{x:Bind strings:Resources.ButtonShapeStandard}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                                 <RadioButton Content="{x:Bind strings:Resources.ButtonShapeRounder}" Style="{StaticResource ChoiceRadioButtonStyle}" />
@@ -575,9 +568,7 @@
                             HeaderIcon="{ui:FontIcon Glyph=&#xE768;}">
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsPlayBarHeader}"
-                                MaxColumns="4"
                                 SelectedIndex="{x:Bind ViewModel.PlayBarStyle, Mode=TwoWay}"
-                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
                                 Style="{StaticResource ChoiceRadioButtonsStyle}">
                                 <RadioButton Content="{x:Bind strings:Resources.PlayBarStandard}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                                 <RadioButton Content="{x:Bind strings:Resources.PlayBarExpressive}" Style="{StaticResource ChoiceRadioButtonStyle}" />
@@ -593,9 +584,7 @@
                             HeaderIcon="{ui:FontIcon Glyph=&#xE740;}">
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsPlayBarSizeHeader}"
-                                MaxColumns="4"
                                 SelectedIndex="{x:Bind ViewModel.PlayBarSize, Mode=TwoWay}"
-                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
                                 Style="{StaticResource ChoiceRadioButtonsStyle}">
                                 <RadioButton Content="75%" Style="{StaticResource ChoiceRadioButtonStyle}" />
                                 <RadioButton Content="90%" Style="{StaticResource ChoiceRadioButtonStyle}" />
@@ -616,9 +605,7 @@
                             HeaderIcon="{ui:FontIcon Glyph=&#xE8B9;}">
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsPosterShapeHeader}"
-                                MaxColumns="4"
                                 SelectedIndex="{x:Bind ViewModel.PosterShape, Mode=TwoWay}"
-                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
                                 Style="{StaticResource ChoiceRadioButtonsStyle}">
                                 <RadioButton Content="{x:Bind strings:Resources.PosterShapePortrait}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                                 <RadioButton Content="{x:Bind strings:Resources.PosterShapeWide}" Style="{StaticResource ChoiceRadioButtonStyle}" />
@@ -635,9 +622,7 @@
                             <!--  The same chips as Accent colour, so a choice looks chosen the same way everywhere.  -->
                             <muxc:RadioButtons
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsTileSizeHeader}"
-                                MaxColumns="4"
                                 SelectedIndex="{x:Bind ViewModel.TileSize, Mode=TwoWay}"
-                                SizeChanged="ChoiceRadioButtons_OnSizeChanged"
                                 Style="{StaticResource ChoiceRadioButtonsStyle}">
                                 <RadioButton Content="{x:Bind strings:Resources.TileSizeSmall}" Style="{StaticResource ChoiceRadioButtonStyle}" />
                                 <RadioButton Content="{x:Bind strings:Resources.TileSizeMedium}" Style="{StaticResource ChoiceRadioButtonStyle}" />
@@ -1536,8 +1521,13 @@
                 <ctc:SettingsExpander
                     Margin="{StaticResource SettingsCardMargin}"
                     Description="{x:Bind strings:Resources.AboutBasedOn}"
-                    Header="{x:Bind strings:Resources.AppFriendlyName}"
-                    HeaderIcon="{ui:BitmapIcon Source=ms-appx:///Assets/StoreLogo.png}">
+                    Header="{x:Bind strings:Resources.AppFriendlyName}">
+                    <ctc:SettingsExpander.HeaderIcon>
+                        <BitmapIcon
+                            FlowDirection="LeftToRight"
+                            ShowAsMonochrome="False"
+                            UriSource="ms-appx:///Assets/StoreLogo.png" />
+                    </ctc:SettingsExpander.HeaderIcon>
                     <TextBlock
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         IsTextSelectionEnabled="True"

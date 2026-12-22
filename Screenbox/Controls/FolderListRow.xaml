@@ -79,7 +79,7 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="WatchedColumn.Width" Value="*" />
-                        <Setter Target="RuntimeColumn.Width" Value="80" />
+                        <Setter Target="RuntimeColumn.Width" Value="{x:Bind RuntimeWidth}" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

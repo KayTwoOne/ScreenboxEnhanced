@@ -4,6 +4,8 @@ using Screenbox.Core.Helpers;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 using Windows.UI;
+using Windows.UI.Core;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
@@ -18,6 +20,7 @@ public sealed partial class TitleLogo : UserControl
     // Enough to tell pale letters from dark ones, whatever size the logo comes in.
     private const uint SampleWidth = 190;
 
+    private readonly AccessibilitySettings _accessibility = new();
     private byte[]? _pixels;
 
     /// <summary>Raised when <see cref="IsReadable"/> may have changed: the logo has arrived, or the theme is another one.</summary>
@@ -30,7 +33,12 @@ public sealed partial class TitleLogo : UserControl
     {
         this.InitializeComponent();
         ActualThemeChanged += (_, _) => Measure();
+        Loaded += (_, _) => _accessibility.HighContrastChanged += OnHighContrastChanged;
+        Unloaded += (_, _) => _accessibility.HighContrastChanged -= OnHighContrastChanged;
     }
+
+    // Raised off the UI thread, and before the page's colour has changed.
+    private void OnHighContrastChanged(AccessibilitySettings sender, object args) => _ = Dispatcher.RunAsync(CoreDispatcherPriority.Low, Measure);
 
     /// <summary>Loads a logo. Throws when it cannot be read.</summary>
     /// <param name="url">Where it is.</param>

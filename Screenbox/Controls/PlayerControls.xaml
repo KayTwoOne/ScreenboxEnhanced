@@ -618,6 +618,7 @@
             <StackPanel
                 x:Name="MarkButtons"
                 Grid.Column="1"
+                FlowDirection="LeftToRight"
                 Orientation="Horizontal"
                 Visibility="{x:Bind Clip.IsClipping, Mode=OneWay}">
                 <Button

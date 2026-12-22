@@ -48,15 +48,12 @@
                     </TextBlock>
                     <StackPanel
                         Margin="0,2,0,0"
+                        Opacity="{ThemeResource TextFillColorSecondaryOpacity}"
                         Orientation="Horizontal"
                         Spacing="6"
                         Visibility="{x:Bind HasNote, Mode=OneWay}">
-                        <FontIcon
-                            FontSize="12"
-                            Foreground="{ThemeResource EmberTextMutedBrush}"
-                            Glyph="&#xE718;" />
+                        <FontIcon FontSize="12" Glyph="&#xE718;" />
                         <TextBlock
-                            Foreground="{ThemeResource EmberTextMutedBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{x:Bind Note, Mode=OneWay}"
                             TextTrimming="{StaticResource MenuFlyoutItemTextTrimming}" />

@@ -7,6 +7,7 @@
     xmlns:contract13NotPresent="http://schemas.microsoft.com/winfx/2006/xaml/presentation?IsApiContractNotPresent(Windows.Foundation.UniversalApiContract,13)"
     xmlns:controls="using:Screenbox.Controls"
     xmlns:converters="using:Screenbox.Converters"
+    xmlns:ctc="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:extensions="using:Screenbox.Extensions"
     xmlns:flyouts="using:Screenbox.Flyouts"
@@ -306,6 +307,7 @@
                 </Border>
             </Canvas>
 
+            <!--  Not synchronised, or the grid quietly selects the grouped view's current folder and a new category takes it.  -->
             <GridView
                 x:Name="FolderView"
                 Grid.Row="1"
@@ -320,6 +322,7 @@
                 DragOver="FolderView_OnDragOver"
                 Drop="FolderView_OnDrop"
                 IsItemClickEnabled="True"
+                IsSynchronizedWithCurrentItem="False"
                 ItemClick="FolderView_OnItemClick"
                 ItemContainerStyle="{StaticResource GridViewItemMediaCardStyle}"
                 Loaded="FolderView_OnLoaded"
@@ -362,7 +365,6 @@
                             <DataTemplate x:DataType="viewModels:FolderCategoryGroup">
                                 <Grid Margin="{x:Bind pages:FolderViewPage.GetCategoryHeaderMargin(IsFirst)}" ColumnSpacing="14">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
@@ -370,49 +372,62 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <!--  The name, count and chevron are one button that collapses the section. The chevron's direction says which way it is, not colour.  -->
-                                    <!--  The padding and the title's 2 px overhang centre the capitals in the box to the nearest pixel, measured at 100%.  -->
-                                    <Button
-                                        Padding="4,3,10,0"
-                                        AutomationProperties.HeadingLevel="Level3"
-                                        AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryHeaderName(Name, FolderCount, FileCount, IsCollapsed), Mode=OneWay}"
-                                        Click="CategoryHeader_OnClick"
-                                        Style="{StaticResource SubtleButtonStyle}">
-                                        <StackPanel Orientation="Horizontal" Spacing="12">
-                                            <FontIcon
-                                                VerticalAlignment="Center"
-                                                FontSize="16"
-                                                Glyph="{x:Bind pages:FolderViewPage.GetChevronGlyph(IsCollapsed), Mode=OneWay}"
-                                                MirroredWhenRightToLeft="True" />
-                                            <TextBlock
-                                                Margin="0,0,0,-2"
-                                                Style="{StaticResource SectionHeaderTextBlockStyle}"
-                                                Text="{x:Bind pages:FolderViewPage.GetCategoryName(Name)}" />
-                                            <TextBlock
-                                                Margin="0,0,0,1"
-                                                VerticalAlignment="Bottom"
-                                                FontSize="28"
-                                                Foreground="{ThemeResource EmberTextMutedBrush}"
-                                                LineHeight="36"
-                                                Style="{StaticResource FigureTextBlockStyle}"
-                                                Text="{x:Bind pages:FolderViewPage.GetFolderCountLabel(FolderCount, FileCount), Mode=OneWay}" />
-                                        </StackPanel>
-                                    </Button>
-                                    <!--  An edge for the section without a box: a hairline that fades out to the right.  -->
-                                    <Rectangle
-                                        Grid.Column="1"
-                                        Height="1"
-                                        VerticalAlignment="Center">
-                                        <Rectangle.Fill>
-                                            <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                                                <GradientStop Offset="0" Color="{Binding Color, Source={ThemeResource EmberStrokeSubtleBrush}}" />
-                                                <GradientStop Offset="1" Color="Transparent" />
-                                            </LinearGradientBrush>
-                                        </Rectangle.Fill>
-                                    </Rectangle>
+                                    <!--  A long name gives way to the options button.  -->
+                                    <ctc:DockPanel LastChildFill="True">
+                                        <!--  The name, count and chevron are one button that collapses the section. The chevron's direction says which way it is, not colour.  -->
+                                        <!--  The padding and the title's 2 px overhang centre the capitals in the box to the nearest pixel, measured at 100%.  -->
+                                        <Button
+                                            Padding="4,3,10,0"
+                                            ctc:DockPanel.Dock="Left"
+                                            AutomationProperties.HeadingLevel="Level3"
+                                            AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryHeaderName(Name, FolderCount, FileCount, IsCollapsed), Mode=OneWay}"
+                                            Click="CategoryHeader_OnClick"
+                                            Style="{StaticResource SubtleButtonStyle}">
+                                            <Grid ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon
+                                                    VerticalAlignment="Center"
+                                                    FontSize="16"
+                                                    Glyph="{x:Bind pages:FolderViewPage.GetChevronGlyph(IsCollapsed), Mode=OneWay}"
+                                                    MirroredWhenRightToLeft="True" />
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    Margin="0,0,0,-2"
+                                                    Style="{StaticResource SectionHeaderTextBlockStyle}"
+                                                    Text="{x:Bind pages:FolderViewPage.GetCategoryName(Name)}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap" />
+                                                <TextBlock
+                                                    Grid.Column="2"
+                                                    Margin="0,0,0,1"
+                                                    VerticalAlignment="Bottom"
+                                                    FontSize="28"
+                                                    LineHeight="36"
+                                                    Opacity="{ThemeResource TextFillColorSecondaryOpacity}"
+                                                    Style="{StaticResource FigureTextBlockStyle}"
+                                                    Text="{x:Bind pages:FolderViewPage.GetFolderCountLabel(FolderCount, FileCount), Mode=OneWay}" />
+                                            </Grid>
+                                        </Button>
+                                        <!--  An edge for the section without a box: a hairline that fades out to the right.  -->
+                                        <Rectangle
+                                            Height="1"
+                                            Margin="14,0,0,0"
+                                            VerticalAlignment="Center">
+                                            <Rectangle.Fill>
+                                                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                                    <GradientStop Offset="0" Color="{Binding Color, Source={ThemeResource EmberStrokeSubtleBrush}}" />
+                                                    <GradientStop Offset="1" Color="Transparent" />
+                                                </LinearGradientBrush>
+                                            </Rectangle.Fill>
+                                        </Rectangle>
+                                    </ctc:DockPanel>
                                     <!--  4 px in from the list's edge, so it ends where the page's header buttons end.  -->
                                     <Button
-                                        Grid.Column="2"
+                                        Grid.Column="1"
                                         Width="40"
                                         Height="40"
                                         Margin="0,0,4,0"
@@ -426,7 +441,7 @@
                                     </Button>
                                     <TextBlock
                                         Grid.Row="1"
-                                        Grid.ColumnSpan="3"
+                                        Grid.ColumnSpan="2"
                                         Margin="4,4,0,0"
                                         Foreground="{ThemeResource EmberTextMutedBrush}"
                                         Text="{x:Bind strings:Resources.CategoryEmpty}"
@@ -538,7 +553,7 @@
                 Padding="12,6,6,6"
                 ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -555,11 +570,13 @@
                     x:Name="SelectAllFoldersBox"
                     VerticalAlignment="Center"
                     Click="SelectAllFolders_OnClick"
-                    IsThreeState="False" />
+                    IsThreeState="False">
+                    <TextBlock x:Name="SelectAllFoldersText" TextTrimming="CharacterEllipsis" />
+                </CheckBox>
                 <Button
                     x:Name="MoveSelectionButton"
                     Grid.Column="1"
-                    Height="36"
+                    MinHeight="36"
                     Padding="14,0"
                     AutomationProperties.Name="{x:Bind strings:Resources.MoveToCategory}"
                     Click="MoveSelection_OnClick"
@@ -568,13 +585,16 @@
                     Style="{StaticResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="16" Glyph="&#xE8EC;" />
-                        <TextBlock FontWeight="ExtraBold" Text="{x:Bind strings:Resources.MoveToCategory}" />
+                        <TextBlock
+                            x:Name="MoveSelectionText"
+                            FontWeight="ExtraBold"
+                            Text="{x:Bind strings:Resources.MoveToCategory}" />
                         <FontIcon FontSize="10" Glyph="&#xE70D;" />
                     </StackPanel>
                 </Button>
                 <Button
                     Grid.Column="2"
-                    Height="36"
+                    MinHeight="36"
                     Click="CancelSelection_OnClick"
                     Content="{x:Bind strings:Resources.Cancel}"
                     CornerRadius="{ThemeResource MediumControlCornerRadius}"

@@ -139,27 +139,30 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button
                     x:Name="BackButton"
                     Click="BackButton_OnClick"
                     Content="{x:Bind strings:Resources.Back}"
                     Style="{StaticResource OutlineButtonStyle}" />
-                <Button
-                    Grid.Column="2"
-                    Click="SkipButton_OnClick"
-                    Content="{x:Bind strings:Resources.FirstRunSkip}"
-                    Style="{StaticResource OutlineButtonStyle}" />
-                <Button
-                    x:Name="NextButton"
-                    Grid.Column="3"
-                    Height="44"
-                    Padding="20,0"
-                    Click="NextButton_OnClick"
-                    CornerRadius="{ThemeResource TallControlCornerRadius}"
-                    Style="{StaticResource AccentButtonStyle}" />
+                <!--  Wraps when large text leaves no room for both on one line.  -->
+                <ctc:WrapPanel
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    HorizontalSpacing="10"
+                    VerticalSpacing="8">
+                    <Button
+                        Click="SkipButton_OnClick"
+                        Content="{x:Bind strings:Resources.FirstRunSkip}"
+                        Style="{StaticResource OutlineButtonStyle}" />
+                    <Button
+                        x:Name="NextButton"
+                        MinHeight="44"
+                        Padding="20,0"
+                        Click="NextButton_OnClick"
+                        CornerRadius="{ThemeResource TallControlCornerRadius}"
+                        Style="{StaticResource AccentButtonStyle}" />
+                </ctc:WrapPanel>
             </Grid>
         </Grid>
     </Grid>

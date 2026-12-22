@@ -73,6 +73,8 @@ public sealed partial class MainPage : Page, IContentFrame
     public MainPage()
     {
         InitializeComponent();
+        // WinUI gives the search box a fixed 40 px, which cuts off Windows' larger text.
+        NavView.Resources["NavigationViewAutoSuggestAreaHeight"] = 40 + 16 * (new UISettings().TextScaleFactor - 1);
 
         _pages = new Dictionary<string, Type>
         {

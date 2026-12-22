@@ -19,6 +19,7 @@ using Screenbox.Helpers;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.Storage;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Text;
 using Windows.UI.Xaml.Controls;
@@ -77,6 +78,7 @@ public sealed partial class FolderViewPage : Page
         Title = Ioc.Default.GetRequiredService<TitlePageViewModel>();
         SetUpTitle();
         FolderView.ChoosingItemContainer += FolderViewOnChoosingItemContainer;
+        SizeChanged += (_, _) => FitSelectionBar();
         _tileTemplate = FolderView.ItemTemplate;
         _tileStyle = FolderView.ItemContainerStyle;
 
@@ -452,12 +454,18 @@ public sealed partial class FolderViewPage : Page
     {
         int chosen = SelectedFolders().Count;
         int all = SelectableFolders().Count;
-        SelectAllFoldersBox.Content = Strings.Resources.FoldersSelected(chosen);
+        SelectAllFoldersText.Text = Strings.Resources.FoldersSelected(chosen);
         SelectAllFoldersBox.IsChecked = chosen > 0 && chosen == all;
         // The count is the box's name; what it does is its help text.
+        Windows.UI.Xaml.Automation.AutomationProperties.SetName(SelectAllFoldersBox, SelectAllFoldersText.Text);
         Windows.UI.Xaml.Automation.AutomationProperties.SetHelpText(SelectAllFoldersBox, Strings.Resources.SelectAll);
         MoveSelectionButton.IsEnabled = chosen > 0;
+        FitSelectionBar();
     }
+
+    /// <summary>Drops the move button's words when large text leaves the count too little room. Its name stays for screen readers.</summary>
+    private void FitSelectionBar() =>
+        MoveSelectionText.Visibility = ActualWidth >= 480 * new UISettings().TextScaleFactor ? Visibility.Visible : Visibility.Collapsed;
 
     private void SelectAllFolders_OnClick(object sender, RoutedEventArgs e)
     {
@@ -735,6 +743,7 @@ public sealed partial class FolderViewPage : Page
             PrimaryButtonText = Strings.Resources.Delete,
             CloseButtonText = Strings.Resources.Cancel,
             DefaultButton = ContentDialogButton.Close,
+            FlowDirection = GlobalizationHelper.GetFlowDirection(),
             Style = (Style)Application.Current.Resources["EmberContentDialogStyle"],
             Background = (Windows.UI.Xaml.Media.Brush)Application.Current.Resources["EmberSurfaceBrush"]
         };

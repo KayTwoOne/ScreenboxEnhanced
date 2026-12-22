@@ -9,6 +9,7 @@ using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Core.ViewModels;
+using Screenbox.Helpers;
 using Windows.System;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -45,6 +46,7 @@ public sealed partial class FindMatchDialog : ContentDialog
         _logger = DefaultLogging.CreateLogger<FindMatchDialog>();
         ViewModel = Ioc.Default.GetRequiredService<FindMatchViewModel>();
         InitializeComponent();
+        FlowDirection = GlobalizationHelper.GetFlowDirection();
     }
 
     /// <summary>Shows the dialog. True when the folder's match changed, so its poster may have too.</summary>

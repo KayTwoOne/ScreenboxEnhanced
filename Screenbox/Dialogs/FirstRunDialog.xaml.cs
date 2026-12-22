@@ -57,6 +57,7 @@ public sealed partial class FirstRunDialog : ContentDialog
         ViewModel = Ioc.Default.GetRequiredService<SettingsPageViewModel>();
         _library = Ioc.Default.GetRequiredService<LibraryContext>();
         InitializeComponent();
+        FlowDirection = GlobalizationHelper.GetFlowDirection();
         AddThemes();
         ShowStep();
         ApplySize();

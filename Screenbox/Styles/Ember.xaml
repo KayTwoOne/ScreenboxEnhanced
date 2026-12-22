@@ -267,12 +267,12 @@
 
         <!--  Every token gives way to a Windows system colour. WinUI's own brushes already do, so nothing else is replaced here.  -->
         <ResourceDictionary x:Key="HighContrast">
-            <!--  Tokens  -->
+            <!--  Tokens. Hover and pressed stay the window colour, as the text on them does not turn into highlight text; an edge or the text shows the state.  -->
             <StaticResource x:Key="EmberPageBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberPageTopBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberSurfaceBrush" ResourceKey="SystemColorWindowColorBrush" />
-            <StaticResource x:Key="EmberSurfaceHoverBrush" ResourceKey="SystemColorHighlightColorBrush" />
-            <StaticResource x:Key="EmberSurfacePressedBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="EmberSurfaceHoverBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="EmberSurfacePressedBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberOverlayBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="EmberStrokeSubtleBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="EmberStrokeControlBrush" ResourceKey="SystemColorWindowTextColorBrush" />

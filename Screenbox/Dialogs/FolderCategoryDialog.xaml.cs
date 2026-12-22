@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
+using Screenbox.Helpers;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -73,6 +74,7 @@ public sealed partial class FolderCategoryDialog : ContentDialog
 
         Rows = folders.Select(folder => new FolderCategoryRow(folder, categoryOf.GetValueOrDefault(folder.Path))).ToList();
         this.InitializeComponent();
+        FlowDirection = GlobalizationHelper.GetFlowDirection();
         Title = categoryId is null ? Strings.Resources.NewCategory : Strings.Resources.EditCategory;
         NameBox.Text = name;
         UpdateName();

@@ -2,6 +2,7 @@ using System;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Services;
 using Screenbox.Helpers;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Automation;
 using Windows.UI.Xaml.Controls;
@@ -18,6 +19,9 @@ public sealed partial class GenreCardView : UserControl
     private const double PosterWidth = 80;
     private const double PosterHeight = 120;
     private const double Ring = 2;
+
+    // Windows' larger text makes the name and count taller. The posters start lower by as much, and the card grows with them.
+    private static readonly double TextRoom = 24 * (new UISettings().TextScaleFactor - 1);
 
     private GenreCard? _genre;
 
@@ -36,6 +40,7 @@ public sealed partial class GenreCardView : UserControl
     public GenreCardView()
     {
         InitializeComponent();
+        Card.Height += TextRoom;
     }
 
     private void Show(GenreCard genre)
@@ -59,6 +64,8 @@ public sealed partial class GenreCardView : UserControl
                 CornerRadius = new CornerRadius(4 + Ring),
                 Child = new Border
                 {
+                    // A picture is not mirrored with the page.
+                    FlowDirection = FlowDirection.LeftToRight,
                     CornerRadius = new CornerRadius(4),
                     Background = new ImageBrush
                     {
@@ -74,7 +81,7 @@ public sealed partial class GenreCardView : UserControl
             };
             poster.SetBinding(Border.BackgroundProperty, new Binding { Source = Card, Path = new PropertyPath("Background") });
             Canvas.SetLeft(poster, -(12 + 40 * place + PosterWidth + Ring));
-            Canvas.SetTop(poster, 56 + 12 * place - Ring);
+            Canvas.SetTop(poster, 56 + TextRoom + 12 * place - Ring);
             Posters.Children.Add(poster);
         }
     }
