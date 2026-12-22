@@ -215,6 +215,31 @@ public sealed class TitleDetailsServiceTests
     }
 
     [Test]
+    [Arguments(2021, "https://image.tmdb.org/t/p/original/right.png")]
+    [Arguments(2019, null)]
+    public async Task AnAniListShow_IsFoundAtTmdbWithoutItsSubtitle_OnlyFromTheSameYear(int year, string? logo)
+    {
+        using var fixture = new TestDirectoryFixture();
+        StubHttpMessageHandler handler = new((request, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(request.RequestUri!.AbsolutePath switch
+            {
+                "/3/search/tv" => $$"""
+                    {"results":[{"id":8,"name":"Lantern Hours: The Long Way Back to Harbour","genre_ids":[16],"first_air_date":"{{year}}-04-01"}]}
+                    """,
+                "/3/tv/8" => """{"images":{"logos":[{"file_path":"/right.png","iso_639_1":"en"}]}}""",
+                _ => """{"results":[]}"""
+            })
+        }));
+        (TitleDetailsService service, _, _) = await CreateAsync(fixture, new FakeDetailsProvider("anilist"),
+            new TmdbMetadataProvider(new HttpClient(handler), "key"));
+
+        TitleDetails? title = await service.GetTitleAsync(new TitleMatch("anilist", "1", null, "Lantern Hours"), CancellationToken.None);
+
+        await Assert.That(title?.LogoUrl).IsEqualTo(logo);
+    }
+
+    [Test]
     public async Task AnAniListShow_TakesItsLogoFromTheAnimatedNamesakeAtTmdb()
     {
         using var fixture = new TestDirectoryFixture();

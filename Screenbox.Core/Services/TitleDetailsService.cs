@@ -123,7 +123,9 @@ public sealed class TitleDetailsService : ITitleDetailsService
         if (query.Length == 0) return null;
         MetadataMatch? best = (await tmdb.SearchAsync(query, ct))
             .Where(match => match.Format == (title.IsFilm ? MediaFormat.Film : MediaFormat.TvSeries) && match.Genres?.Contains(MediaGenre.Animation) == true)
-            .Where(match => MetadataMatchScorer.ScoreTitles(query, match) >= MetadataMatchScorer.AcceptThreshold)
+            // A folder often leaves out a long subtitle, which alone puts the score too low.
+            .Where(match => MetadataMatchScorer.ScoreTitles(query, match) >= MetadataMatchScorer.AcceptThreshold
+                || (match.Year is not null && match.Year == title.FirstYear && match.Title.StartsWith(query + ":", StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(match => match.Year is not null && match.Year == title.FirstYear)
             .ThenByDescending(match => MetadataMatchScorer.ScoreTitles(query, match))
             .FirstOrDefault();
