@@ -72,20 +72,20 @@ public sealed class MetadataProviderFactoryTests
     }
 
     [Test]
-    public async Task GetEnabledProviders_CalledTwice_SucceedsBothTimesWithFreshInstances()
+    public async Task GetEnabledProviders_CalledTwice_MakesTmdbAnewForAChangedKey_AndKeepsAniList()
     {
-        // The coordinator asks anew on every scrape. Each call must construct fresh provider
-        // instances - only the shared HttpClient behind them is reused, which is an implementation
-        // detail this test cannot observe directly, but a second call must at least succeed cleanly.
-        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataUseAniList = true };
+        // The coordinator asks anew on every scrape, so a TMDB key typed since the last one is used. AniList remembers
+        // which seasons belong together, which would be lost with a new instance.
+        var settings = new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataUseAniList = true, MetadataUseTmdb = true };
         using var factory = new MetadataProviderFactory(settings, NullLoggerFactory.Instance);
 
         IReadOnlyList<IMetadataProvider> first = factory.GetEnabledProviders();
         IReadOnlyList<IMetadataProvider> second = factory.GetEnabledProviders();
 
-        await Assert.That(first).Count().IsEqualTo(1);
-        await Assert.That(second).Count().IsEqualTo(1);
-        await Assert.That(ReferenceEquals(first[0], second[0])).IsFalse();
+        await Assert.That(first).Count().IsEqualTo(2);
+        await Assert.That(second).Count().IsEqualTo(2);
+        await Assert.That(ReferenceEquals(first[0], second[0])).IsTrue();
+        await Assert.That(ReferenceEquals(first[1], second[1])).IsFalse();
     }
 
     [Test]

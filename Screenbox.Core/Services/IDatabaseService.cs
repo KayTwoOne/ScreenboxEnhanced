@@ -7,8 +7,8 @@ namespace Screenbox.Core.Services;
 
 /// <summary>
 /// Manages the application's SQLite database.
-/// Cache tables (<c>library_folders</c>, <c>media_records</c>, <c>playback_progress</c>, <c>folder_scrape_cache</c> and
-/// <c>recent_entries</c>) are rebuildable. <c>playlists</c>, <c>playlist_items</c>, <c>folder_metadata</c> and the other
+/// Cache tables (<c>library_folders</c>, <c>media_records</c>, <c>playback_progress</c>, <c>folder_scrape_cache</c>,
+/// <c>metadata_details</c>, <c>title_details</c> and <c>recent_entries</c>) are rebuildable. <c>playlists</c>, <c>playlist_items</c>, <c>folder_metadata</c> and the other
 /// durable tables hold user data that cannot be reconstructed, so schema changes migrate them rather than dropping them.
 /// Recovery from a corrupt file salvages only the playlists; the damaged file is kept as <c>screenbox.db.corrupt</c>.
 /// </summary>

@@ -22,7 +22,7 @@ namespace Screenbox.Core.Services;
 /// is null or empty, <see cref="SearchAsync"/> returns an empty result immediately and issues no
 /// HTTP request, since a request without a key is destined to fail with 401.
 /// </summary>
-public sealed class TmdbMetadataProvider : IMetadataProvider
+public sealed partial class TmdbMetadataProvider : ITitleDetailsProvider
 {
     private const string Endpoint = "https://api.themoviedb.org/3/";
 

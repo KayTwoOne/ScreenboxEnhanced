@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace Screenbox.Core.Models.Serialization;
@@ -13,6 +14,11 @@ namespace Screenbox.Core.Models.Serialization;
 [JsonSerializable(typeof(AniListResponse))]
 [JsonSerializable(typeof(JikanResponse))]
 [JsonSerializable(typeof(TmdbSearchResponse))]
+[JsonSerializable(typeof(TmdbSeries))]
+[JsonSerializable(typeof(TmdbSeason))]
+[JsonSerializable(typeof(TmdbCredits))]
+[JsonSerializable(typeof(TitleDetails))]
+[JsonSerializable(typeof(List<CastCredit>))]
 [JsonSerializable(typeof(GitHubRelease))]
 public sealed partial class MetadataJsonContext : JsonSerializerContext
 {

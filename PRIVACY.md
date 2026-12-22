@@ -9,7 +9,7 @@ Your library, watch history, playback positions, custom titles and custom poster
 Screenbox Enhanced sends no crash reports, usage data or telemetry of any kind.
 
 ## Optional online metadata
-Screenbox Enhanced can look up series titles, synopses, release years, genres and poster art online. **This is off by default, and the app makes no request to any metadata service until you turn on Settings > Libraries > Online metadata.**
+Screenbox Enhanced can look up series titles, synopses, release years, genres, casts, logos and artwork online. **This is off by default, and the app makes no request to any metadata service until you turn on Settings > Libraries > Online metadata.**
 
 When it is on, a lookup works as follows:
 
@@ -18,8 +18,9 @@ When it is on, a lookup works as follows:
   - [AniList](https://anilist.co) (`graphql.anilist.co`)
   - [Jikan](https://jikan.moe), an unofficial MyAnimeList API (`api.jikan.moe`)
   - [TMDB](https://www.themoviedb.org) (`api.themoviedb.org`), which needs your own API key
+- **Show and season pages** ask for the matched show by its number at AniList or TMDB when you open its folder, for its summary, seasons, cast, logo and artwork. For a show matched at AniList, TMDB is also searched by its name when you have TMDB on, as only TMDB has logos. The pictures load from the service's own image servers (`anilist.co` and `image.tmdb.org`). Details are kept on your device for up to 180 days, so a page opens without asking again each time.
 - **Poster images** are downloaded over HTTPS from the address the service returns, and saved locally.
-- **Your TMDB API key** is stored in the app's local settings on your device. It is sent only to TMDB, with a search or when you choose Test, and it is never logged.
+- **Your TMDB API key** is stored in the app's local settings on your device. It is sent only to TMDB, with a search or lookup or when you choose Test, and it is never logged.
 
 Each service's own privacy policy governs what it does with the requests it receives. You can turn the feature off at any time. Already-downloaded posters, synopses, release years and genres stay on your device until you change or remove them. A lookup never renames your folders: the names you see are always your own.
 

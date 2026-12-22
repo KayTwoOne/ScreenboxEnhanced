@@ -76,7 +76,7 @@ public sealed partial class FindMatchViewModel : ObservableObject
         Query = year is null ? title : $"{title} ({year})";
         IsPinned = (await _database.LoadFolderMetadataAsync(folderPath))?.ProviderPin is { Length: > 0 };
         _currentKey = await _database.LoadScrapeCacheAsync(folderPath) is { Provider.Length: > 0, ProviderId.Length: > 0 } cache
-            ? cache.Provider + ":" + cache.ProviderId
+            ? cache.Provider + ":" + TmdbMetadataProvider.GetShowId(cache.ProviderId)
             : null;
         await SearchAsync();
     }

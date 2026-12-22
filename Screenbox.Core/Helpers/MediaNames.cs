@@ -175,7 +175,8 @@ public static partial class MediaNames
 
     private static string? NonEmpty(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private static int? SeasonOf(string folder) =>
+    /// <summary>The season a folder is named for, such as 2 for "Season 2" and "Kestrel Road 2nd Season", or null.</summary>
+    public static int? SeasonOf(string folder) =>
         SeasonFolderRegex().Match(folder) is { Success: true } match
             ? int.Parse(match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value, CultureInfo.InvariantCulture)
             : null;

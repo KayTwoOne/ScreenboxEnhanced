@@ -63,7 +63,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     /// <para>
     /// A specials folder (e.g. "Extras", "NCOP &amp; NCED") is not part of any series and is not scraped at all. A bare
     /// season folder (e.g. "Season 1") is searched under its parent folder's name, but keeps its own name and may
-    /// receive the series poster, nothing more.
+    /// receive a poster, nothing more. A season folder gets the match of its own season when the source has one.
     /// </para>
     /// <para>
     /// A scrape never writes the folder's title. <c>custom_title</c> is user data; the scraped
@@ -112,7 +112,8 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             return false;
         }
 
-        (MetadataMatch? accepted, string? providerName) = await FindBestMatchAsync(query, year, isFilm, ct);
+        (MetadataMatch? accepted, IMetadataProvider? provider) = await FindBestMatchAsync(query, year, isFilm, ct);
+        string? providerName = provider?.Name;
 
         // Reaching FindBestMatchAsync means at least one provider request was made, whether or not
         // it produced an accepted match.
@@ -127,6 +128,21 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
             }
 
             return true;
+        }
+
+        if (!isFilm && provider is ITitleDetailsProvider details && MediaNames.SeasonOf(folderName) is { } season)
+        {
+            // A search finds the show. Its seasons have posters, years and summaries of their own.
+            await _delay(_interFolderDelay, ct);
+            if (await details.FindSeasonAsync(accepted.ProviderId, season, ct) is { } own)
+            {
+                accepted = own with
+                {
+                    PosterUrl = own.PosterUrl ?? accepted.PosterUrl,
+                    Synopsis = string.IsNullOrWhiteSpace(own.Synopsis) ? accepted.Synopsis : own.Synopsis,
+                    Genres = own.Genres is { Count: > 0 } ? own.Genres : accepted.Genres
+                };
+            }
         }
 
         await _databaseService.SaveScrapeCacheAsync(new FolderScrapeCacheDto
@@ -271,7 +287,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
     /// there the year only decides between equal titles.
     /// </para>
     /// </summary>
-    private async Task<(MetadataMatch? Match, string? ProviderName)> FindBestMatchAsync(
+    private async Task<(MetadataMatch? Match, IMetadataProvider? Provider)> FindBestMatchAsync(
         string query, int? year, bool isFilm, CancellationToken ct)
     {
         // Providers are only ever asked for here, after the caller has already confirmed the
@@ -295,7 +311,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
 
             if (best is { Confidence: >= MetadataMatchScorer.AcceptThreshold })
             {
-                return (best, provider.Name);
+                return (best, provider);
             }
 
             // Every candidate from this provider scored below the threshold - the same as an empty
