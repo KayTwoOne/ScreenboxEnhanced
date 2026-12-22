@@ -8,10 +8,23 @@ using Windows.UI.Xaml.Controls;
 
 namespace Screenbox.Controls;
 
-/// <summary>A show's years, seasons and genres, and the start of its summary, which More opens. Home shows the summary alone.</summary>
+/// <summary>A show's years, seasons and genres, or a film's year, length and genres, and the start of its summary, which More opens. Home shows the summary alone.</summary>
 public sealed partial class TitleIntro : UserControl
 {
     private const int MostGenres = 3;
+
+    public static readonly DependencyProperty LengthProperty = DependencyProperty.Register(
+        nameof(Length), typeof(TimeSpan), typeof(TitleIntro), new PropertyMetadata(TimeSpan.Zero, static (d, _) => ((TitleIntro)d).ShowMeta()));
+
+    private TitleDetails? _details;
+    private int _seasons;
+
+    /// <summary>Gets or sets how long a film is, or zero until that is known and for a show.</summary>
+    public TimeSpan Length
+    {
+        get => (TimeSpan)GetValue(LengthProperty);
+        set => SetValue(LengthProperty, value);
+    }
 
     /// <summary>Gets or sets how many lines of the summary show before More is pressed.</summary>
     public int ClosedLines { get; set; } = 4;
@@ -24,6 +37,15 @@ public sealed partial class TitleIntro : UserControl
 
     public void Show(TitleDetails details, int seasons)
     {
+        _details = details;
+        _seasons = seasons;
+        ShowMeta();
+        ShowSummary(details.Synopsis);
+    }
+
+    private void ShowMeta()
+    {
+        if (_details is not { } details) return;
         List<string> parts = [];
         if (details.FirstYear is { } first)
         {
@@ -32,11 +54,11 @@ public sealed partial class TitleIntro : UserControl
             parts.Add(last > first ? Strings.Resources.TitleYears(first.ToString(), last.ToString()) : first.ToString());
         }
 
-        if (seasons > 0) parts.Add(Strings.Resources.SeasonsCount(seasons));
+        if (_seasons > 0) parts.Add(Strings.Resources.SeasonsCount(_seasons));
+        if (Length > TimeSpan.Zero) parts.Add(ItemLabelHelper.GetLengthLabel(Length));
         if (details.Genres.Count > 0) parts.Add(string.Join(", ", details.Genres.Take(MostGenres).Select(GenreNames.Get)));
         MetaText.Text = string.Join(" \u00B7 ", parts);
         MetaText.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ShowSummary(details.Synopsis);
     }
 
     /// <summary>Shows a summary, closed, or takes it away.</summary>

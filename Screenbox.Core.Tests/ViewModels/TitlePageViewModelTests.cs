@@ -39,7 +39,13 @@ public sealed class TitlePageViewModelTests
         public int Requests { get; private set; }
         public TitleMatch? LastTitle { get; private set; }
 
-        public Task<TitleMatch?> FindMatchAsync(string folderPath) => Task.FromResult(Matches.GetValueOrDefault(folderPath));
+        public Task<TitleMatch?> FindMatchAsync(string folderPath, bool isFilm = false)
+        {
+            AskedForFilm = isFilm;
+            return Task.FromResult(Matches.GetValueOrDefault(folderPath));
+        }
+
+        public bool AskedForFilm { get; private set; }
 
         public Task<TitleDetails?> GetTitleAsync(TitleMatch match, CancellationToken ct)
         {
@@ -104,6 +110,59 @@ public sealed class TitlePageViewModelTests
     }
 
     [Test]
+    [Arguments(true, "Slack Water.mkv")]
+    [Arguments(true, "Slack Water CD1.mkv", "Slack Water CD2.mkv")]
+    [Arguments(true, "Slack Water.mkv", @"Extras\Making of.mkv")]
+    [Arguments(false, "Slack Water.mkv", "Northline.mkv")]
+    [Arguments(false, @"Slack Water\Slack Water.mkv")]
+    public async Task AFolderHoldingOneFilm_IsThatFilmsPage(bool isFilm, params string[] files)
+    {
+        AddVideos(MediaNameKind.Film, [.. files.Select(file => Path.Combine("Tides", file))]);
+        TitlePageViewModel page = Create();
+        await page.FindAsync(Match("Tides"));
+
+        await Assert.That(page.Kind).IsEqualTo(isFilm ? TitlePageKind.Film : TitlePageKind.None);
+        await Assert.That(page.Film?.Location).IsEqualTo(isFilm ? Path.Combine(Library, "Tides", files[0]) : null);
+        if (isFilm) await Assert.That(_details.AskedForFilm).IsTrue();
+    }
+
+    [Test]
+    [Arguments(@"Lantern Hours\e1.mkv", TitlePageKind.None)]
+    [Arguments(@"Extras\e1.mkv", TitlePageKind.Film)]
+    [Arguments("e1.mkv", TitlePageKind.Season)]
+    public async Task AFilmBesideEpisodes_IsOnlyAFilmsPageWhenTheyAreExtras(string episode, TitlePageKind expected)
+    {
+        AddVideos(MediaNameKind.Film, @"Tides\Slack Water.mkv");
+        AddVideos(MediaNameKind.Episode, Path.Combine("Tides", episode));
+        TitlePageViewModel page = Create();
+        await page.FindAsync(Match("Tides"));
+
+        await Assert.That(page.Kind).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AFilmShowsTwelvePeople_ThenEveryone_AndKeepsThatInAnotherLanguage()
+    {
+        AddVideos(MediaNameKind.Film, @"Slack Water\Slack Water.mkv");
+        _details.Cast = [.. Enumerable.Range(0, 28).Select(i => new CastCredit(i / 2, i < 26 ? CastRole.Supporting : CastRole.Main,
+            i % 2 == 0 ? VoiceLanguage.Japanese : VoiceLanguage.English, $"Person {i}", null, null))];
+        TitlePageViewModel page = Create();
+        await page.FindAsync(Match("Slack Water"));
+        await page.LoadAsync();
+        await Assert.That(page.People.Count).IsEqualTo(12);
+        await Assert.That(page.People[0].Credit.Name).IsEqualTo("Person 26");
+        await Assert.That(page.ShownCount).IsEqualTo(14);
+
+        page.ToggleEveryoneCommand.Execute(null);
+        page.ChooseVoiceCommand.Execute(VoiceLanguage.English);
+        await Assert.That(page.People.Count).IsEqualTo(14);
+        await Assert.That(page.People[0].Credit.Name).IsEqualTo("Person 27");
+
+        page.ToggleEveryoneCommand.Execute(null);
+        await Assert.That(page.People.Count).IsEqualTo(12);
+    }
+
+    [Test]
     public async Task APageLeftBeforeItsMatchIsFound_AsksForNothing()
     {
         AddVideos(MediaNameKind.Episode, @"Lantern Hours\Season 2\e1.mkv");
@@ -127,10 +186,23 @@ public sealed class TitlePageViewModelTests
 
         AddVideos(MediaNameKind.Episode, @"Lantern Hours\Season 1\e1.mkv", @"Lantern Hours\Season 2\e1.mkv");
         _library.IsLoadingVideos = false;
+        for (int i = 0; i < 100 && page.Details is null; i++) await Task.Delay(20);
 
         await Assert.That(page.Kind).IsEqualTo(TitlePageKind.Show);
         await Assert.That(page.SeasonCount).IsEqualTo(2);
         await Assert.That(page.Details).IsNotNull();
+    }
+
+    [Test]
+    public async Task AFilm_IsNotTakenFromPartOfTheLibrary()
+    {
+        AddVideos(MediaNameKind.Film, @"Tides\Slack Water.mkv");
+        _library.IsLoadingVideos = true;
+        TitlePageViewModel page = Create();
+
+        await page.FindAsync(Match("Tides"));
+
+        await Assert.That(page.Kind).IsEqualTo(TitlePageKind.None);
     }
 
     [Test]
@@ -229,7 +301,7 @@ public sealed class TitlePageViewModelTests
     [Test]
     public async Task FilmsAndFoldersWithoutAMatch_AreLeftAlone()
     {
-        AddVideos(MediaNameKind.Film, @"Weekend films\Winterlight.mkv");
+        AddVideos(MediaNameKind.Film, @"Weekend films\Winterlight.mkv", @"Weekend films\Harbour Lights.mkv");
         AddVideos(MediaNameKind.Episode, @"Northline\e1.mkv");
         foreach (string folder in (string[])[Match("Weekend films"), Path.Combine(Library, "Northline")])
         {

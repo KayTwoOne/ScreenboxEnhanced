@@ -87,6 +87,9 @@ public sealed partial class LoadingSkeleton : UserControl
     /// <summary>Gets or sets what the blocks stand in for.</summary>
     public SkeletonTileKind TileKind { get; set; }
 
+    /// <summary>Gets or sets whether a cast's language choice and first heading are drawn as blocks too.</summary>
+    public bool HasPersonHeader { get; set; } = true;
+
     /// <summary>Gets or sets the heading drawn as a block above the tiles.</summary>
     public SkeletonHeading Heading { get; set; }
 
@@ -275,9 +278,9 @@ public sealed partial class LoadingSkeleton : UserControl
 
         if (TileKind == SkeletonTileKind.Person)
         {
-            const double headerHeight = 96;
+            double headerHeight = HasPersonHeader ? 96 : 0;
             const double personHeight = 76;
-            AddArea(width, headerHeight, [new Block(0, 0, 190, 36, AppearanceResources.TileRadius), new Block(0, 60, 130, 20, 4)]);
+            if (HasPersonHeader) AddArea(width, headerHeight, [new Block(0, 0, 190, 36, AppearanceResources.TileRadius), new Block(0, 60, 130, 20, 4)]);
             int across = Math.Max(1, (int)((width + 12) / 216));
             double pitch = (width + 12) / across;
             int down = GetRowCount(personHeight);

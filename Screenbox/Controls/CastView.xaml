@@ -14,71 +14,7 @@
     <UserControl.Resources>
         <SolidColorBrush x:Name="Plate" Color="Transparent" />
         <DataTemplate x:Key="EntryTemplate" x:DataType="models:CastEntry">
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!--  Keeps the name readable where the page's artwork is behind them.  -->
-                <Border
-                    Grid.ColumnSpan="2"
-                    Margin="-4,0"
-                    Background="{StaticResource Plate}"
-                    CornerRadius="6" />
-
-                <!--  The initials stay behind the photo, so they are there while it loads and when there is none.  -->
-                <Border
-                    Width="56"
-                    Height="56"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource EmberSurfaceBrush}"
-                    CornerRadius="28">
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        AutomationProperties.AccessibilityView="Raw"
-                        FontFamily="{ThemeResource EmberDisplayFontFamily}"
-                        FontSize="22"
-                        FontWeight="ExtraBold"
-                        Foreground="{ThemeResource EmberTextMutedBrush}"
-                        Text="{x:Bind Initials}" />
-                </Border>
-                <!--  From the top, where the face is in a portrait.  -->
-                <Ellipse
-                    Width="56"
-                    Height="56"
-                    VerticalAlignment="Center"
-                    FlowDirection="LeftToRight"
-                    Stroke="{ThemeResource EmberStrokeSubtleBrush}"
-                    StrokeThickness="1">
-                    <Ellipse.Fill>
-                        <ImageBrush
-                            AlignmentY="Top"
-                            ImageSource="{x:Bind controls:CastView.GetPhoto(Credit.PhotoUrl)}"
-                            Stretch="UniformToFill" />
-                    </Ellipse.Fill>
-                </Ellipse>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock
-                        FontWeight="ExtraBold"
-                        LineHeight="18"
-                        LineStackingStrategy="BlockLineHeight"
-                        MaxLines="2"
-                        Text="{x:Bind Credit.Name}"
-                        TextTrimming="CharacterEllipsis"
-                        TextWrapping="Wrap" />
-                    <TextBlock
-                        FontSize="13"
-                        Foreground="{ThemeResource EmberTextMutedBrush}"
-                        LineHeight="17"
-                        LineStackingStrategy="BlockLineHeight"
-                        MaxLines="2"
-                        Text="{x:Bind controls:CastView.GetPart(Credit)}"
-                        TextTrimming="CharacterEllipsis"
-                        TextWrapping="Wrap" />
-                </StackPanel>
-            </Grid>
+            <controls:CastPerson Entry="{x:Bind}" Plate="{StaticResource Plate}" />
         </DataTemplate>
     </UserControl.Resources>
 

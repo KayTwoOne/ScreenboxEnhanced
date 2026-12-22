@@ -353,6 +353,17 @@ public static class ItemLabelHelper
     }
 
     /// <summary>
+    /// Formats a film's length to the nearest minute, such as "1 h 52 min".
+    /// </summary>
+    /// <param name="length">The length.</param>
+    /// <returns>The label, which is never less than a minute.</returns>
+    public static string GetLengthLabel(TimeSpan length)
+    {
+        int minutes = Math.Max(1, (int)Math.Round(length.TotalMinutes));
+        return minutes < 60 ? Strings.Resources.LengthMinutes(minutes) : Strings.Resources.LengthHours(minutes / 60, minutes % 60);
+    }
+
+    /// <summary>
     /// Formats how long an item has left, such as "12:04 left".
     /// </summary>
     /// <param name="timeLeft">The time left.</param>

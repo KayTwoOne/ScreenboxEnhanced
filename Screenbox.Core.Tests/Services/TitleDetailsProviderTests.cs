@@ -263,6 +263,21 @@ public sealed class TitleDetailsProviderTests
     }
 
     [Test]
+    public async Task Tmdb_ReadsAFilmsYearAndItsCastInOrder()
+    {
+        const string body = """
+            {"release_date":"2023-12-21","cast":[{"id":2,"name":"Bo","order":1,"character":"Ren"},
+            {"id":1,"name":"Al","order":0,"profile_path":"/a.jpg","character":"Mio (voice)"},{"id":3,"name":"Cy","order":2,"character":""}]}
+            """;
+        (TmdbMetadataProvider provider, _) = Tmdb(request => (HttpStatusCode.OK, body));
+
+        await Assert.That((await provider.GetTitleAsync("movie/9", CancellationToken.None))?.FirstYear).IsEqualTo(2023);
+        IReadOnlyList<CastCredit>? cast = await provider.GetCastAsync("movie/9", null, CancellationToken.None);
+        await Assert.That(string.Join("; ", cast!.Select(credit => $"{credit.Name}, {credit.Role}, {credit.Character}")))
+            .IsEqualTo("Al, Main, Mio; Bo, Main, Ren; Cy, Main, ");
+    }
+
+    [Test]
     public async Task Tmdb_AMissingSeasonIsNobody_ButAFailureIsNoAnswer()
     {
         await Assert.That((await Tmdb(_ => (HttpStatusCode.NotFound, "{}")).Provider.GetCastAsync("154", 9, CancellationToken.None))!).IsEmpty();

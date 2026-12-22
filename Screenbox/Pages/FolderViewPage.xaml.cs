@@ -46,6 +46,7 @@ public sealed partial class FolderViewPage : Page
 
     private readonly ILogger<FolderViewPage> _logger;
     private double _contentVerticalOffset;
+    private bool _isReturning;
     private ScrollViewer? _scrollViewer;
     private Windows.UI.Xaml.Controls.MenuFlyout? _folderFlyout;
     private MenuFlyoutSubItem? _moveToCategoryItem;
@@ -109,6 +110,7 @@ public sealed partial class FolderViewPage : Page
             && state is double verticalOffset)
         {
             _contentVerticalOffset = verticalOffset;
+            _isReturning = verticalOffset > 0;
         }
 
         ViewModel.PrefersPosters = Ioc.Default.GetRequiredService<GeneralSettingsContext>().PosterShape == PosterShapeOption.Portrait;
@@ -387,6 +389,9 @@ public sealed partial class FolderViewPage : Page
         else if (e.PropertyName == nameof(FolderViewPageViewModel.IsPosterKnown) && ViewModel.IsPosterKnown && Title.IsKindKnown)
         {
             LandOpenedArt();
+
+            // Not now: the page's own bindings run after this, and have not shown the button yet.
+            _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, SettleHeader);
         }
         else if (e.PropertyName == nameof(FolderViewPageViewModel.IsWaiting) && !ViewModel.IsWaiting)
         {
@@ -529,7 +534,7 @@ public sealed partial class FolderViewPage : Page
 
     /// <summary>Lets Tab stop at each section heading's buttons and a summary's More, which the grid's arrow keys cannot reach.</summary>
     private void UpdateTabNavigation() =>
-        FolderView.TabNavigation = ViewModel.IsGrouped || Title.Kind == TitlePageKind.Show ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
+        FolderView.TabNavigation = ViewModel.IsGrouped || Title.Kind is TitlePageKind.Show or TitlePageKind.Film ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
 
     private void FolderView_OnDragItemsStarting(object sender, DragItemsStartingEventArgs e)
     {
@@ -850,9 +855,9 @@ public sealed partial class FolderViewPage : Page
         return string.IsNullOrEmpty(episodeNumber) ? Strings.Resources.Resume : Strings.Resources.ResumeEpisode(episodeNumber);
     }
 
-    private Visibility GetResumeVisibility(bool isInProgress)
+    private Visibility GetResumeVisibility(bool isInProgress, TitlePageKind kind)
     {
-        return isInProgress ? Visibility.Visible : Visibility.Collapsed;
+        return isInProgress && kind != TitlePageKind.Film ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void BreadcrumbBar_OnItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)

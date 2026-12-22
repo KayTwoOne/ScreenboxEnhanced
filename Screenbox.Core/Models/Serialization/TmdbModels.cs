@@ -64,6 +64,10 @@ public sealed class TmdbSeries
     [JsonPropertyName("last_air_date")]
     public string? LastAirDate { get; set; }
 
+    /// <summary>When a film came out. A series has the two above instead.</summary>
+    [JsonPropertyName("release_date")]
+    public string? ReleaseDate { get; set; }
+
     [JsonPropertyName("backdrop_path")]
     public string? BackdropPath { get; set; }
 
@@ -140,6 +144,10 @@ public sealed class TmdbCastMember
 
     [JsonPropertyName("roles")]
     public List<TmdbCastRole>? Roles { get; set; }
+
+    /// <summary>The part in a film, which has one here instead of the list above.</summary>
+    [JsonPropertyName("character")]
+    public string? Character { get; set; }
 
     [JsonPropertyName("total_episode_count")]
     public int Episodes { get; set; }
