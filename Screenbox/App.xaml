@@ -301,6 +301,39 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="{TemplateBinding CornerRadius}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Viewbox
+                                    x:Name="IconRoot"
+                                    Width="16"
+                                    Height="16"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed">
+                                    <ContentPresenter x:Name="IconContent" Content="{TemplateBinding Icon}" />
+                                </Viewbox>
+                                <TextBlock
+                                    x:Name="TextBlock"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Foreground="{TemplateBinding Foreground}"
+                                    Text="{TemplateBinding Text}"
+                                    TextTrimming="{ThemeResource MenuFlyoutItemTextTrimming}" />
+                                <TextBlock
+                                    x:Name="KeyboardAcceleratorTextBlock"
+                                    Grid.Column="1"
+                                    MinWidth="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.KeyboardAcceleratorTextMinWidth}"
+                                    Margin="24,2,3,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Foreground="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Text="{TemplateBinding KeyboardAcceleratorTextOverride}"
+                                    Visibility="Collapsed" />
+
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal" />
@@ -371,38 +404,6 @@
                                         </VisualState>
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Viewbox
-                                    x:Name="IconRoot"
-                                    Width="16"
-                                    Height="16"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Center"
-                                    Visibility="Collapsed">
-                                    <ContentPresenter x:Name="IconContent" Content="{TemplateBinding Icon}" />
-                                </Viewbox>
-                                <TextBlock
-                                    x:Name="TextBlock"
-                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                    Foreground="{TemplateBinding Foreground}"
-                                    Text="{TemplateBinding Text}"
-                                    TextTrimming="{ThemeResource MenuFlyoutItemTextTrimming}" />
-                                <TextBlock
-                                    x:Name="KeyboardAcceleratorTextBlock"
-                                    Grid.Column="1"
-                                    MinWidth="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.KeyboardAcceleratorTextMinWidth}"
-                                    Margin="24,2,3,0"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                    AutomationProperties.AccessibilityView="Raw"
-                                    Foreground="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForeground}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{TemplateBinding KeyboardAcceleratorTextOverride}"
-                                    Visibility="Collapsed" />
                             </Grid>
                         </ControlTemplate>
                     </Setter.Value>
