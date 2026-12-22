@@ -477,6 +477,49 @@ public sealed class MetadataScrapeCoordinatorTests
     }
 
     [Test]
+    public async Task ScrapeLibraryAsync_AFilm_IsNotTakenForItsUnreleasedRemake()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        const string path = @"D:\Media\Movies\Slack Water.mkv";
+        await db.SetFolderCustomTitleAsync(@"D:\Media\Movies", null);
+        var tmdb = new FakeMetadataProvider("tmdb",
+        [
+            new MetadataMatch("movie/1", "Slack Water", null, null, null, Format: MediaFormat.Film),
+            new MetadataMatch("movie/2", "Slack Water.", null, 2016, null, Format: MediaFormat.Film)
+        ]);
+        var library = new LibraryContext
+        {
+            Videos = new VideosLibrary([Video(path, MediaNameKind.Film), Video(@"D:\Media\Movies\Winterlight (2014).mkv", MediaNameKind.Film)])
+        };
+        var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(tmdb),
+            new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, new FakeArtworkService(), library,
+            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+
+        await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
+
+        await Assert.That((await db.LoadScrapeCacheAsync(path))?.ProviderId).IsEqualTo("movie/2");
+    }
+
+    [Test]
+    public async Task ScrapeLibraryAsync_AFolderOfEpisodes_IsNeverAFilm()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        await db.SetFolderCustomTitleAsync(@"D:\Media\Slack Water", null);
+        var tmdb = new FakeMetadataProvider("tmdb", [new MetadataMatch("movie/1", "Slack Water", null, 2003, null, Format: MediaFormat.Film)]);
+        var library = new LibraryContext { Videos = new VideosLibrary([Video(@"D:\Media\Slack Water\Slack Water - 01.mkv", MediaNameKind.Episode)]) };
+        var coordinator = new MetadataScrapeCoordinator(new FakeMetadataProviderFactory(tmdb),
+            new LibrarySettingsContext(new MemorySettingsStorage()) { MetadataEnabled = true }, db, new FakeArtworkService(), library,
+            NullLogger<MetadataScrapeCoordinator>.Instance, TimeSpan.Zero);
+
+        await coordinator.ScrapeLibraryAsync(null, CancellationToken.None);
+
+        await Assert.That((await db.LoadScrapeCacheAsync(@"D:\Media\Slack Water"))?.ProviderId).IsNull();
+        await Assert.That(tmdb.CallCount).IsGreaterThan(0);
+    }
+
+    [Test]
     public async Task ScrapeLibraryAsync_FilmsThatShareAFolder_EachGetTheirOwnMatchFromTmdbFirst()
     {
         using var fixture = new TestDirectoryFixture();

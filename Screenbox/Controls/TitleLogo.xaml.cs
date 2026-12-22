@@ -20,6 +20,9 @@ public sealed partial class TitleLogo : UserControl
     // Enough to tell pale letters from dark ones, whatever size the logo comes in.
     private const uint SampleWidth = 190;
 
+    /// <summary>The widest a page shows a logo. A full size one can be thousands of pixels across.</summary>
+    private const double LargestWidth = 380;
+
     private readonly AccessibilitySettings _accessibility = new();
     private byte[]? _pixels;
 
@@ -59,7 +62,8 @@ public sealed partial class TitleLogo : UserControl
             ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
 
         stream.Seek(0);
-        var picture = new BitmapImage();
+        double sharpWidth = LargestWidth * (XamlRoot?.RasterizationScale ?? 1);
+        var picture = new BitmapImage { DecodePixelWidth = (int)Math.Min(sharpWidth, decoder.PixelWidth) };
         await picture.SetSourceAsync(stream);
         Picture.Source = picture;
         AutomationProperties.SetName(Picture, name);

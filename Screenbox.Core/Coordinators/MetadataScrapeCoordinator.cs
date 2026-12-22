@@ -302,11 +302,15 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
 
             // The sort is stable, so equal candidates keep the provider's own order.
             MetadataMatch? best = (await provider.SearchAsync(query, ct, year))
+                // A film can share its name with the show whose episodes these are.
+                .Where(match => isFilm || match.Format != MediaFormat.Film)
                 .Where(match => !isFilm || year is null || match.Year is null || Math.Abs(match.Year.Value - year.Value) <= 1)
                 .Select(match => match with { Confidence = MetadataMatchScorer.ScoreTitles(query, match) })
                 .OrderByDescending(match => match.Confidence)
-                .ThenByDescending(match => match.Format == MediaFormat.Unknown || match.Format == MediaFormat.Film == isFilm)
+                .ThenByDescending(match => !isFilm || match.Format is MediaFormat.Unknown or MediaFormat.Film)
                 .ThenByDescending(match => year is not null && match.Year == year)
+                // Nobody has a film that is only announced, which often shares its name with the one it remakes.
+                .ThenByDescending(match => !isFilm || match.Year is not null)
                 .FirstOrDefault();
 
             if (best is { Confidence: >= MetadataMatchScorer.AcceptThreshold })

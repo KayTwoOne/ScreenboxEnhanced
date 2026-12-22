@@ -58,6 +58,7 @@ public sealed class HomePageViewModelTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<HomePageViewModel>.Instance,
             messenger);
 
@@ -123,6 +124,7 @@ public sealed class HomePageViewModelTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<HomePageViewModel>.Instance,
             messenger);
 
@@ -166,6 +168,7 @@ public sealed class HomePageViewModelTests
             null!,
             new WatchStateContext(null!, mediaFactory, null!, NullLogger<WatchStateContext>.Instance),
             libraryContext,
+            null!,
             null!,
             null!,
             null!,
@@ -233,6 +236,7 @@ public sealed class HomePageViewModelTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<HomePageViewModel>.Instance,
             messenger);
 
@@ -295,6 +299,7 @@ public sealed class HomePageViewModelTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<HomePageViewModel>.Instance,
             messenger);
 
@@ -340,6 +345,7 @@ public sealed class HomePageViewModelTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<HomePageViewModel>.Instance,
             messenger);
 
@@ -378,6 +384,7 @@ public sealed class HomePageViewModelTests
             null!,
             new WatchStateContext(null!, mediaFactory, null!, NullLogger<WatchStateContext>.Instance),
             libraryContext,
+            null!,
             null!,
             null!,
             null!,
@@ -443,6 +450,7 @@ public sealed class HomePageViewModelTests
             null!,
             null!,
             null!,
+            null!,
             NullLogger<HomePageViewModel>.Instance,
             messenger);
 
@@ -474,6 +482,7 @@ public sealed class HomePageViewModelTests
             null!,
             new WatchStateContext(null!, mediaFactory, null!, NullLogger<WatchStateContext>.Instance),
             libraryContext,
+            null!,
             null!,
             null!,
             null!,
@@ -514,6 +523,7 @@ public sealed class HomePageViewModelTests
             null!,
             new WatchStateContext(null!, mediaFactory, null!, NullLogger<WatchStateContext>.Instance),
             libraryContext,
+            null!,
             null!,
             null!,
             null!,
@@ -566,6 +576,7 @@ public sealed class HomePageViewModelTests
             null!,
             new WatchStateContext(null!, mediaFactory, null!, NullLogger<WatchStateContext>.Instance),
             libraryContext,
+            null!,
             null!,
             null!,
             null!,

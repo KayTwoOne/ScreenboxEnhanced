@@ -1,7 +1,5 @@
-using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Windows.UI.Xaml;
-using Windows.UI.Xaml.Media.Imaging;
+using Windows.Storage.Streams;
 
 namespace Screenbox.Core.ViewModels;
 
@@ -35,13 +33,20 @@ public sealed partial class HomeHeroViewModel : ObservableObject
     /// <summary>Gets the navigation parameter for the item's folder, or null when it has none the app can open.</summary>
     internal object? FolderNavigation { get; }
 
-    /// <summary>Gets the poster drawn sharp at the hero's right, or null when the item has no poster.</summary>
+    /// <summary>Gets the address of the picture: a wide one of the title, or its poster. Null until one is known.</summary>
     [ObservableProperty]
-    public partial BitmapImage? Poster { get; set; }
+    public partial string? ArtUrl { get; set; }
 
-    /// <summary>Gets the soft wash of the artwork's colours that fills the rest of the hero.</summary>
+    /// <summary>Gets a frame of the video, for an item without a picture.</summary>
     [ObservableProperty]
-    public partial BitmapImage? Wash { get; set; }
+    public partial IRandomAccessStream? Frame { get; set; }
+
+    /// <summary>Gets what the film or the show is about, or null when that is not known.</summary>
+    [ObservableProperty]
+    public partial string? Summary { get; set; }
+
+    /// <summary>Gets the address of the item's poster on this PC, or null when it has none.</summary>
+    internal string? PosterUrl { get; init; }
 
     internal HomeHeroViewModel(
         MediaViewModel media, bool isInProgress, string title, string episodeFigure, string episodeTitle, object? folderNavigation)
@@ -52,23 +57,5 @@ public sealed partial class HomeHeroViewModel : ObservableObject
         EpisodeFigure = episodeFigure;
         EpisodeTitle = episodeTitle;
         FolderNavigation = folderNavigation;
-    }
-
-    /// <summary>
-    /// Shows <paramref name="uri"/> as the poster. A poster that turns out to be unreadable is dropped rather than left
-    /// as a blank patch on the hero.
-    /// </summary>
-    /// <param name="uri">The poster's address.</param>
-    /// <param name="posterDecodeHeight">The height to decode the sharp layer to.</param>
-    internal void SetPoster(Uri uri, int posterDecodeHeight)
-    {
-        BitmapImage poster = new(uri) { DecodePixelHeight = posterDecodeHeight };
-        poster.ImageFailed += Poster_OnImageFailed;
-        Poster = poster;
-    }
-
-    private void Poster_OnImageFailed(object sender, ExceptionRoutedEventArgs e)
-    {
-        Poster = null;
     }
 }

@@ -36,11 +36,24 @@ public sealed partial class AniListMetadataProvider
     {
         if (await LoadChainAsync(id, ct).ConfigureAwait(false) is not { } chain) return null;
 
+        // A film of the show speaks for itself.
+        if (chain.FirstOrDefault(entry => entry.Format == "MOVIE" && entry.Id.ToString(CultureInfo.InvariantCulture) == id) is { } film)
+        {
+            return new TitleDetails(StripHtml(film.Description), film.StartDate?.Year, null, MediaGenres.FromNames(film.Genres),
+                ArtUrls: Banners(film), IsFilm: true);
+        }
+
         // The first season speaks for the show: later ones describe what has happened since.
         if ((FindSeason(chain, 1) ?? chain.FirstOrDefault()) is not { } show) return null;
+        AniListMedia[] seasons = Enumerable.Range(1, chain.Count).Select(number => FindSeason(chain, number)).TakeWhile(season => season is not null).ToArray()!;
         int? last = chain.Where(IsSeason).Max(entry => entry.EndDate?.Year ?? entry.StartDate?.Year);
         return new TitleDetails(StripHtml(show.Description), show.StartDate?.Year, last, MediaGenres.FromNames(show.Genres),
-            ArtUrl: string.IsNullOrWhiteSpace(show.BannerImage) ? null : show.BannerImage);
+            ArtUrls: Banners([show, .. seasons]));
+
+        // A season without a banner has the show's, so the others keep their places.
+        static List<string> Banners(params AniListMedia[] entries) =>
+            entries.Select(entry => string.IsNullOrWhiteSpace(entry.BannerImage) ? entries[0].BannerImage : entry.BannerImage)
+                .Where(url => !string.IsNullOrWhiteSpace(url)).ToList()!;
     }
 
     /// <inheritdoc/>

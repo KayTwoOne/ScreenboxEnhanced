@@ -226,7 +226,10 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
             }
 
             StorageFile? conventionFile = await FindConventionFileAsync(folder);
-            if (conventionFile is null) return null;
+            if (conventionFile is null)
+            {
+                return recordedFileExists && metadata?.PosterSource == PosterSource.Scraped ? metadata.PosterFile : null;
+            }
 
             // The same copy GetPosterFileNameAsync makes, so this never adds a second artwork file for a folder.
             string conventionExtension = System.IO.Path.GetExtension(conventionFile.Name);

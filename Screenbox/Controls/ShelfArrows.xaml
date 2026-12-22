@@ -7,33 +7,38 @@
     IsTabStop="False"
     Visibility="Collapsed">
 
+    <!--  A plate behind each, not on it: a button's own fill is nearly clear while it is pointed at, pressed or disabled.  -->
     <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button
-            x:Name="PreviousButton"
-            Width="36"
-            Height="36"
-            Padding="0"
-            Click="PreviousButton_OnClick"
-            CornerRadius="{ThemeResource MediumControlCornerRadius}"
-            IsEnabled="False"
-            Style="{StaticResource OutlineButtonStyle}">
-            <FontIcon
-                FontSize="14"
-                Glyph="&#xE76B;"
-                MirroredWhenRightToLeft="True" />
-        </Button>
-        <Button
-            x:Name="NextButton"
-            Width="36"
-            Height="36"
-            Padding="0"
-            Click="NextButton_OnClick"
-            CornerRadius="{ThemeResource MediumControlCornerRadius}"
-            Style="{StaticResource OutlineButtonStyle}">
-            <FontIcon
-                FontSize="14"
-                Glyph="&#xE76C;"
-                MirroredWhenRightToLeft="True" />
-        </Button>
+        <Border Background="{ThemeResource EmberPageBrush}" CornerRadius="{ThemeResource MediumControlCornerRadius}">
+            <Button
+                x:Name="PreviousButton"
+                Width="36"
+                Height="36"
+                Padding="0"
+                Click="PreviousButton_OnClick"
+                CornerRadius="{ThemeResource MediumControlCornerRadius}"
+                IsEnabled="False"
+                Style="{StaticResource OutlineButtonStyle}">
+                <FontIcon
+                    FontSize="14"
+                    Glyph="&#xE76B;"
+                    MirroredWhenRightToLeft="True" />
+            </Button>
+        </Border>
+        <Border Background="{ThemeResource EmberPageBrush}" CornerRadius="{ThemeResource MediumControlCornerRadius}">
+            <Button
+                x:Name="NextButton"
+                Width="36"
+                Height="36"
+                Padding="0"
+                Click="NextButton_OnClick"
+                CornerRadius="{ThemeResource MediumControlCornerRadius}"
+                Style="{StaticResource OutlineButtonStyle}">
+                <FontIcon
+                    FontSize="14"
+                    Glyph="&#xE76C;"
+                    MirroredWhenRightToLeft="True" />
+            </Button>
+        </Border>
     </StackPanel>
 </UserControl>

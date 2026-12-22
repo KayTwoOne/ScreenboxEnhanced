@@ -12,12 +12,20 @@
     IsTabStop="False">
 
     <UserControl.Resources>
+        <SolidColorBrush x:Name="Plate" Color="Transparent" />
         <DataTemplate x:Key="EntryTemplate" x:DataType="models:CastEntry">
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+
+                <!--  Keeps the name readable where the page's artwork is behind them.  -->
+                <Border
+                    Grid.ColumnSpan="2"
+                    Margin="-4,0"
+                    Background="{StaticResource Plate}"
+                    CornerRadius="6" />
 
                 <!--  The initials stay behind the photo, so they are there while it loads and when there is none.  -->
                 <Border
@@ -88,6 +96,10 @@
                 <StackPanel
                     MinHeight="36"
                     Margin="0,14,0,0"
+                    Padding="0,0,8,0"
+                    HorizontalAlignment="Left"
+                    Background="{StaticResource Plate}"
+                    CornerRadius="6"
                     Orientation="Horizontal"
                     Spacing="16">
                     <Border

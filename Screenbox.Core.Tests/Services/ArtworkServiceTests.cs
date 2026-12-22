@@ -134,13 +134,15 @@ public sealed class ArtworkServiceTests
     }
 
     [Test]
-    public async Task GetKeyArtFileNameAsync_ReturnsAManualPosterThatIsOnDisk()
+    [Arguments(PosterSource.Manual)]
+    [Arguments(PosterSource.Scraped)]
+    public async Task GetKeyArtFileNameAsync_ReturnsAChosenOrFoundPosterThatIsOnDisk(PosterSource source)
     {
         using var fixture = new TestDirectoryFixture();
         DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
         (ArtworkService service, StorageFolder folder, string artworkDir) = await CreateKeyArtFixtureAsync(fixture, db);
         await File.WriteAllBytesAsync(Path.Combine(artworkDir, "m_chosen.jpg"), [1, 2, 3]);
-        FolderMetadataDto metadata = new() { Path = folder.Path, PosterFile = "m_chosen.jpg", PosterSource = PosterSource.Manual };
+        FolderMetadataDto metadata = new() { Path = folder.Path, PosterFile = "m_chosen.jpg", PosterSource = source };
 
         await Assert.That(await service.GetKeyArtFileNameAsync(folder, metadata)).IsEqualTo("m_chosen.jpg");
     }

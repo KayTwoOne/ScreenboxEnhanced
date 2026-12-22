@@ -8,16 +8,18 @@ using Windows.UI.Xaml.Controls;
 
 namespace Screenbox.Controls;
 
-/// <summary>A show's years, seasons and genres, and the start of its summary, which More opens.</summary>
+/// <summary>A show's years, seasons and genres, and the start of its summary, which More opens. Home shows the summary alone.</summary>
 public sealed partial class TitleIntro : UserControl
 {
-    private const int ClosedLines = 4;
     private const int MostGenres = 3;
+
+    /// <summary>Gets or sets how many lines of the summary show before More is pressed.</summary>
+    public int ClosedLines { get; set; } = 4;
 
     public TitleIntro()
     {
         this.InitializeComponent();
-        SetOpen(false);
+        ShowSummary(null);
     }
 
     public void Show(TitleDetails details, int seasons)
@@ -34,9 +36,18 @@ public sealed partial class TitleIntro : UserControl
         if (details.Genres.Count > 0) parts.Add(string.Join(", ", details.Genres.Take(MostGenres).Select(GenreNames.Get)));
         MetaText.Text = string.Join(" \u00B7 ", parts);
         MetaText.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        // Without its blank lines, which would take up most of the four.
-        SummaryText.Text = string.Join('\n', (details.Synopsis ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        ShowSummary(details.Synopsis);
+    }
+
+    /// <summary>Shows a summary, closed, or takes it away.</summary>
+    public void ShowSummary(string? summary)
+    {
+        SetOpen(false);
+        // Without its blank lines, which would take up most of the few there are.
+        SummaryText.Text = string.Join('\n', (summary ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         SummaryText.Visibility = SummaryText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // The event only tells of a change, and this summary can be cut off just as the last one was.
+        MoreButton.Visibility = SummaryText.Text.Length > 0 && SummaryText.IsTextTrimmed ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SetOpen(bool isOpen)

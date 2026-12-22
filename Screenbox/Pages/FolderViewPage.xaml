@@ -59,6 +59,8 @@
             <ItemsPanelTemplate x:Name="FolderRowsPanel">
                 <ItemsStackPanel />
             </ItemsPanelTemplate>
+            <!--  Behind the tiles' captions and the tabs while the page has artwork. Coloured in code.  -->
+            <SolidColorBrush x:Name="CaptionPlate" Color="Transparent" />
             <Style
                 x:Name="FolderRowStyle"
                 BasedOn="{StaticResource DefaultGridViewItemStyle}"
@@ -86,14 +88,14 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!--  First, so everything else is drawn over it. As tall as it ever gets: 720 px at 16 by 9.  -->
+        <!--  First, so everything else is drawn over it.  -->
         <controls:TitleArt
             x:Name="Art"
             Grid.RowSpan="3"
-            Height="405"
-            VerticalAlignment="Top" />
+            MaxRadius="709" />
 
-        <Grid Grid.Row="0">
+        <!--  In a narrow window its margin, set in code, puts the title below the artwork.  -->
+        <Grid x:Name="TitleHost" Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -126,6 +128,7 @@
                 MinHeight="{StaticResource PageHeaderMinHeight}"
                 Margin="{StaticResource BottomMediumMargin}"
                 Padding="{StaticResource ContentPagePadding}"
+                HorizontalAlignment="Left"
                 MaxLines="2"
                 Style="{StaticResource TitleMediumTextBlockStyle}"
                 Text="{x:Bind ViewModel.TitleText}">
@@ -135,13 +138,14 @@
             </TextBlock>
 
             <!--  A show's own logo in place of its name, with the season beside it on a season's page.  -->
-            <StackPanel
+            <ctc:WrapPanel
                 x:Name="LogoTitle"
                 Grid.Column="1"
                 Margin="{StaticResource BottomLargeMargin}"
                 Padding="{StaticResource ContentPagePadding}"
-                Orientation="Horizontal"
-                Spacing="28"
+                HorizontalAlignment="Left"
+                HorizontalSpacing="28"
+                VerticalSpacing="6"
                 Visibility="Collapsed">
                 <controls:TitleLogo
                     x:Name="Logo"
@@ -156,13 +160,14 @@
                     Style="{StaticResource TitleMediumTextBlockStyle}"
                     Text="{x:Bind GetSeasonTitle(Title.Season), Mode=OneWay}"
                     Visibility="{x:Bind GetSeasonVisibility(Title.Kind, Title.Season), Mode=OneWay}" />
-            </StackPanel>
+            </ctc:WrapPanel>
         </Grid>
 
         <muxc:BreadcrumbBar
             x:Name="BreadcrumbBar"
             Grid.Row="1"
             Margin="{StaticResource ContentPagePadding}"
+            HorizontalAlignment="Left"
             AccessKey="{x:Bind strings:KeyboardResources.CommandBreadcrumbBarKey}"
             ItemClicked="BreadcrumbBar_OnItemClicked"
             ItemsSource="{x:Bind ViewModel.Breadcrumbs}"
@@ -190,6 +195,9 @@
                 x:Name="TitleTabs"
                 Grid.Column="1"
                 Margin="42,10,0,0"
+                HorizontalAlignment="Left"
+                Background="{StaticResource CaptionPlate}"
+                CornerRadius="6"
                 Orientation="Horizontal"
                 Spacing="4"
                 Visibility="{x:Bind GetTabsVisibility(Title.Kind, Title.HasCast), Mode=OneWay}">
@@ -339,6 +347,7 @@
                             AutomationProperties.Name="{x:Bind helpers:ItemLabelHelper.FormatAccessibleTileName(IsFile, IsInMusicLibrary, EpisodeNumberText, EpisodeTitle, Name, CaptionText, ItemCount, Stats), Mode=OneWay}"
                             CanPlay="{x:Bind IsFile}"
                             Caption="{x:Bind helpers:ItemLabelHelper.GetTileCaption(IsPosterTile, IsFile, CaptionText, ItemCount, Stats, IsInMusicLibrary), Mode=OneWay}"
+                            CaptionBackground="{StaticResource CaptionPlate}"
                             CaptionDetail="{x:Bind helpers:ItemLabelHelper.GetTimeLeftLabel(Media.TimeLeft), Mode=OneWay, FallbackValue=''}"
                             EpisodeNumber="{x:Bind EpisodeNumberText}"
                             IsFolderWatched="{x:Bind helpers:ItemLabelHelper.IsFolderWatched(IsPosterTile, Stats), Mode=OneWay}"
@@ -458,6 +467,7 @@
                         x:Name="Intro"
                         MinHeight="{x:Bind GetIntroMinHeight(Title.IsLoadingDetails), Mode=OneWay}"
                         Margin="4,0,4,24"
+                        HorizontalAlignment="Left"
                         Visibility="{x:Bind GetIntroVisibility(Title.Kind, Title.IsLoadingDetails, Title.Details), Mode=OneWay}" />
                 </GridView.Header>
                 <GridView.Footer>
@@ -624,7 +634,6 @@
                         <Setter Target="TitleText.LineHeight" Value="{StaticResource TitleMediumTextBlockMinimalLineHeight}" />
                         <Setter Target="LogoTitle.Padding" Value="{StaticResource ContentPageMinimalPadding}" />
                         <Setter Target="LogoTitle.Orientation" Value="Vertical" />
-                        <Setter Target="LogoTitle.Spacing" Value="6" />
                         <Setter Target="SeasonText.FontSize" Value="44" />
                         <Setter Target="SeasonText.LineHeight" Value="46" />
                         <Setter Target="TitleTabs.Margin" Value="2,10,0,0" />
