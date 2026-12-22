@@ -135,14 +135,15 @@ public sealed class ColourThemesTests
     }
 
     [Test]
-    [Arguments(ButtonShapeOption.Standard, 4, 4, 4)]
-    [Arguments(ButtonShapeOption.Rounder, 18, 22, 4)]
-    [Arguments(ButtonShapeOption.Square, 0, 0, 0)]
-    public async Task ButtonShapes_GiveTheirRadii(ButtonShapeOption shape, double control, double tall, double checkBox)
+    [Arguments(ButtonShapeOption.Standard, 4, 4, 4, 4)]
+    [Arguments(ButtonShapeOption.Rounder, 16, 18, 22, 4)]
+    [Arguments(ButtonShapeOption.Square, 0, 0, 0, 0)]
+    public async Task ButtonShapes_GiveTheirRadii(ButtonShapeOption shape, double control, double medium, double tall, double small)
     {
         await Assert.That(ButtonShapes.GetControlRadius(shape)).IsEqualTo(control);
+        await Assert.That(ButtonShapes.GetMediumControlRadius(shape)).IsEqualTo(medium);
         await Assert.That(ButtonShapes.GetTallControlRadius(shape)).IsEqualTo(tall);
-        await Assert.That(ButtonShapes.GetCheckBoxRadius(shape)).IsEqualTo(checkBox);
+        await Assert.That(ButtonShapes.GetSmallRadius(shape)).IsEqualTo(small);
     }
 
     private static IEnumerable<(string Name, ThemeColours Colours, bool IsDarkTheme)> EverySurface()

@@ -1513,10 +1513,7 @@
     <value>Bar size</value>
   </data>
   <data name="SettingsPlayBarSizeDescription" xml:space="preserve">
-    <value>How large the play bar's buttons are</value>
-  </data>
-  <data name="PlayBarSizeDefault" xml:space="preserve">
-    <value>Default</value>
+    <value>How large the play bar's buttons are. 100% is the default</value>
   </data>
   <data name="PlayBarSizeDefaultName" xml:space="preserve">
     <value>100%, default</value>
@@ -2061,6 +2058,14 @@
   </data>
   <data name="HomeGenres" xml:space="preserve">
     <value>Genres</value>
+  </data>
+  <data name="ShelfPrevious" xml:space="preserve">
+    <value>Previous in {0}</value>
+    <comment>#Format[String shelf]</comment>
+  </data>
+  <data name="ShelfNext" xml:space="preserve">
+    <value>Next in {0}</value>
+    <comment>#Format[String shelf]</comment>
   </data>
   <data name="MediaGenreAction" xml:space="preserve">
     <value>Action</value>

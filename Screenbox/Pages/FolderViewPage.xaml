@@ -167,7 +167,7 @@
                     VerticalScrollBarVisibility="Hidden"
                     Visibility="{x:Bind ViewModel.HasPoster, Mode=OneWay}">
                     <!--  A margin, not the viewer's padding: the viewer clips to its padding, which would cut off the poster's shadow.  -->
-                    <StackPanel Margin="56,16,32,0">
+                    <StackPanel Margin="56,20,32,0">
                         <Grid
                             Width="240"
                             Height="339"
@@ -297,8 +297,9 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <!--  The name, count and chevron are one button that collapses the section. The chevron's direction says which way it is, not colour.  -->
+                                    <!--  The padding and the title's 2 px overhang centre the capitals in the box to the nearest pixel, measured at 100%.  -->
                                     <Button
-                                        Padding="4,0,10,2"
+                                        Padding="4,3,10,0"
                                         AutomationProperties.HeadingLevel="Level3"
                                         AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryHeaderName(Name, FolderCount, FileCount, IsCollapsed), Mode=OneWay}"
                                         Click="CategoryHeader_OnClick"
@@ -309,9 +310,12 @@
                                                 FontSize="16"
                                                 Glyph="{x:Bind pages:FolderViewPage.GetChevronGlyph(IsCollapsed), Mode=OneWay}"
                                                 MirroredWhenRightToLeft="True" />
-                                            <TextBlock Style="{StaticResource SectionHeaderTextBlockStyle}" Text="{x:Bind pages:FolderViewPage.GetCategoryName(Name)}" />
                                             <TextBlock
-                                                Margin="0,0,0,2"
+                                                Margin="0,0,0,-2"
+                                                Style="{StaticResource SectionHeaderTextBlockStyle}"
+                                                Text="{x:Bind pages:FolderViewPage.GetCategoryName(Name)}" />
+                                            <TextBlock
+                                                Margin="0,0,0,1"
                                                 VerticalAlignment="Bottom"
                                                 FontSize="28"
                                                 Foreground="{ThemeResource EmberTextMutedBrush}"
@@ -332,10 +336,12 @@
                                             </LinearGradientBrush>
                                         </Rectangle.Fill>
                                     </Rectangle>
+                                    <!--  4 px in from the list's edge, so it ends where the page's header buttons end.  -->
                                     <Button
                                         Grid.Column="2"
                                         Width="40"
                                         Height="40"
+                                        Margin="0,0,4,0"
                                         Padding="0"
                                         AutomationProperties.Name="{x:Bind pages:FolderViewPage.GetCategoryOptionsName(Name)}"
                                         Click="CategoryOptions_OnClick"
@@ -464,6 +470,7 @@
                     Padding="14,0"
                     AutomationProperties.Name="{x:Bind strings:Resources.MoveToCategory}"
                     Click="MoveSelection_OnClick"
+                    CornerRadius="{ThemeResource MediumControlCornerRadius}"
                     IsEnabled="False"
                     Style="{StaticResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -477,6 +484,7 @@
                     Height="36"
                     Click="CancelSelection_OnClick"
                     Content="{x:Bind strings:Resources.Cancel}"
+                    CornerRadius="{ThemeResource MediumControlCornerRadius}"
                     Style="{StaticResource SubtleButtonStyle}">
                     <Button.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Escape" />

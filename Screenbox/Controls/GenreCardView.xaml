@@ -10,21 +10,21 @@
 
     <Grid
         x:Name="Card"
-        Width="232"
-        Height="116"
+        Width="280"
+        Height="168"
         Background="{ThemeResource EmberSurfaceBrush}"
         CornerRadius="6">
         <!--  The posters run off the bottom edge, so this layer cuts them to the card's shape.  -->
         <Grid x:Name="PosterLayer" CornerRadius="6">
             <Canvas x:Name="Posters" HorizontalAlignment="Right" />
         </Grid>
-        <StackPanel Margin="16,14,16,0" Spacing="4">
+        <StackPanel Margin="18,16,18,0" Spacing="6">
             <TextBlock
                 x:Name="NameText"
                 FontFamily="{ThemeResource EmberDisplayFontFamily}"
-                FontSize="26"
+                FontSize="28"
                 FontWeight="ExtraBold"
-                LineHeight="26"
+                LineHeight="28"
                 LineStackingStrategy="BlockLineHeight"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="NoWrap" />

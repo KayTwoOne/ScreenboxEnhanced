@@ -5,7 +5,6 @@ using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
 using Windows.Foundation;
 using Windows.UI;
-using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Media;
@@ -28,12 +27,8 @@ internal static class EmberThemeResources
 {
     private const string DarkThemeKey = "Default";
     private const string LightThemeKey = "Light";
-    private const string HighContrastThemeKey = "HighContrast";
-    private const string TextFontKey = "ContentControlThemeFontFamily";
     private const string EmberMarkerKey = "EmberPageBrush";
     private const string NativeMarkerKey = "AccentFillColorDefaultBrush";
-    private const double BodyLineHeight = 20;
-    private const double CaptionLineHeight = 16;
 
     // Each new window raises OnWindowCreated, and the app's resources only need this once.
     private static bool _isApplied;
@@ -124,7 +119,6 @@ internal static class EmberThemeResources
                 ApplyToControls(ember, LightThemeKey);
                 ApplyToTheme(native, ember, DarkThemeKey);
                 ApplyToTheme(native, ember, LightThemeKey);
-                ApplyToTextStyles(native, ember);
             }
         }
         catch (Exception e)
@@ -343,50 +337,6 @@ internal static class EmberThemeResources
         IList<GradientStop> stops = glow.GradientStops;
         stops[0] = new GradientStop { Offset = 0, Color = WithAlpha(colour, (byte)Math.Round(opacity * 255)) };
         stops[1] = new GradientStop { Offset = patch?.EndStop ?? 1, Color = WithAlpha(colour, 0) };
-    }
-
-    /// <summary>
-    /// Points WinUI's text styles at the Ember body font and its line heights.
-    /// </summary>
-    /// <remarks>
-    /// Overriding <c>ContentControlThemeFontFamily</c> only reaches controls. WinUI's <c>BaseTextBlockStyle</c>, which
-    /// <c>BodyTextBlockStyle</c>, <c>CaptionTextBlockStyle</c> and the rest derive from, names
-    /// <c>XamlAutoFontFamily</c> outright, and those derived styles keep WinUI's own base style whatever replaces its key.
-    /// So its setter is rewritten before the style is sealed.
-    /// A sealed setter cannot change, so this one follows High Contrast at launch rather than while running.
-    /// </remarks>
-    [DynamicWindowsRuntimeCast(typeof(FontFamily))]
-    [DynamicWindowsRuntimeCast(typeof(Style))]
-    [DynamicWindowsRuntimeCast(typeof(Setter))]
-    private static void ApplyToTextStyles(ResourceDictionary native, ResourceDictionary ember)
-    {
-        string themeKey = new AccessibilitySettings().HighContrast ? HighContrastThemeKey : DarkThemeKey;
-        if (GetThemeDictionary(ember, themeKey) is { } theme &&
-            theme.TryGetValue(TextFontKey, out object? fontValue) && fontValue is FontFamily textFont &&
-            native.TryGetValue("BaseTextBlockStyle", out object? baseValue) && baseValue is Style { IsSealed: false } baseStyle)
-        {
-            foreach (SetterBase setterBase in baseStyle.Setters)
-            {
-                if (setterBase is Setter setter && setter.Property == TextBlock.FontFamilyProperty)
-                {
-                    setter.Value = textFont;
-                    break;
-                }
-            }
-        }
-
-        AddLineHeight(native, "BodyTextBlockStyle", BodyLineHeight);
-        AddLineHeight(native, "BodyStrongTextBlockStyle", BodyLineHeight);
-        AddLineHeight(native, "CaptionTextBlockStyle", CaptionLineHeight);
-    }
-
-    [DynamicWindowsRuntimeCast(typeof(Style))]
-    private static void AddLineHeight(ResourceDictionary native, string styleKey, double lineHeight)
-    {
-        if (native.TryGetValue(styleKey, out object? value) && value is Style { IsSealed: false } style)
-        {
-            style.Setters.Add(new Setter(TextBlock.LineHeightProperty, lineHeight));
-        }
     }
 
     [DynamicWindowsRuntimeCast(typeof(SolidColorBrush))]

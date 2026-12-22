@@ -19,7 +19,7 @@
         <behaviors:AutoFocusBehavior />
     </interactivity:Interaction.Behaviors>
 
-    <Grid>
+    <Grid x:Name="LayoutRoot">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -63,6 +63,7 @@
             </Grid>
 
             <StackPanel
+                x:Name="HeaderButtons"
                 Grid.Column="3"
                 Orientation="Horizontal"
                 Spacing="8">
@@ -74,6 +75,7 @@
                     VerticalAlignment="Bottom"
                     AutomationProperties.Name="{x:Bind strings:Resources.NewCategory}"
                     Click="HeaderNewCategoryButton_OnClick"
+                    CornerRadius="{ThemeResource MediumControlCornerRadius}"
                     Style="{StaticResource OutlineButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind strings:Resources.NewCategory}"
                     Visibility="Collapsed">
@@ -94,6 +96,7 @@
                     AccessKey="{x:Bind strings:KeyboardResources.CommandAddFolderKey}"
                     AutomationProperties.Name="{x:Bind strings:Resources.AddFolder}"
                     Command="{x:Bind ViewModel.AddFolderCommand}"
+                    CornerRadius="{ThemeResource MediumControlCornerRadius}"
                     Style="{StaticResource OutlineButtonStyle}"
                     ToolTipService.ToolTip="{x:Bind strings:Resources.AddMusicFolderToolTip}"
                     Visibility="{x:Bind helpers:DeviceInfoHelper.IsDesktop}">

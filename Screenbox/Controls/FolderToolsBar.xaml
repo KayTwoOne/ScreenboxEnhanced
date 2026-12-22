@@ -14,6 +14,7 @@
             Padding="12,0"
             AutomationProperties.Name="{x:Bind GetGenreClearName(ViewModel.Genre), Mode=OneWay}"
             Click="GenreButton_OnClick"
+            CornerRadius="{ThemeResource MediumControlCornerRadius}"
             Style="{StaticResource OutlineButtonStyle}"
             ToolTipService.ToolTip="{x:Bind GetGenreClearName(ViewModel.Genre), Mode=OneWay}"
             Visibility="{x:Bind GetGenreVisibility(ViewModel.Genre), Mode=OneWay, FallbackValue=Collapsed}">
@@ -30,7 +31,8 @@
             Height="36"
             AutomationProperties.Name="{x:Bind GetFilterName(ViewModel.Filter), Mode=OneWay}"
             Background="Transparent"
-            BorderBrush="Transparent">
+            BorderBrush="Transparent"
+            CornerRadius="{ThemeResource MediumControlCornerRadius}">
             <muxc:DropDownButton.Flyout>
                 <MenuFlyout Placement="BottomEdgeAlignedRight">
                     <muxc:RadioMenuFlyoutItem
@@ -66,7 +68,8 @@
             AccessKey="{x:Bind strings:KeyboardResources.CommandSortByKey}"
             AutomationProperties.Name="{x:Bind GetSortName(ViewModel.SortBy), Mode=OneWay}"
             Background="Transparent"
-            BorderBrush="Transparent">
+            BorderBrush="Transparent"
+            CornerRadius="{ThemeResource MediumControlCornerRadius}">
             <muxc:DropDownButton.Flyout>
                 <MenuFlyout Placement="BottomEdgeAlignedRight">
                     <muxc:RadioMenuFlyoutItem
@@ -105,6 +108,7 @@
             Padding="0"
             AutomationProperties.Name="{x:Bind strings:Resources.FolderViewPosters}"
             Click="PostersButton_OnClick"
+            CornerRadius="{ThemeResource MediumControlCornerRadius}"
             Style="{StaticResource SubtleToggleButtonStyle}"
             ToolTipService.ToolTip="{x:Bind strings:Resources.FolderViewPosters}">
             <Grid Width="34" Height="34">
@@ -123,6 +127,7 @@
             Padding="0"
             AutomationProperties.Name="{x:Bind strings:Resources.FolderViewList}"
             Click="ListButton_OnClick"
+            CornerRadius="{ThemeResource MediumControlCornerRadius}"
             Style="{StaticResource SubtleToggleButtonStyle}"
             ToolTipService.ToolTip="{x:Bind strings:Resources.FolderViewList}">
             <Grid Width="34" Height="34">

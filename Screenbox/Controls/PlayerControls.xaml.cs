@@ -339,9 +339,12 @@ public sealed partial class PlayerControls : UserControl
                  })
         {
             Set(group, HeightProperty, S(56));
+            // A button left on its own in a narrow bar sits in a circle, not an upright oval.
+            Set(group, MinWidthProperty, S(56));
             Set(fill, VisibilityProperty, Visibility.Visible);
             Set(fill, Border.CornerRadiusProperty, new CornerRadius(S(28)));
             Set(buttons, MarginProperty, groupPadding);
+            Set(buttons, HorizontalAlignmentProperty, HorizontalAlignment.Center);
         }
 
         // Play is alone while clipping, and is its own shape.
