@@ -100,6 +100,49 @@ public sealed class TitlePageViewModelTests
     }
 
     [Test]
+    public async Task APageLeftBeforeItsMatchIsFound_AsksForNothing()
+    {
+        AddVideos(MediaNameKind.Episode, @"Lantern Hours\Season 2\e1.mkv");
+        TitlePageViewModel page = Create();
+        Task find = page.FindAsync(Match(@"Lantern Hours\Season 2", 2));
+        page.Stop();
+        await find;
+        await page.LoadAsync();
+
+        await Assert.That(_details.Requests).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task AFolderOpenedWhileTheLibraryLoads_IsLookedAtAgain()
+    {
+        _library.IsLoadingVideos = true;
+        TitlePageViewModel page = Create();
+        await page.FindAsync(Match("Lantern Hours"));
+        await page.LoadAsync();
+        await Assert.That(page.Kind).IsEqualTo(TitlePageKind.None);
+
+        AddVideos(MediaNameKind.Episode, @"Lantern Hours\Season 1\e1.mkv", @"Lantern Hours\Season 2\e1.mkv");
+        _library.IsLoadingVideos = false;
+
+        await Assert.That(page.Kind).IsEqualTo(TitlePageKind.Show);
+        await Assert.That(page.SeasonCount).IsEqualTo(2);
+        await Assert.That(page.Details).IsNotNull();
+    }
+
+    [Test]
+    [Arguments("Lantern Hours", false)]
+    [Arguments("Lantern Hours The Final Season", true)]
+    [Arguments("Season 2", false)]
+    public async Task ASeasonNamedWithoutANumber_KeepsItsOwnName(string folder, bool expected)
+    {
+        AddVideos(MediaNameKind.Episode, folder + @"\e1.mkv");
+        TitlePageViewModel page = Create();
+        await page.FindAsync(Match(folder));
+
+        await Assert.That(page.HasOwnName).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task AFinalSeasonWithoutANumber_IsCounted()
     {
         AddVideos(MediaNameKind.Episode, @"Lantern Hours\Season 1\e1.mkv", @"Lantern Hours\Lantern Hours The Final Season\e1.mkv", @"Lantern Hours\Extras\e1.mkv");

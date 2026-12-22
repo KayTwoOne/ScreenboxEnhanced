@@ -510,15 +510,18 @@ public sealed partial class FolderViewPage : Page
     }
 
     /// <summary>
-    /// Shows sections while there are categories, and the plain list otherwise. With sections, Tab also stops at each
-    /// heading's buttons, which the grid's arrow keys cannot reach.
+    /// Shows sections while there are categories, and the plain list otherwise.
     /// </summary>
     private void UpdateItemsSource()
     {
         FolderView.ItemsSource = ViewModel.IsGrouped ? GroupedFolders.View : ViewModel.ShownItems;
-        FolderView.TabNavigation = ViewModel.IsGrouped ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
         FolderView.CanDragItems = ViewModel.IsGrouped;
+        UpdateTabNavigation();
     }
+
+    /// <summary>Lets Tab stop at each section heading's buttons and a summary's More, which the grid's arrow keys cannot reach.</summary>
+    private void UpdateTabNavigation() =>
+        FolderView.TabNavigation = ViewModel.IsGrouped || Title.Kind == TitlePageKind.Show ? KeyboardNavigationMode.Local : KeyboardNavigationMode.Once;
 
     private void FolderView_OnDragItemsStarting(object sender, DragItemsStartingEventArgs e)
     {

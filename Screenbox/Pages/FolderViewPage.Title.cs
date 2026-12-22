@@ -6,6 +6,7 @@ using Screenbox.Controls;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
+using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -91,15 +92,24 @@ public sealed partial class FolderViewPage
                     _logoTimer.Start();
                 }
 
-                if (ViewModel.IsPosterKnown) LandOpenedArt();
+                // Not now: this runs before the page's own bindings have made room for the poster it lands on.
+                if (ViewModel.IsPosterKnown) _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, LandOpenedArt);
+                break;
+            case nameof(TitlePageViewModel.Kind):
+                UpdateTabNavigation();
+                if (Title.IsKindKnown) HeaderArt.Visibility = Visibility.Collapsed;
+                UpdateIntro();
+                break;
+            case nameof(TitlePageViewModel.SeasonCount):
+                UpdateIntro();
                 break;
             case nameof(TitlePageViewModel.Details) when Title.Details is { } details:
-                if (Title.Kind == TitlePageKind.Show) Intro.Show(details, Title.SeasonCount);
+                UpdateIntro();
                 if (details.ArtUrl is { } art) Art.Show(art);
                 if (details.LogoUrl is not { } logo) break;
                 try
                 {
-                    await Logo.LoadAsync(logo, Title.Season is null ? Title.Name : GetSeasonTitle(Title.Season));
+                    await Logo.LoadAsync(logo, Title.Name);
                 }
                 catch (Exception ex)
                 {
@@ -125,11 +135,17 @@ public sealed partial class FolderViewPage
         TitleText.Opacity = 1;
     }
 
-    /// <summary>Shows the logo, or the folder's name when there is none or the theme would hide it.</summary>
+    private void UpdateIntro()
+    {
+        if (Title.Kind == TitlePageKind.Show && Title.Details is { } details) Intro.Show(details, Title.SeasonCount);
+    }
+
+    /// <summary>Shows the logo, or the folder's name when there is none, the theme would hide it, or only the name tells the season.</summary>
     private void UpdateTitle()
     {
-        LogoTitle.Visibility = Logo.IsReadable ? Visibility.Visible : Visibility.Collapsed;
-        TitleText.Visibility = Logo.IsReadable ? Visibility.Collapsed : HeaderVisibility;
+        bool showsLogo = Logo.IsReadable && !Title.HasOwnName;
+        LogoTitle.Visibility = showsLogo ? Visibility.Visible : Visibility.Collapsed;
+        TitleText.Visibility = showsLogo ? Visibility.Collapsed : HeaderVisibility;
         ShowTitleText();
     }
 
@@ -164,6 +180,9 @@ public sealed partial class FolderViewPage
 
     private Visibility GetTabsVisibility(TitlePageKind kind, bool hasCast) =>
         kind == TitlePageKind.Season && hasCast ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Whether a message about the episodes shows, which would otherwise lie under the cast.</summary>
+    private bool IsMessageOpen(bool isWanted, bool? isCastChosen) => isWanted && isCastChosen != true;
 
     private string GetTabCount(int count) => count > 0 ? count.ToString() : string.Empty;
 

@@ -207,11 +207,11 @@
                 </RadioButton>
                 <RadioButton
                     x:Name="CastTab"
-                    AutomationProperties.Name="{x:Bind GetTabName(strings:Resources.Cast, Title.CastCount), Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind GetTabName(strings:Resources.CastTab, Title.CastCount), Mode=OneWay}"
                     Checked="TitleTab_OnChecked"
                     Style="{StaticResource TabRadioButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{x:Bind strings:Resources.Cast}" />
+                        <TextBlock Text="{x:Bind strings:Resources.CastTab}" />
                         <TextBlock
                             FontWeight="Normal"
                             Foreground="{ThemeResource EmberTextMutedBrush}"
@@ -477,7 +477,7 @@
                 Margin="{StaticResource TopLargeMargin}"
                 Padding="{StaticResource ContentPagePadding}"
                 VerticalAlignment="Top"
-                IsOpen="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"
+                IsOpen="{x:Bind IsMessageOpen(ViewModel.IsEmpty, CastTab.IsChecked), Mode=OneWay}"
                 Message="{x:Bind strings:Resources.EmptyFolder}" />
 
             <!--  Nothing left by the choice in Show  -->
@@ -499,7 +499,7 @@
                 Grid.Column="1"
                 Margin="{x:Bind Common.FooterBottomPaddingMargin, Mode=OneWay}"
                 Padding="{StaticResource ContentPagePadding}"
-                IsOpen="{x:Bind ViewModel.HasLoadError, Mode=OneWay}"
+                IsOpen="{x:Bind IsMessageOpen(ViewModel.HasLoadError, CastTab.IsChecked), Mode=OneWay}"
                 Message="{x:Bind strings:Resources.FolderLoadErrorMessage}">
                 <FontIcon
                     FontSize="40"

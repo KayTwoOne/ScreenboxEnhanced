@@ -13,7 +13,7 @@
 
     <UserControl.Resources>
         <DataTemplate x:Key="EntryTemplate" x:DataType="models:CastEntry">
-            <Grid Height="72" ColumnSpacing="12">
+            <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -78,7 +78,7 @@
         <ScrollViewer
             x:Name="Viewer"
             ui:ScrollViewerExtensions.VerticalScrollBarMargin="{x:Bind Common.ScrollBarMargin, Mode=OneWay}"
-            AutomationProperties.Name="{x:Bind strings:Resources.Cast}"
+            AutomationProperties.Name="{x:Bind strings:Resources.CastTab}"
             FocusVisualMargin="{x:Bind GetFocusMargin(Padding), Mode=OneWay}"
             IsTabStop="True"
             UseSystemFocusVisuals="True"

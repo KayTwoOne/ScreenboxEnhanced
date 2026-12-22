@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -91,8 +92,12 @@ public sealed partial class TitlePageViewModel : ObservableObject
     /// <summary>Gets the season the folder is named for, or null.</summary>
     public int? Season { get; private set; }
 
+    /// <summary>Gets whether a season's folder has a name of its own but no number, so the show's logo alone would hide which season it is.</summary>
+    public bool HasOwnName { get; private set; }
+
     /// <summary>Gets how many seasons of the show are here, without its specials.</summary>
-    public int SeasonCount { get; private set; }
+    [ObservableProperty]
+    public partial int SeasonCount { get; set; }
 
     /// <summary>Gets how many episodes the season has here.</summary>
     [ObservableProperty]
@@ -107,7 +112,8 @@ public sealed partial class TitlePageViewModel : ObservableObject
     private readonly LibraryContext _libraryContext;
     private readonly LibrarySettingsContext _librarySettings;
     private readonly ILogger<TitlePageViewModel> _logger;
-    private CancellationTokenSource? _loading;
+    private readonly CancellationTokenSource _loading = new();
+    private bool _hasLoaded;
     private TitleMatch? _match;
     private string _folderPath = string.Empty;
     private IReadOnlyList<CastCredit> _cast = [];
@@ -132,6 +138,14 @@ public sealed partial class TitlePageViewModel : ObservableObject
         {
             IsKindKnown = true;
             return;
+        }
+
+        if (_libraryContext.IsLoadingVideos && !_loading.IsCancellationRequested)
+        {
+            // The list may be empty or partial, so the folder is looked at again once it is whole.
+            _folderPath = folderPath;
+            _libraryContext.PropertyChanged -= LibraryContext_OnPropertyChanged;
+            _libraryContext.PropertyChanged += LibraryContext_OnPropertyChanged;
         }
 
         try
@@ -160,8 +174,13 @@ public sealed partial class TitlePageViewModel : ObservableObject
                 + folders.Count(folder => MediaNames.SeasonOf(folder) is null && folder.Contains("final season", StringComparison.OrdinalIgnoreCase));
             EpisodeCount = episodes;
             Name = videos.Select(video => video.Described).FirstOrDefault(name => name is { Kind: MediaNameKind.Episode, Series.Length: > 0 })?.Series ?? match.Query;
-            HasCast = kind == TitlePageKind.Season;
-            IsLoadingDetails = true;
+            HasOwnName = kind == TitlePageKind.Season && Season is null && TrackDefaults.NameKey(folderName) != TrackDefaults.NameKey(Name);
+            if (!_hasLoaded)
+            {
+                HasCast = kind == TitlePageKind.Season;
+                IsLoadingDetails = true;
+            }
+
             Kind = kind;
         }
         catch (Exception e)
@@ -173,6 +192,16 @@ public sealed partial class TitlePageViewModel : ObservableObject
         {
             IsKindKnown = true;
         }
+    }
+
+    private async void LibraryContext_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(LibraryContext.IsLoadingVideos) || _libraryContext.IsLoadingVideos) return;
+        _libraryContext.PropertyChanged -= LibraryContext_OnPropertyChanged;
+
+        // Neither throws.
+        await FindAsync(_folderPath);
+        await LoadAsync();
     }
 
     /// <summary>
@@ -190,19 +219,27 @@ public sealed partial class TitlePageViewModel : ObservableObject
     /// <summary>Loads what <see cref="Kind"/> calls for. Never throws.</summary>
     public async Task LoadAsync()
     {
-        if (_match is not { } match || _loading is not null) return;
-        CancellationToken ct = (_loading = new CancellationTokenSource()).Token;
-        await Task.WhenAll(LoadDetailsAsync(match, ct), Kind == TitlePageKind.Season ? LoadCastAsync() : Task.CompletedTask);
+        if (_match is not { } match || _hasLoaded || _loading.IsCancellationRequested) return;
+        _hasLoaded = true;
+        await Task.WhenAll(LoadDetailsAsync(match, _loading.Token), Kind == TitlePageKind.Season ? LoadCastAsync() : Task.CompletedTask);
     }
 
     /// <summary>Stops loading, as the page has been left.</summary>
-    public void Stop() => _loading?.Cancel();
+    public void Stop()
+    {
+        _loading.Cancel();
+        _libraryContext.PropertyChanged -= LibraryContext_OnPropertyChanged;
+    }
 
     private async Task LoadDetailsAsync(TitleMatch match, CancellationToken ct)
     {
         try
         {
-            Details = await _titleDetails.GetTitleAsync(match, ct);
+            TitleDetails? details = await _titleDetails.GetTitleAsync(match, ct);
+
+            // A saved copy comes back even when the page has been left, and would start its pictures loading.
+            ct.ThrowIfCancellationRequested();
+            Details = details;
         }
         catch (OperationCanceledException)
         {
@@ -222,11 +259,11 @@ public sealed partial class TitlePageViewModel : ObservableObject
     [RelayCommand]
     private async Task LoadCastAsync()
     {
-        if (_match is not { } match || _loading is not { } loading) return;
+        if (_match is not { } match) return;
         CastState = CastState.Loading;
         try
         {
-            if (await _titleDetails.GetCastAsync(match, loading.Token) is not { } cast)
+            if (await _titleDetails.GetCastAsync(match, _loading.Token) is not { } cast)
             {
                 CastState = CastState.Failed;
                 return;

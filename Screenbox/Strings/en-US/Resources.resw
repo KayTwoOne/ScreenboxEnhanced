@@ -336,6 +336,10 @@
   <data name="Cast" xml:space="preserve">
     <value>Cast</value>
   </data>
+  <data name="CastTab" xml:space="preserve">
+    <value>Cast</value>
+    <comment>The actors and voices of a season, not casting to a device.</comment>
+  </data>
   <data name="StopCast" xml:space="preserve">
     <value>Stop casting</value>
   </data>
