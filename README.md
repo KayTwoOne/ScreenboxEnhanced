@@ -8,7 +8,7 @@
   A personal media centre for Windows, built on Screenbox
 </p>
 
-https://github.com/user-attachments/assets/5b2e9b4d-9e11-4c70-a021-49513bddfe39
+https://github.com/user-attachments/assets/9d6087ac-e408-4f12-9505-868bbde79ce2
 
 <p align="center">
   <sub>Three minutes, with sound. It opens on the original Screenbox, then shows Screenbox Enhanced 1.5.0 with its screens redrawn for the video. The part marked Coming in 2.0 is planned and not in the app yet. It contains flashing images and very fast cuts.</sub>
