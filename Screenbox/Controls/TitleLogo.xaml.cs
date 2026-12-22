@@ -48,8 +48,10 @@ public sealed partial class TitleLogo : UserControl
     /// <param name="name">The show's name, which screen readers say.</param>
     public async Task LoadAsync(string url, string name)
     {
+        double sharpWidth = LargestWidth * (XamlRoot?.RasterizationScale ?? 1);
+
         // shortcut: read from the web's own cache or again each time, save the file if logos should show offline.
-        using IRandomAccessStreamWithContentType stream = await RandomAccessStreamReference.CreateFromUri(new Uri(url)).OpenReadAsync();
+        using IRandomAccessStreamWithContentType stream = await RandomAccessStreamReference.CreateFromUri(new Uri(TmdbPictures.Fit(url, sharpWidth))).OpenReadAsync();
         BitmapDecoder decoder = await BitmapDecoder.CreateAsync(stream);
         uint width = Math.Min(SampleWidth, decoder.PixelWidth);
         var sample = new BitmapTransform
@@ -62,7 +64,6 @@ public sealed partial class TitleLogo : UserControl
             ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage);
 
         stream.Seek(0);
-        double sharpWidth = LargestWidth * (XamlRoot?.RasterizationScale ?? 1);
         var picture = new BitmapImage { DecodePixelWidth = (int)Math.Min(sharpWidth, decoder.PixelWidth) };
         await picture.SetSourceAsync(stream);
         Picture.Source = picture;

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Screenbox.Core.Helpers;
 using Screenbox.Helpers;
 using Windows.Foundation;
 using Windows.Storage.Streams;
@@ -34,6 +35,9 @@ public sealed partial class TitleArt : UserControl
 
     /// <summary>How far out from the corner the picture is at full strength.</summary>
     private const float FullShare = 0.38f;
+
+    /// <summary>How much wider than tall TMDB's artwork is.</summary>
+    private const double WideShape = 16.0 / 9;
 
     private const int FadeStops = 10;
     private const float ShadeHeight = 72;
@@ -94,8 +98,10 @@ public sealed partial class TitleArt : UserControl
     public void Show(string url)
     {
         // No larger than the circle needs, or a full size picture takes 30 MB. The box is wide, so its height is what limits.
-        double side = MaxRadius * (XamlRoot?.RasterizationScale ?? 1) * 1.5;
-        Show(() => LoadedImageSurface.StartLoadFromUri(new Uri(url), new Size(side * 3, side)));
+        double radius = MaxRadius * (XamlRoot?.RasterizationScale ?? 1);
+        double side = radius * 1.5;
+        string sharp = TmdbPictures.Fit(url, radius * WideShape);
+        Show(() => LoadedImageSurface.StartLoadFromUri(new Uri(sharp), new Size(side * 3, side)));
     }
 
     /// <inheritdoc cref="Show(string)"/>

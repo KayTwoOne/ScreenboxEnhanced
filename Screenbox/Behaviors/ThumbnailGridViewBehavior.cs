@@ -23,9 +23,13 @@ internal sealed partial class ThumbnailGridViewBehavior : Behavior<GridView>
         AssociatedObject.ContainerContentChanging -= OnContainerContentChanging;
     }
 
-    private async void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    private void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        if (args.Phase != 0) return;
+        if (args.Phase == 0) LoadItem(args, isLaidOut: false);
+    }
+
+    private async void LoadItem(ContainerContentChangingEventArgs args, bool isLaidOut)
+    {
         switch (args.Item)
         {
             case AlbumViewModel album:
@@ -41,6 +45,10 @@ internal sealed partial class ThumbnailGridViewBehavior : Behavior<GridView>
                 break;
             case PlaylistViewModel playlist:
                 await playlist.LoadThumbnailAsync();
+                break;
+            case StorageItemViewModel { IsFolder: true } when !isLaidOut:
+                // Asking Windows and the database about each folder would hold up the first frame.
+                args.RegisterUpdateCallback((_, later) => LoadItem(later, isLaidOut: true));
                 break;
             case StorageItemViewModel storageItem:
                 // Not awaited first: counting a folder Windows can't query is slow, and must not hold up its artwork.
