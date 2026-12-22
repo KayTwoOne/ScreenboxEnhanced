@@ -29,7 +29,10 @@ public sealed class TitleDetailsServiceTests
 
         public List<(string Id, int? Season)> Asked { get; } = [];
 
-        public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct, int? year = null) => throw new NotSupportedException();
+        public Task<IReadOnlyList<MetadataMatch>> SearchAsync(string query, CancellationToken ct, int? year = null) =>
+            Found is null ? throw new NotSupportedException() : Task.FromResult(Found);
+
+        public IReadOnlyList<MetadataMatch>? Found { get; set; }
 
         public Task<MetadataMatch?> FindSeasonAsync(string id, int season, CancellationToken ct) => throw new NotSupportedException();
 
@@ -262,5 +265,68 @@ public sealed class TitleDetailsServiceTests
 
         await Assert.That(title?.LogoUrl).IsEqualTo("https://image.tmdb.org/t/p/original/right.png");
         await Assert.That(title?.Synopsis).IsEqualTo("A lamp goes out.");
+    }
+
+    [Test]
+    [Arguments("Slack Water: The Return", 2024, MediaFormat.Film, true)]
+    [Arguments("Slack Water", 2025, MediaFormat.Film, true)]
+    [Arguments("Slack Water", 2019, MediaFormat.Film, false)]
+    [Arguments("Slack Water", 2024, MediaFormat.TvSeries, false)]
+    [Arguments("Black Winter", 2024, MediaFormat.Film, false)]
+    public async Task AnAnimatedFilm_HasItsVoicesFromAniList_WhenItIsTheSameFilm(string found, int year, MediaFormat format, bool isSame)
+    {
+        using var fixture = new TestDirectoryFixture();
+        var aniList = new FakeDetailsProvider("anilist") { Found = [new MetadataMatch("5", found, null, year, null, Format: format)] };
+        (TitleDetailsService service, _, _) = await CreateAsync(fixture, AnimatedFilm(), aniList);
+
+        IReadOnlyList<CastCredit>? cast = await service.GetCastAsync(new TitleMatch("tmdb", "movie/9", null, "Slack Water"), CancellationToken.None);
+
+        await Assert.That(cast!.Single().Name).IsEqualTo(isSame ? "Ruriko" : "Al");
+    }
+
+    [Test]
+    public async Task AFilmOfASeries_TakesItsVoicesFromItsOwnYear()
+    {
+        using var fixture = new TestDirectoryFixture();
+        var aniList = new FakeDetailsProvider("anilist")
+        {
+            Found = [new MetadataMatch("4", "Slack Water", null, 2023, null, Format: MediaFormat.Film), new MetadataMatch("5", "Slack Water: The Return", null, 2024, null, Format: MediaFormat.Film)]
+        };
+        (TitleDetailsService service, _, _) = await CreateAsync(fixture, AnimatedFilm(), aniList);
+
+        await service.GetCastAsync(new TitleMatch("tmdb", "movie/9", null, "Slack Water"), CancellationToken.None);
+
+        await Assert.That(aniList.Asked.Single().Id).IsEqualTo("5");
+    }
+
+    [Test]
+    public async Task AFilmsSavedVoices_StayWhenAniListDoesNotAnswer()
+    {
+        using var fixture = new TestDirectoryFixture();
+        (TitleDetailsService service, DatabaseService database, _) = await CreateAsync(fixture, AnimatedFilm(), new FakeDetailsProvider("anilist") { Found = [] });
+        CastCredit[] saved = [new(1, CastRole.Main, VoiceLanguage.Japanese, "Ruriko", "Mio", null)];
+        await database.SaveTitleDetailsAsync("cast:tmdb:movie/9::slack water",
+            System.Text.Json.JsonSerializer.Serialize(saved), DateTimeOffset.UtcNow.AddDays(-40));
+
+        IReadOnlyList<CastCredit>? cast = await service.GetCastAsync(new TitleMatch("tmdb", "movie/9", null, "Slack Water"), CancellationToken.None);
+
+        await Assert.That(cast!.Single().Name).IsEqualTo("Ruriko");
+    }
+
+    private static FakeDetailsProvider AnimatedFilm() => new("tmdb")
+    {
+        Title = new TitleDetails(null, 2024, null, [MediaGenre.Animation], IsFilm: true),
+        Cast = [new CastCredit(1, CastRole.Main, VoiceLanguage.None, "Al", "Mio", null)]
+    };
+
+    [Test]
+    public async Task AFilmIsFoundOnlyForAFolderHoldingOne()
+    {
+        using var fixture = new TestDirectoryFixture();
+        (TitleDetailsService service, DatabaseService database, _) = await CreateAsync(fixture, new FakeDetailsProvider("tmdb"));
+        await MatchAsync(database, Show, "tmdb", "movie/9");
+
+        await Assert.That(await service.FindMatchAsync(Show)).IsNull();
+        await Assert.That((await service.FindMatchAsync(Show, isFilm: true))?.Id).IsEqualTo("movie/9");
     }
 }

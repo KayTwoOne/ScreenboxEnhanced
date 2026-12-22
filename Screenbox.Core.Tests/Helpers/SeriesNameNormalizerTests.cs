@@ -81,7 +81,7 @@ public sealed class SeriesNameNormalizerTests
     {
         // The distinction Normalize collapses: both a specials folder and a bare season folder
         // normalize to empty, but only the specials folder is not a series at all.
-        foreach (string folder in new[] { "NCOP & NCED", "Extras", "Specials", "NCOP", "NCED", "OAD", "OVA", "Bonus" })
+        foreach (string folder in new[] { "NCOP & NCED", "Extras", "Specials", "NCOP", "NCED", "OAD", "OVA", "Bonus", "Sample" })
         {
             await Assert.That(SeriesNameNormalizer.IsNonSeriesFolder(folder)).IsTrue()
                 .Because($"'{folder}' is organizational, not a series.");

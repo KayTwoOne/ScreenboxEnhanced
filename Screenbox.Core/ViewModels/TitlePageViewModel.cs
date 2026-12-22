@@ -28,7 +28,10 @@ public enum TitlePageKind
     Show,
 
     /// <summary>One season, or a show kept in a single folder, holding episodes.</summary>
-    Season
+    Season,
+
+    /// <summary>One film, with a folder to itself.</summary>
+    Film
 }
 
 /// <summary>How far a cast has come.</summary>
@@ -40,11 +43,14 @@ public enum CastState
 }
 
 /// <summary>
-/// What a folder page adds for a show or a season that was matched online: its logo, artwork and summary, and the
-/// season's cast. A folder without a match, or with online metadata off, has <see cref="TitlePageKind.None"/>.
+/// What a folder page adds for a show, a season or a film that was matched online: its logo, artwork and summary, and the
+/// cast of a season or a film. A folder without a match, or with online metadata off, has <see cref="TitlePageKind.None"/>.
 /// </summary>
 public sealed partial class TitlePageViewModel : ObservableObject
 {
+    /// <summary>How many people a film's page shows before the rest are asked for.</summary>
+    public const int FirstPeople = 12;
+
     [ObservableProperty]
     public partial TitlePageKind Kind { get; set; }
 
@@ -85,6 +91,18 @@ public sealed partial class TitlePageViewModel : ObservableObject
 
     /// <summary>Gets the parts by size, without the sizes nobody has.</summary>
     public ObservableCollection<CastGroup> Groups { get; } = [];
+
+    /// <summary>Gets the film the folder holds, or null.</summary>
+    [ObservableProperty]
+    public partial MediaViewModel? Film { get; set; }
+
+    /// <summary>Gets a film's cast in the language shown, biggest parts first: the first few, or everyone.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<CastEntry> People { get; set; } = [];
+
+    /// <summary>Gets whether <see cref="People"/> is everyone.</summary>
+    [ObservableProperty]
+    public partial bool ShowsEveryone { get; set; }
 
     /// <summary>Gets the show's name.</summary>
     public string Name { get; private set; } = string.Empty;
@@ -159,10 +177,15 @@ public sealed partial class TitlePageViewModel : ObservableObject
             List<string> seasons = folders.Where(folder => IsSeasonOf(folderName, folder)).Select(folder => prefix + folder).ToList();
             int episodes = videos.Count(video => video.Location.IndexOf(Path.DirectorySeparatorChar, prefix.Length) < 0 && video.Described?.Kind == MediaNameKind.Episode);
             List<string> parts = seasons.Count > 0 || episodes > 0 ? [] : FindParts(folderName, prefix, videos);
-            TitlePageKind kind = seasons.Count + parts.Count > 0 ? TitlePageKind.Show : episodes > 0 ? TitlePageKind.Season : TitlePageKind.None;
+
+            // Not from part of the list: the rest can hold a second film, or episodes.
+            MediaViewModel? film = seasons.Count > 0 || _libraryContext.IsLoadingVideos ? null : FindFilm(prefix, videos);
+            TitlePageKind kind = seasons.Count + parts.Count > 0 ? TitlePageKind.Show
+                : episodes > 0 ? TitlePageKind.Season
+                : film is not null ? TitlePageKind.Film : TitlePageKind.None;
             if (kind == TitlePageKind.None) return;
 
-            TitleMatch? match = await _titleDetails.FindMatchAsync(folderPath);
+            TitleMatch? match = await _titleDetails.FindMatchAsync(folderPath, kind == TitlePageKind.Film);
 
             // A show whose own folder was never scanned is still known by its seasons.
             for (int i = 0; match is null && i < seasons.Count; i++) match = await _titleDetails.FindMatchAsync(seasons[i]);
@@ -183,10 +206,11 @@ public sealed partial class TitlePageViewModel : ObservableObject
             HasOwnName = part is not null || (kind == TitlePageKind.Season && Season is null && TrackDefaults.NameKey(folderName) != TrackDefaults.NameKey(Name));
             if (!_hasLoaded)
             {
-                HasCast = kind == TitlePageKind.Season;
+                HasCast = kind != TitlePageKind.Show;
                 IsLoadingDetails = true;
             }
 
+            Film = kind == TitlePageKind.Film ? film : null;
             Kind = kind;
         }
         catch (Exception e)
@@ -204,6 +228,10 @@ public sealed partial class TitlePageViewModel : ObservableObject
     {
         if (e.PropertyName != nameof(LibraryContext.IsLoadingVideos) || _libraryContext.IsLoadingVideos) return;
         _libraryContext.PropertyChanged -= LibraryContext_OnPropertyChanged;
+
+        // The whole list is set just after this is raised.
+        await Task.Yield();
+        if (_loading.IsCancellationRequested) return;
 
         // Neither throws.
         await FindAsync(_folderPath);
@@ -240,12 +268,27 @@ public sealed partial class TitlePageViewModel : ObservableObject
         return showName.Length == 1 && parts.Count > 1 ? [] : parts;
     }
 
+    /// <summary>
+    /// The one film in a folder, or null. Two copies or discs of a film are one, and Extras beside it do not matter, but a
+    /// folder with episodes further in gathers other things too.
+    /// </summary>
+    private static MediaViewModel? FindFilm(string prefix, List<MediaViewModel> videos)
+    {
+        if (videos.Any(video => video.Described?.Kind == MediaNameKind.Episode
+            && !SeriesNameNormalizer.IsNonSeriesFolder(video.Location[prefix.Length..].Split(Path.DirectorySeparatorChar)[0]))) return null;
+        List<MediaViewModel> films = videos
+            .Where(video => video.Described?.Kind == MediaNameKind.Film && video.Location.IndexOf(Path.DirectorySeparatorChar, prefix.Length) < 0).ToList();
+        return FilmFolders.FindShared(films.Select(film => film.Location)).Count > 0 ? null
+            : films.OrderBy(film => Path.GetFileNameWithoutExtension(film.Location).EndsWith("sample", StringComparison.OrdinalIgnoreCase))
+                .ThenBy(film => film.Location, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
+    }
+
     /// <summary>Loads what <see cref="Kind"/> calls for. Never throws.</summary>
     public async Task LoadAsync()
     {
         if (_match is not { } match || _hasLoaded || _loading.IsCancellationRequested) return;
         _hasLoaded = true;
-        await Task.WhenAll(LoadDetailsAsync(match, _loading.Token), Kind == TitlePageKind.Season ? LoadCastAsync() : Task.CompletedTask);
+        await Task.WhenAll(LoadDetailsAsync(match, _loading.Token), HasCast ? LoadCastAsync() : Task.CompletedTask);
     }
 
     /// <summary>Stops loading, as the page has been left.</summary>
@@ -355,8 +398,24 @@ public sealed partial class TitlePageViewModel : ObservableObject
             group.Entries = shown[group.Role].Select(credit => new CastEntry(credit, GetInitials(credit.Name))).ToList();
         }
 
+        ShowPeople();
         ShownCount = shown.Sum(group => group.Count());
         MissingParts = _cast.Select(credit => credit.Part).Distinct().Count() - shown.SelectMany(group => group).Select(credit => credit.Part).Distinct().Count();
+    }
+
+    private void ShowPeople()
+    {
+        if (Kind != TitlePageKind.Film) return;
+        IEnumerable<CastEntry> everyone = Groups.SelectMany(group => group.Entries);
+        People = [.. ShowsEveryone ? everyone : everyone.Take(FirstPeople)];
+    }
+
+    /// <summary>Shows everyone in a film, or only the biggest parts again.</summary>
+    [RelayCommand]
+    private void ToggleEveryone()
+    {
+        ShowsEveryone = !ShowsEveryone;
+        ShowPeople();
     }
 
     /// <summary>Opens or closes a group here and on every other cast.</summary>

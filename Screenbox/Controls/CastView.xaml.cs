@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Models;
@@ -10,8 +9,6 @@ using Screenbox.Pages;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Media;
-using Windows.UI.Xaml.Media.Imaging;
 
 namespace Screenbox.Controls;
 
@@ -34,14 +31,6 @@ public sealed partial class CastView : UserControl
         ViewModel = viewModel;
         this.InitializeComponent();
     }
-
-    public static ImageSource? GetPhoto(string? url) =>
-        url is null ? null : new BitmapImage(new Uri(url)) { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = 56 };
-
-    /// <summary>The character, with what sets this person apart from another in the same part, or a guest's episodes.</summary>
-    public static string GetPart(CastCredit credit) =>
-        string.Join(", ", new[] { credit.Character, credit.Note, credit.Episodes > 0 ? Strings.Resources.EpisodesCount(credit.Episodes) : null }
-            .Where(text => !string.IsNullOrEmpty(text)));
 
     public static string GetGroupName(CastRole role, IReadOnlyList<CastEntry> entries) => role switch
     {

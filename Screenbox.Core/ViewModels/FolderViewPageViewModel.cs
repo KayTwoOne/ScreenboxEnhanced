@@ -861,6 +861,16 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
     }
 
+    /// <summary>Plays a film's page's film, or pauses it, even before the folder has been listed or when it could not be.</summary>
+    public void PlayFilm(MediaViewModel film)
+    {
+        if (film is { ShouldShowProgress: true, IsMediaActive: false }) film.IsResumeRequested = true;
+
+        // Through the folder's own item, so that a second disc is queued after the first.
+        if (Items.FirstOrDefault(item => item.Media?.Location == film.Location) is { } item) Play(item);
+        else Messenger.SendQueueAndPlay(film, [film], true);
+    }
+
     [RelayCommand]
     private void SetFilter(FolderFilter value) => Filter = value;
 
@@ -941,6 +951,14 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
 
         if (items.Count > 0) IsWaiting = false;
+    }
+
+    /// <summary>Shows every tile wide, for a film's page, which has the film's poster already.</summary>
+    public void ShowWideTiles()
+    {
+        PrefersPosters = false;
+        ShowsPosters = false;
+        foreach (StorageItemViewModel item in Items) item.IsPosterTile = false;
     }
 
     private void ChooseShape(IReadOnlyList<StorageItemViewModel> added)

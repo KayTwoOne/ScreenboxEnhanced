@@ -12,6 +12,9 @@ namespace Screenbox.Behaviors;
 
 internal sealed partial class AutoFocusBehavior : BehaviorBase<Control>
 {
+    /// <summary>Gets or sets what takes the focus instead, where the page has something more useful than its list.</summary>
+    public Control? Target { get; set; }
+
     private bool _focused;
     private bool _eventTriggered;
     private FrameworkElement? _deferredElement;
@@ -58,7 +61,7 @@ internal sealed partial class AutoFocusBehavior : BehaviorBase<Control>
             {
                 if (AssociatedObject != null)
                 {
-                    _focused = AssociatedObject.Focus(FocusState.Programmatic);
+                    _focused = (Target ?? AssociatedObject).Focus(FocusState.Programmatic);
                 }
             }, TimeSpan.FromMilliseconds(80));
         }
@@ -83,7 +86,7 @@ internal sealed partial class AutoFocusBehavior : BehaviorBase<Control>
         }
         else
         {
-            _focused = AssociatedObject.Focus(FocusState.Programmatic);
+            _focused = (Target ?? AssociatedObject).Focus(FocusState.Programmatic);
         }
     }
 
@@ -96,7 +99,7 @@ internal sealed partial class AutoFocusBehavior : BehaviorBase<Control>
         {
             _dispatcherQueue.TryEnqueue(() =>
             {
-                _focused = AssociatedObject.Focus(FocusState.Programmatic);
+                _focused = (Target ?? AssociatedObject).Focus(FocusState.Programmatic);
             });
         }
     }

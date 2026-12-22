@@ -2400,4 +2400,35 @@
   <data name="CastFailed" xml:space="preserve">
     <value>The cast could not be loaded.</value>
   </data>
+  <data name="PlayAgain" xml:space="preserve">
+    <value>Play again</value>
+  </data>
+  <data name="InThisFolder" xml:space="preserve">
+    <value>In this folder</value>
+    <comment>The heading over the files on a film's page</comment>
+  </data>
+  <data name="ShowFewer" xml:space="preserve">
+    <value>Show fewer</value>
+    <comment>Closes a list of people that Show all opened</comment>
+  </data>
+  <data name="ShowAllCount" xml:space="preserve">
+    <value>Show all {0}</value>
+    <comment>#Format[Int32 count]</comment>
+  </data>
+  <data name="FilmPeople_One" xml:space="preserve">
+    <value>{0} person</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="FilmPeople_Other" xml:space="preserve">
+    <value>{0} people</value>
+    <comment>#Format[Plural Int]</comment>
+  </data>
+  <data name="LengthMinutes" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>#Format[Int32 minutes]</comment>
+  </data>
+  <data name="LengthHours" xml:space="preserve">
+    <value>{0} h {1} min</value>
+    <comment>#Format[Int32 hours, Int32 minutes]</comment>
+  </data>
 </root>

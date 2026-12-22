@@ -4,16 +4,18 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Screenbox.Controls;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
 using Windows.UI;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
 
 namespace Screenbox.Pages;
 
-/// <summary>What the page adds for a show or a season that was matched online.</summary>
+/// <summary>What the page adds for a show, a season or a film that was matched online.</summary>
 public sealed partial class FolderViewPage
 {
     /// <summary>How tall a show's years, summary and More usually are, held while they load so the seasons stay put.</summary>
@@ -32,6 +34,7 @@ public sealed partial class FolderViewPage
     private long _frameMarginToken;
     private Frame? _raisedFrame;
     private CastView? _cast;
+    private FilmCast? _filmCast;
 
     internal TitlePageViewModel Title { get; }
 
@@ -98,12 +101,21 @@ public sealed partial class FolderViewPage
                 }
 
                 // Not now: this runs before the page's own bindings have made room for the poster it lands on.
-                if (ViewModel.IsPosterKnown) _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, LandOpenedArt);
+                if (ViewModel.IsPosterKnown) _ = Dispatcher.RunAsync(CoreDispatcherPriority.Normal, SettleHeader);
                 break;
             case nameof(TitlePageViewModel.Kind):
                 UpdateTabNavigation();
                 if (Title.IsKindKnown) HeaderArt.Visibility = Visibility.Collapsed;
                 UpdateIntro();
+
+                // Not in the markup, for the same reason as the tabs: it has radio buttons.
+                if (Title.Kind == TitlePageKind.Film)
+                {
+                    FilmCastHost.Child = _filmCast ??= new FilmCast(Title) { PlateColor = CaptionPlate.Color };
+                    FilesHeading.Visibility = Visibility.Visible;
+                    ViewModel.ShowWideTiles();
+                }
+
                 break;
             case nameof(TitlePageViewModel.SeasonCount):
                 UpdateIntro();
@@ -135,6 +147,20 @@ public sealed partial class FolderViewPage
         }
     }
 
+    /// <summary>Runs once the page knows what it is about and whether it has a poster.</summary>
+    private void SettleHeader()
+    {
+        LandOpenedArt();
+
+        // Coming back, the page is where it was left, and the button would scroll it to the top.
+        if (Title.Kind != TitlePageKind.Film || _isReturning) return;
+
+        // The list would take the focus down to the file, past the button most people came for.
+        UpdateLayout();
+        AutoFocus.Target = (HeaderFilmPlay.Visibility == Visibility.Visible ? HeaderFilmPlay : ColumnFilmPlay).Button;
+        if (FocusManager.GetFocusedElement() is not TextBox) AutoFocus.Target.Focus(FocusState.Programmatic);
+    }
+
     private void ShowTitleText()
     {
         _logoTimer.Stop();
@@ -143,7 +169,7 @@ public sealed partial class FolderViewPage
 
     private void UpdateIntro()
     {
-        if (Title.Kind == TitlePageKind.Show && Title.Details is { } details) Intro.Show(details, Title.SeasonCount);
+        if (Title.Kind is TitlePageKind.Show or TitlePageKind.Film && Title.Details is { } details) Intro.Show(details, Title.SeasonCount);
     }
 
     /// <summary>Shows the logo, or the folder's name when there is none, the theme would hide it, or only the name tells the season.</summary>
@@ -172,6 +198,7 @@ public sealed partial class FolderViewPage
         Intro.MaxWidth = BreadcrumbBar.MaxWidth = textWidth;
         CaptionPlate.Color = Art.IsShowing ? Art.PageColor with { A = CaptionPlateAlpha } : Colors.Transparent;
         _cast?.PlateColor = CaptionPlate.Color;
+        _filmCast?.PlateColor = CaptionPlate.Color;
     }
 
     private void TitleTab_OnChecked(object sender, RoutedEventArgs e)
@@ -227,7 +254,30 @@ public sealed partial class FolderViewPage
         HasPosterColumn ? Visibility.Visible : Visibility.Collapsed;
 
     private Visibility GetIntroVisibility(TitlePageKind kind, bool isLoading, TitleDetails? details) =>
-        kind == TitlePageKind.Show && (isLoading || details is not null) ? Visibility.Visible : Visibility.Collapsed;
+        kind is TitlePageKind.Show or TitlePageKind.Film && (isLoading || details is not null) ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The cast and the files after a film's have their own room above them.</summary>
+    private Thickness GetIntroMargin(TitlePageKind kind) => new(0, 0, 0, kind == TitlePageKind.Film ? 0 : 24);
+
+    private Visibility GetFilmVisibility(TitlePageKind kind) => kind == TitlePageKind.Film ? Visibility.Visible : Visibility.Collapsed;
+
+    private Visibility GetHeaderPlayVisibility(TitlePageKind kind, bool isPosterKnown, bool hasPoster, Visibility posterColumn) =>
+        kind == TitlePageKind.Film && isPosterKnown && !(hasPoster && posterColumn == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The disc or copy left part way through, or else the first.</summary>
+    private MediaViewModel? GetFilmToPlay(StorageItemViewModel? resumeItem, MediaViewModel? film) =>
+        film is not null && resumeItem?.Media is { Described.Kind: MediaNameKind.Film } started ? started : film;
+
+    private void FilmPlay_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (((FilmPlay)sender).Film is { } film) ViewModel.PlayFilm(film);
+    }
+
+    /// <summary>The message about a folder that could not be read takes this room.</summary>
+    private Visibility GetListHeaderVisibility(bool hasLoadError) => hasLoadError ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>A film's page is already full above its one file, with a placeholder of its own for the cast.</summary>
+    private bool IsSkeletonActive(bool isWaiting, TitlePageKind kind) => isWaiting && kind != TitlePageKind.Film;
 
     private double GetIntroMinHeight(bool isLoading) => isLoading ? IntroHeight : 0;
 

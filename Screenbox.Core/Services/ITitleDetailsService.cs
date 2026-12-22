@@ -15,7 +15,9 @@ public interface ITitleDetailsService
     /// Finds which show, and which season of it, a folder is. Null when it has no match, its source is switched off or
     /// cannot say more, or online metadata is off.
     /// </summary>
-    Task<TitleMatch?> FindMatchAsync(string folderPath);
+    /// <param name="folderPath">The folder.</param>
+    /// <param name="isFilm">Whether it holds one film, as a film is the wrong match for a show.</param>
+    Task<TitleMatch?> FindMatchAsync(string folderPath, bool isFilm = false);
 
     /// <summary>Gets the show's details, or null when they could not be loaded.</summary>
     Task<TitleDetails?> GetTitleAsync(TitleMatch match, CancellationToken ct);
@@ -28,6 +30,6 @@ public interface ITitleDetailsService
     /// <param name="isEpisode">Whether its name gives an episode, in which case a film is the wrong match.</param>
     Task<(string? Summary, string? ArtUrl)> GetVideoIntroAsync(string filePath, bool isEpisode, CancellationToken ct);
 
-    /// <summary>Gets everyone in the season, empty when the source lists nobody, or null when they could not be loaded.</summary>
+    /// <summary>Gets everyone in the season or film, empty when the source lists nobody, or null when they could not be loaded.</summary>
     Task<IReadOnlyList<CastCredit>?> GetCastAsync(TitleMatch match, CancellationToken ct);
 }

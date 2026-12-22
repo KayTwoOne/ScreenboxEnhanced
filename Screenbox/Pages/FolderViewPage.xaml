@@ -274,7 +274,7 @@
                             CommandParameter="{x:Bind ViewModel.ResumeItem, Mode=OneWay}"
                             CornerRadius="{ThemeResource TallControlCornerRadius}"
                             Style="{StaticResource AccentButtonStyle}"
-                            Visibility="{x:Bind GetResumeVisibility(ViewModel.ResumeItem.Media.ShouldShowProgress), Mode=OneWay, FallbackValue=Collapsed}">
+                            Visibility="{x:Bind GetResumeVisibility(ViewModel.ResumeItem.Media.ShouldShowProgress, Title.Kind), Mode=OneWay, FallbackValue=Collapsed}">
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <FontIcon
                                     FontFamily="{StaticResource ScreenboxSymbolThemeFontFamily}"
@@ -283,6 +283,13 @@
                                 <TextBlock FontWeight="ExtraBold" Text="{x:Bind GetResumeLabel(ViewModel.ResumeItem.EpisodeNumberText), Mode=OneWay}" />
                             </StackPanel>
                         </Button>
+                        <controls:FilmPlay
+                            x:Name="ColumnFilmPlay"
+                            Margin="0,24,0,0"
+                            HorizontalContentAlignment="Stretch"
+                            Click="FilmPlay_OnClick"
+                            Film="{x:Bind GetFilmToPlay(ViewModel.ResumeItem, Title.Film), Mode=OneWay}"
+                            Visibility="{x:Bind GetFilmVisibility(Title.Kind), Mode=OneWay}" />
                         <Button
                             Margin="0,12,0,0"
                             HorizontalAlignment="Stretch"
@@ -463,18 +470,40 @@
                 </GridView.GroupStyle>
                 <GridView.Header>
                     <!--  4 px in, where the tiles' own edges are.  -->
-                    <controls:TitleIntro
-                        x:Name="Intro"
-                        MinHeight="{x:Bind GetIntroMinHeight(Title.IsLoadingDetails), Mode=OneWay}"
-                        Margin="4,0,4,24"
-                        HorizontalAlignment="Left"
-                        Visibility="{x:Bind GetIntroVisibility(Title.Kind, Title.IsLoadingDetails, Title.Details), Mode=OneWay}" />
+                    <StackPanel Margin="4,0" Visibility="{x:Bind GetListHeaderVisibility(ViewModel.HasLoadError), Mode=OneWay}">
+                        <!--  Where there is no poster to put it under.  -->
+                        <controls:FilmPlay
+                            x:Name="HeaderFilmPlay"
+                            Margin="0,0,0,18"
+                            HorizontalContentAlignment="Left"
+                            Click="FilmPlay_OnClick"
+                            Film="{x:Bind ColumnFilmPlay.Film, Mode=OneWay}"
+                            ProgressWidth="240"
+                            Visibility="{x:Bind GetHeaderPlayVisibility(Title.Kind, ViewModel.IsPosterKnown, ViewModel.HasPoster, PosterColumnHost.Visibility), Mode=OneWay}" />
+                        <controls:TitleIntro
+                            x:Name="Intro"
+                            MinHeight="{x:Bind GetIntroMinHeight(Title.IsLoadingDetails), Mode=OneWay}"
+                            Margin="{x:Bind GetIntroMargin(Title.Kind), Mode=OneWay}"
+                            HorizontalAlignment="Left"
+                            Length="{x:Bind Title.Film.Duration, Mode=OneWay, FallbackValue='0:0:0'}"
+                            Visibility="{x:Bind GetIntroVisibility(Title.Kind, Title.IsLoadingDetails, Title.Details), Mode=OneWay}" />
+                        <Border x:Name="FilmCastHost" />
+                        <TextBlock
+                            x:Name="FilesHeading"
+                            Margin="0,32,0,10"
+                            AutomationProperties.HeadingLevel="Level2"
+                            FontSize="32"
+                            LineHeight="32"
+                            Style="{StaticResource SectionHeaderTextBlockStyle}"
+                            Text="{x:Bind strings:Resources.InThisFolder}"
+                            Visibility="Collapsed" />
+                    </StackPanel>
                 </GridView.Header>
                 <GridView.Footer>
                     <Border x:Name="FolderViewFooter" Height="{x:Bind Common.FooterBottomPaddingHeight, Mode=OneWay}" />
                 </GridView.Footer>
                 <interactivity:Interaction.Behaviors>
-                    <behaviors:AutoFocusBehavior />
+                    <behaviors:AutoFocusBehavior x:Name="AutoFocus" />
                     <behaviors:ListViewContextBehavior
                         ContextItem="{x:Bind ViewModel.ContextItem, Mode=TwoWay}"
                         ContextRequested="FolderView_OnItemContextRequested"
@@ -491,7 +520,7 @@
                 Margin="{x:Bind GetSkeletonMargin(Title.Kind), Mode=OneWay}"
                 Padding="{StaticResource MediaContentPagePadding}"
                 Categories="{x:Bind ViewModel.WaitingCategories, Mode=OneWay}"
-                IsActive="{x:Bind ViewModel.IsWaiting, Mode=OneWay}"
+                IsActive="{x:Bind IsSkeletonActive(ViewModel.IsWaiting, Title.Kind), Mode=OneWay}"
                 TileKind="{x:Bind GetSkeletonKind(ViewModel.ShowsPosters, ViewModel.IsList), Mode=OneWay}" />
 
             <!--  Empty content  -->

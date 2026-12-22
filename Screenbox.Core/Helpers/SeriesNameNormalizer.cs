@@ -17,7 +17,7 @@ public static partial class SeriesNameNormalizer
     // parent series' result must not be applied to them either: they are not scraped at all.
     // This is the one list of them - EpisodeInfoParser classifies specials through it too.
     private static readonly string[] NonSeriesFolderNames =
-        ["extras", "specials", "ncop & nced", "ncop", "nced", "oad", "ova", "bonus", "trailers", "other"];
+        ["extras", "specials", "ncop & nced", "ncop", "nced", "oad", "ova", "bonus", "trailers", "sample", "samples", "other"];
 
     // Strips a trailing "Season N", "SN" or "Nth Season" suffix. The (?:^|\s+) alternation lets this
     // match both "Attack on Titan Season 1" (suffix after a space) and a bare "Season 1" folder
