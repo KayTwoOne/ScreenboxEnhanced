@@ -8,7 +8,7 @@
   A personal media centre for Windows, built on Screenbox
 </p>
 
-https://github.com/user-attachments/assets/fdee9b31-df43-4b74-88fe-b4aded5b5fd8
+https://github.com/user-attachments/assets/5b2e9b4d-9e11-4c70-a021-49513bddfe39
 
 <p align="center">
   <sub>Three minutes, with sound. The app's screens are redrawn for the video. It contains flashing images and very fast cuts.</sub>
