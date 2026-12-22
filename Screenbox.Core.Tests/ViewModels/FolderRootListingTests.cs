@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Enums;
@@ -58,7 +59,7 @@ public sealed class FolderRootListingTests
         IFilesService files = FolderLoadFailureTests.FakeFilesService.Create(read);
         var factory = new StorageItemViewModelFactory(files, null!, null!, NullLogger<StorageItemViewModel>.Instance, null!, null!, null!);
         return new FolderViewPageViewModel(files, null!, factory, null!, null!, null!, null!, new OneCategory(categoryPath), _settings,
-            _library, NullLogger<FolderViewPageViewModel>.Instance);
+            _library, NullLogger<FolderViewPageViewModel>.Instance, new WeakReferenceMessenger());
     }
 
     private static string Describe(FolderViewPageViewModel vm) =>

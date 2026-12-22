@@ -197,7 +197,8 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         StorageItemViewModelFactory storageVmFactory, IArtworkService artworkService, IDatabaseService databaseService,
         IFolderStatsService folderStatsService, IWatchStateService watchStateService,
         IFolderCategoryStore folderCategoryStore, LibrarySettingsContext librarySettings, LibraryContext libraryContext,
-        ILogger<FolderViewPageViewModel> logger)
+        ILogger<FolderViewPageViewModel> logger, IMessenger? messenger = null)
+        : base(messenger ?? WeakReferenceMessenger.Default)
     {
         _filesService = filesService;
         _storageVmFactory = storageVmFactory;
