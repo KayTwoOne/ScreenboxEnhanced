@@ -33,4 +33,8 @@ public enum NotificationKind
     ItemHidden,
     FolderWatched,
     FolderUnwatched,
+    FolderOrderReset,
+    UpdateReady,
+    UpdateFailed,
+    UpdateInstalled,
 }

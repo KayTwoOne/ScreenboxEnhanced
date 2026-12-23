@@ -2242,6 +2242,22 @@
     <value>Version {0} is available</value>
     <comment>#Format[String version]</comment>
   </data>
+  <data name="MoveEarlier" xml:space="preserve">
+    <value>Move earlier</value>
+  </data>
+  <data name="MoveLater" xml:space="preserve">
+    <value>Move later</value>
+  </data>
+  <data name="BackToNameOrder" xml:space="preserve">
+    <value>Back to name order</value>
+  </data>
+  <data name="FolderPlace" xml:space="preserve">
+    <value>{0}, {1} of {2}</value>
+    <comment>#Format[String name, Int32 place, Int32 count]</comment>
+  </data>
+  <data name="FolderOrderResetNotificationTitle" xml:space="preserve">
+    <value>Back in name order</value>
+  </data>
   <data name="FirstRunName" xml:space="preserve">
     <value>Set up your library</value>
   </data>

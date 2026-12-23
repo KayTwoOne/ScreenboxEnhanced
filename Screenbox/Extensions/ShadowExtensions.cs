@@ -30,15 +30,21 @@ public static class ShadowExtensions
 
     private static void OnIsPosterShadowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
+        if (d is FrameworkElement element && e.NewValue is true) AddShadow(element, blurRadius: 40, offsetY: 16, opacity: 0.6f);
+    }
+
+    /// <summary>Draws a shadow the size of an empty element in its place.</summary>
+    internal static void AddShadow(FrameworkElement element, float blurRadius, float offsetY, float opacity)
+    {
         // High Contrast draws with system colours only, so the shadow is left out there.
-        if (d is not FrameworkElement element || e.NewValue is not true || new AccessibilitySettings().HighContrast) return;
+        if (new AccessibilitySettings().HighContrast) return;
 
         Compositor compositor = ElementCompositionPreview.GetElementVisual(element).Compositor;
         DropShadow shadow = compositor.CreateDropShadow();
-        shadow.BlurRadius = 40;
-        shadow.Offset = new Vector3(0, 16, 0);
+        shadow.BlurRadius = blurRadius;
+        shadow.Offset = new Vector3(0, offsetY, 0);
         shadow.Color = Colors.Black;
-        shadow.Opacity = 0.6f;
+        shadow.Opacity = opacity;
 
         // With no brush, the shadow takes the visual's own rectangle.
         SpriteVisual visual = compositor.CreateSpriteVisual();

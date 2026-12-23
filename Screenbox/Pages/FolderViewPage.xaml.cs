@@ -67,6 +67,7 @@ public sealed partial class FolderViewPage : Page
 
     private readonly DataTemplate _tileTemplate;
     private readonly Style _tileStyle;
+    private readonly FolderArranger _arranger;
     private bool _isVideosRoot;
 
     private bool IsSelecting => FolderSelectionBar.Visibility == Visibility.Visible;
@@ -89,6 +90,10 @@ public sealed partial class FolderViewPage : Page
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
         ViewModel.Relisting += ViewModel_OnRelisting;
         ViewModel.TakingOut += ViewModel_OnTakingOut;
+        _arranger = new FolderArranger(FolderView, ArrangeCanvas, LandingOutline, ViewModel, _logger);
+        _arranger.Arranged += AnnouncePlace;
+        _arranger.HeldStill += tile => FolderContextBehavior.ShowFor(tile);
+        ViewModel.ChangePlaces = _arranger.Glide;
         // Ctrl+click starts choosing folders. Handled events too, because the grid handles its own presses.
         FolderView.AddHandler(PointerPressedEvent, new PointerEventHandler(FolderView_OnPointerPressed), true);
     }
@@ -149,6 +154,7 @@ public sealed partial class FolderViewPage : Page
     {
         base.OnNavigatedFrom(e);
         ExitSelection();
+        _arranger.Stop();
         ViewModel.OnNavigatedFrom();
         Title.Stop();
     }
@@ -208,6 +214,8 @@ public sealed partial class FolderViewPage : Page
 
     private void FolderView_OnItemClick(object sender, ItemClickEventArgs e)
     {
+        if (_arranger.IsActive) return;
+
         // Before the command, which leaves this page at once.
         if (e.ClickedItem is StorageItemViewModel { IsFolder: true, Thumbnail: { } thumbnail } folder
             && MotionHelper.IsMotionAllowed && FindTileArt(folder) is { } art)
@@ -314,7 +322,7 @@ public sealed partial class FolderViewPage : Page
     [DynamicWindowsRuntimeCast(typeof(Windows.UI.Xaml.Controls.MenuFlyout))]
     private void FolderView_OnItemContextRequested(ListViewContextBehavior sender, ListViewContextRequestedEventArgs e)
     {
-        if (e.Item.Content is not StorageItemViewModel content)
+        if (e.Item.Content is not StorageItemViewModel content || _arranger.IsActive)
         {
             e.Handled = true;
             return;
@@ -375,6 +383,10 @@ public sealed partial class FolderViewPage : Page
         flyout.Items.Add(_markUnwatchedItem = MenuItem(Strings.Resources.MarkAsUnwatched, GlyphConverter.ToWatchedToggleGlyph(true), () => MarkAsync(false)));
         flyout.Items.Add(_moveToCategoryItem);
         flyout.Items.Add(_selectFoldersItem);
+        flyout.Items.Add(_arrangeSeparator = new MenuFlyoutSeparator());
+        flyout.Items.Add(_moveEarlierItem = MenuItem(Strings.Resources.MoveEarlier, "\uE72B", () => MoveAsync(-1)));
+        flyout.Items.Add(_moveLaterItem = MenuItem(Strings.Resources.MoveLater, "\uE72A", () => MoveAsync(1)));
+        flyout.Items.Add(_nameOrderItem = MenuItem(Strings.Resources.BackToNameOrder, "\uE7A7", ViewModel.ResetOrderAsync));
         flyout.Items.Add(_hideSeparator = new MenuFlyoutSeparator());
         flyout.Items.Add(_hideItem);
         flyout.Opening += FolderFlyout_OnOpening;
@@ -387,6 +399,10 @@ public sealed partial class FolderViewPage : Page
     private Windows.UI.Xaml.Controls.MenuFlyoutItem? _findMatchItem;
     private Windows.UI.Xaml.Controls.MenuFlyoutItem? _hideItem;
     private MenuFlyoutSeparator? _hideSeparator;
+    private MenuFlyoutSeparator? _arrangeSeparator;
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem? _moveEarlierItem;
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem? _moveLaterItem;
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem? _nameOrderItem;
 
     private void ViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -784,6 +800,15 @@ public sealed partial class FolderViewPage : Page
             _markUnwatchedItem.Visibility = unwatched ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        if (_moveEarlierItem is not null && _moveLaterItem is not null && _nameOrderItem is not null && _arrangeSeparator is not null)
+        {
+            _moveEarlierItem.Visibility = _moveLaterItem.Visibility = _arrangeSeparator.Visibility =
+                ViewModel.CanArrange ? Visibility.Visible : Visibility.Collapsed;
+            _nameOrderItem.Visibility = ViewModel.CanArrange && ViewModel.HasOwnOrder ? Visibility.Visible : Visibility.Collapsed;
+            _moveEarlierItem.IsEnabled = ViewModel.Folders.FirstOrDefault() != ViewModel.ContextItem;
+            _moveLaterItem.IsEnabled = ViewModel.Folders.LastOrDefault() != ViewModel.ContextItem;
+        }
+
         if (_hideItem is not null && _hideSeparator is not null)
         {
             _hideItem.CommandParameter = ViewModel.ContextItem;
@@ -827,6 +852,31 @@ public sealed partial class FolderViewPage : Page
             _moveToCategoryItem.Items.Add(MenuItem(Strings.Resources.TakeOutOfCategory(current.Name), "",
                 () => ViewModel.MoveFolderToCategoryAsync(folder, null)));
         }
+    }
+
+    /// <summary>Moves the menu's folder one place, for anyone who cannot or would rather not drag it.</summary>
+    [DynamicWindowsRuntimeCast(typeof(GridViewItem))]
+    private async Task MoveAsync(int places)
+    {
+        if (ViewModel.ContextItem is not { } folder || !ViewModel.CanArrange) return;
+        IReadOnlyList<StorageItemViewModel> before = ViewModel.Folders;
+        _arranger.Glide(() => ViewModel.MoveFolder(folder, ViewModel.Items.IndexOf(folder) + places));
+
+        // Low, because the menu gives the focus back first, to a tile that has gone.
+        Windows.System.DispatcherQueue.GetForCurrentThread().TryEnqueue(Windows.System.DispatcherQueuePriority.Low, () =>
+        {
+            FolderView.ScrollIntoView(folder);
+            FolderView.UpdateLayout();
+            (FolderView.ContainerFromItem(folder) as GridViewItem)?.Focus(FocusState.Keyboard);
+        });
+        if (await ViewModel.SaveOrderAsync()) AnnouncePlace(folder);
+        else _arranger.Glide(() => ViewModel.ShowOrder(before));
+    }
+
+    private void AnnouncePlace(StorageItemViewModel folder)
+    {
+        // The folders come before the files, so a folder's place among them is its place on the page.
+        AnnouncementHelper.Announce(FolderView, Strings.Resources.FolderPlace(folder.DisplayName, ViewModel.Items.IndexOf(folder) + 1, ViewModel.Folders.Count));
     }
 
     private Task MarkAsync(bool watched) => ViewModel.ContextItem is { } folder

@@ -133,6 +133,7 @@ public sealed class FolderStatsServiceTests
         public Task SetFolderCustomTitleAsync(string path, string? customTitle) => throw new NotSupportedException();
         public Task SetFolderProviderPinAsync(string path, string? pin) => throw new NotSupportedException();
         public Task<string?> ClearManualFolderPosterAsync(string path) => throw new NotSupportedException();
+        public Task SetFolderOrderAsync(IReadOnlyList<string> paths, bool isCleared = false) => throw new NotSupportedException();
         public Task DeleteFolderMetadataAsync(string path) => throw new NotSupportedException();
         public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => throw new NotSupportedException();
         public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => throw new NotSupportedException();
@@ -177,6 +178,7 @@ public sealed class FolderStatsServiceTests
         public Task SetFolderCustomTitleAsync(string path, string? customTitle) => throw new NotSupportedException();
         public Task SetFolderProviderPinAsync(string path, string? pin) => throw new NotSupportedException();
         public Task<string?> ClearManualFolderPosterAsync(string path) => throw new NotSupportedException();
+        public Task SetFolderOrderAsync(IReadOnlyList<string> paths, bool isCleared = false) => throw new NotSupportedException();
         public Task DeleteFolderMetadataAsync(string path) => throw new NotSupportedException();
         public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => throw new NotSupportedException();
         public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => throw new NotSupportedException();

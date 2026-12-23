@@ -96,6 +96,12 @@ public interface IDatabaseService
     /// </summary>
     Task<string?> ClearManualFolderPosterAsync(string path);
 
+    /// <summary>
+    /// Saves the order the owner gave a show's folders: each path's place is its index. With <paramref name="isCleared"/>
+    /// the folders lose their places instead. Changes nothing else about them.
+    /// </summary>
+    Task SetFolderOrderAsync(IReadOnlyList<string> paths, bool isCleared = false);
+
     /// <summary>Removes folder metadata.</summary>
     Task DeleteFolderMetadataAsync(string path);
 

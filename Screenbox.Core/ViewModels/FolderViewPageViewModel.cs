@@ -189,6 +189,11 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     // What was hidden before the first change that arrived while IsHeld.
     private HiddenPaths? _hiddenBeforeHold;
+    private bool _isRefreshHeld;
+    private IReadOnlyDictionary<string, int> _order = FolderOrder.None;
+
+    // The folders as Windows lists them, for putting them back in that order.
+    private readonly List<string> _listedPaths = [];
     private List<FolderCategoryDto> _categories = [];
     private List<StorageItemViewModel> _shown = [];
     private IReadOnlyDictionary<string, IReadOnlyList<MediaGenre>> _matchGenres = new Dictionary<string, IReadOnlyList<MediaGenre>>();
@@ -628,7 +633,108 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
                 ApplyHidden(before);
             }
 
+            if (_isRefreshHeld)
+            {
+                _isRefreshHeld = false;
+                RefreshFolderContent();
+                return;
+            }
+
             Rearrange();
+        }
+    }
+
+    /// <summary>
+    /// Gets whether the owner can put this page's folders in their own order: inside a show, once all of it has been read.
+    /// The library's own page has categories and sorting for that.
+    /// </summary>
+    public bool CanArrange => !IsCategoryRoot && Library is MediaPlaybackType.Video && CurrentFolder is not null && FolderCount > 1;
+
+    /// <summary>Gets whether any folder here has a place the owner gave it.</summary>
+    public bool HasOwnOrder => Items.Any(item => item.IsFolder && _order.ContainsKey(item.Path));
+
+    /// <summary>Gets the page's folders, which come before its files.</summary>
+    public IReadOnlyList<StorageItemViewModel> Folders => Items.Where(item => item.IsFolder).ToList();
+
+    /// <summary>Moves a folder among the page's folders, without saving that yet.</summary>
+    public void MoveFolder(StorageItemViewModel folder, int index)
+    {
+        int from = Items.IndexOf(folder);
+        index = Math.Clamp(index, 0, Items.Count(item => item.IsFolder) - 1);
+        if (from < 0 || from == index) return;
+
+        // Not Move, which a grid may treat as a whole new list.
+        Items.RemoveAt(from);
+        Items.Insert(index, folder);
+    }
+
+    /// <summary>Puts the folders in the order given, without saving that yet.</summary>
+    public void ShowOrder(IReadOnlyList<StorageItemViewModel> folders)
+    {
+        for (int i = 0; i < folders.Count; i++) MoveFolder(folders[i], i);
+    }
+
+    /// <summary>Remembers the folders' order as the page shows it. Says so if that fails.</summary>
+    public Task<bool> SaveOrderAsync() => WriteOrderAsync(Folders.Select(folder => folder.Path).ToList(), isCleared: false);
+
+    /// <summary>Goes back to the order Windows lists the folders in, and offers to undo that.</summary>
+    public async Task ResetOrderAsync()
+    {
+        IReadOnlyList<StorageItemViewModel> own = Folders;
+
+        // Hidden parts too, or they would come back ahead of the rest.
+        string open = CurrentFolder?.Path ?? string.Empty;
+        List<string> placed = [.. _order.Where(pair => FolderListing.IsIn(open, pair.Key)).OrderBy(pair => pair.Value).Select(pair => pair.Key)];
+        if (!await WriteOrderAsync(placed, isCleared: true)) return;
+
+        ChangePlaces(() => ShowOrder(own.OrderBy(folder => _listedPaths.IndexOf(folder.Path)).ToList()));
+        Messenger.Send(new NotificationMessage(NotificationLevel.Info, NotificationKind.FolderOrderReset, actionCommand: new AsyncRelayCommand(async () =>
+        {
+            Messenger.Send<CloseNotificationMessage>();
+
+            // By path, and not by what the page shows, which may be another folder by now.
+            if (await WriteOrderAsync(placed, isCleared: false)) ChangePlaces(() => ShowOrder(own));
+        })).SetDuration(TimeSpan.FromSeconds(10)));
+    }
+
+    /// <summary>Gets or sets what runs a change to the folders' places. The page uses it to show them moving.</summary>
+    public Action<Action> ChangePlaces { get; set; } = change => change();
+
+    private async Task<bool> WriteOrderAsync(IReadOnlyList<string> paths, bool isCleared)
+    {
+        try
+        {
+            await _databaseService.SetFolderOrderAsync(paths, isCleared);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to save the order of a show's folders.");
+            Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.None, message: e.Message));
+            return false;
+        }
+
+        Dictionary<string, int> order = new(_order, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < paths.Count; i++)
+        {
+            if (isCleared) order.Remove(paths[i]);
+            else order[paths[i]] = i;
+        }
+
+        _order = order;
+        return true;
+    }
+
+    private async Task LoadOrderAsync()
+    {
+        try
+        {
+            _order = await FolderOrder.LoadAsync(_databaseService);
+        }
+        catch (Exception e)
+        {
+            // By name, then, which is how they were before anyone moved them.
+            _logger.LogError(e, "Failed to read the order of a show's folders.");
+            _order = FolderOrder.None;
         }
     }
 
@@ -1096,13 +1202,16 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         Items.Clear();
         IsWaiting = true;
         _playableItems.Clear();
+        _listedPaths.Clear();
+        await LoadOrderAsync();
 
         ShowLoadingLineLater();
         await foreach (IReadOnlyList<IStorageItem> items in _filesService.GetSupportedItemsAsync(folder))
         {
             // Being listed again already: adding these too would show everything twice.
             if (generation != _listGeneration) return;
-            AddItems(items);
+            _listedPaths.AddRange(items.Select(item => item.Path));
+            AddItems(items.OrderBy(item => _order.PlaceOf(item.Path)).ToList());
             if (!_isActive) break;
             ShowLoadingLineLater();
         }
@@ -1114,7 +1223,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     private void SortItems()
     {
-        // Separate folders (keep in original order) and files (sort by episode)
+        // Separate folders (the owner's order, else the original one) and files (sort by episode)
         List<StorageItemViewModel> folders = [];
         List<StorageItemViewModel> files = [];
         foreach (StorageItemViewModel item in Items)
@@ -1129,7 +1238,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         files.Sort((a, b) => EpisodeComparer.Instance.Compare(a.StorageItem.Name, b.StorageItem.Name));
 
         // Rebuild: folders first, then sorted files
-        List<StorageItemViewModel> ordered = [..folders, ..files];
+        List<StorageItemViewModel> ordered = [.. folders.OrderBy(folder => _order.PlaceOf(folder.Path)), .. files];
 
         // Only rebuild Items if order actually changed
         if (!ordered.SequenceEqual(Items))
@@ -1198,6 +1307,12 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
 
     private async void RefreshFolderContent()
     {
+        if (IsHeld)
+        {
+            _isRefreshHeld = true;
+            return;
+        }
+
         // async void: an exception escaping here ends the process.
         try
         {

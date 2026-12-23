@@ -28,14 +28,16 @@ public sealed class QueueService : IQueueService
     private readonly IFilesService _filesService;
     private readonly GeneralSettingsContext? _generalSettings;
     private readonly LibraryContext? _libraryContext;
+    private readonly IDatabaseService? _databaseService;
 
     public QueueService(MediaViewModelFactory mediaFactory, IFilesService filesService, GeneralSettingsContext? generalSettings = null,
-        LibraryContext? libraryContext = null)
+        LibraryContext? libraryContext = null, IDatabaseService? databaseService = null)
     {
         _mediaFactory = mediaFactory;
         _filesService = filesService;
         _generalSettings = generalSettings;
         _libraryContext = libraryContext;
+        _databaseService = databaseService;
     }
 
     #region Queue Creation & Parsing
@@ -87,6 +89,7 @@ public sealed class QueueService : IQueueService
         var pendingBatches = new Queue<IReadOnlyList<IStorageItem>>();
         pendingBatches.Enqueue(storageItems);
         MediaViewModel? next = null;
+        IReadOnlyDictionary<string, int>? order = null;
 
         while (pendingBatches.Count > 0 && queue.Count < MaxQueueSize)
         {
@@ -107,9 +110,11 @@ public sealed class QueueService : IQueueService
                         var subItems = await FolderListing.ListAsync(storageFolder.Path, () => storageFolder.GetItemsAsync(0, MaxQueueSize).AsTask());
                         if (subItems.Count > 0)
                         {
+                            order ??= await LoadFolderOrderAsync();
                             pendingBatches.Enqueue(subItems
                                 .Where(item => _libraryContext?.Hidden.Hides(item.Path, storageFolder.Path) is not true)
-                                .OrderBy(item => item.Name, EpisodeComparer.Instance).ToList());
+                                .OrderBy(item => order.PlaceOf(item.Path))
+                                .ThenBy(item => item.Name, EpisodeComparer.Instance).ToList());
                         }
                         break;
                 }
@@ -122,6 +127,19 @@ public sealed class QueueService : IQueueService
         }
 
         return new QueueSession(next ?? queue[0], queue, origin: ResolveStorageItemsOrigin(storageItems, queue));
+    }
+
+    /// <summary>A show's parts play in the order its page shows them. Without the order they still play, by name.</summary>
+    private async Task<IReadOnlyDictionary<string, int>> LoadFolderOrderAsync()
+    {
+        try
+        {
+            return _databaseService is null ? FolderOrder.None : await FolderOrder.LoadAsync(_databaseService);
+        }
+        catch (Exception)
+        {
+            return FolderOrder.None;
+        }
     }
 
     public async Task<QueueSession> ParseQueueAsync(MediaViewModel media, CancellationToken cancellationToken = default)

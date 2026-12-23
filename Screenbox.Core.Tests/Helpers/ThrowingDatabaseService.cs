@@ -34,6 +34,7 @@ public sealed class ThrowingDatabaseService : IDatabaseService
     public Task SetFolderCustomTitleAsync(string path, string? customTitle) => throw Fail();
     public Task SetFolderProviderPinAsync(string path, string? pin) => throw Fail();
     public Task<string?> ClearManualFolderPosterAsync(string path) => throw Fail();
+    public Task SetFolderOrderAsync(IReadOnlyList<string> paths, bool isCleared = false) => throw Fail();
     public Task DeleteFolderMetadataAsync(string path) => throw Fail();
     public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => throw Fail();
     public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => throw Fail();
