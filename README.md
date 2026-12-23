@@ -192,7 +192,7 @@ A typical workflow for translating resources:
 <p align="center">
   <strong>Development Transparency</strong>
   <br><br>
-  This project has been developed primarily through hands-on implementation, with occasional AI assistance used as a supplementary development tool for research, troubleshooting and selected coding tasks. The majority of the development, feature implementation and refinement has been carried out manually.
+  The player underneath is the work of Tung Huynh and the Screenbox contributors. Most of the code this fork adds was written with AI, under the direction of its maintainer, who decides what gets built, approves the designs and uses the app day to day.
   <br><br>
-  <em>AI-assisted where useful, built by hand wherever possible.</em>
+  <em>Each scored version has its results and known faults listed in <a href="SCORES.md">SCORES.md</a>.</em>
 </p>
