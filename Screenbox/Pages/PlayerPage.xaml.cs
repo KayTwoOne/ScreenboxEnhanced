@@ -218,6 +218,11 @@ public sealed partial class PlayerPage : Page
 
                 MoveSkipOpening(MotionHelper.IsMotionAllowed);
                 break;
+            case nameof(PlayerPageViewModel.IsOsdMessageVisible) or nameof(PlayerPageViewModel.OsdMessageValue)
+                when ViewModel.IsOsdMessageVisible:
+                // The volume, speed and track messages only show on screen, and are gone before anyone could look for them.
+                AnnouncementHelper.Announce(this, GetMessageText(ViewModel.CurrentPlaybackCommand, ViewModel.OsdMessageValue));
+                break;
             case nameof(PlayerPageViewModel.ViewMode):
                 switch (ViewModel.ViewMode)
                 {
