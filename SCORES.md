@@ -13,7 +13,7 @@
 | Reliability | 15 | Two serious clipping faults |
 
 > [!WARNING]
-> **Clipping can delete a video in 1.5.0.** Saving a clip under the name of the video it came from, and agreeing to replace it, permanently deletes that video. Until this is fixed, always give a clip a new name.
+> **Clipping can delete a video in 1.5.0.** Saving a clip under the name of the video it came from, and agreeing to replace it, permanently deletes that video. Fixed in 1.5.1, along with the crash on damaged MP4 files. The scores below are still those of 1.5.0. If you stay on 1.5.0, always give a clip a new name.
 
 ## Why this page exists
 

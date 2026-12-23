@@ -30,7 +30,7 @@ Screenbox is licensed under GPL-3.0, and so is this fork. Credit for the player 
 |:---:|:---:|:---:|:---:|:---:|
 | 19 | 91 | 31 | 60 | 15 |
 
-Each is out of 100, and low scores stay in. [SCORES.md](SCORES.md) lists the evidence, every point lost and what hasn't been tested. It also covers a clipping fault in 1.5.0 that can delete a video, so always save a clip under a new name.
+Each is out of 100, and low scores stay in. [SCORES.md](SCORES.md) lists the evidence, every point lost and what hasn't been tested. Version 1.5.1 has not been scored. It fixes the 1.5.0 clipping fault that could delete a video, so update if you save clips.
 
 ## What this fork adds
 
@@ -60,7 +60,7 @@ Right-click a folder and choose Hide from library to keep it out of sight. The f
 
 ### Watched tracking
 
-Episodes are marked watched as you finish them, and partly watched ones show how far you got. Right-click any episode to mark it watched or unwatched yourself, for something you watched elsewhere or skipped through.
+Episodes are marked watched as you finish them, and partly watched ones show how far you got. Right-click any episode, or a whole show, season or film folder, to mark it watched or unwatched yourself, for something you watched elsewhere or skipped through.
 
 ![Screenshot of a season, with a Watched mark on each finished episode and a button to resume the one in progress.](/assets/images/docs/PC-WatchedTracking-Dark.png)
 
