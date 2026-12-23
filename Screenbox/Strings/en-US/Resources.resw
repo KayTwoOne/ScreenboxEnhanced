@@ -2229,14 +2229,86 @@
   <data name="SettingsUpdatesCheckNow" xml:space="preserve">
     <value>Check now</value>
   </data>
-  <data name="SettingsUpdatesOpen" xml:space="preserve">
-    <value>See what is new</value>
+  <data name="SettingsUpdatesOpenPage" xml:space="preserve">
+    <value>Open download page</value>
+  </data>
+  <data name="SettingsUpdatesAsking" xml:space="preserve">
+    <value>Asking GitHub</value>
+  </data>
+  <data name="SettingsUpdatesDownload" xml:space="preserve">
+    <value>Download and install, {0} MB</value>
+    <comment>#Format[Int32 megabytes]</comment>
+  </data>
+  <data name="SettingsUpdatesDownloading" xml:space="preserve">
+    <value>Downloading version {0}: {1} of {2} MB</value>
+    <comment>#Format[String version, Int32 downloaded, Int32 megabytes]</comment>
+  </data>
+  <data name="SettingsUpdatesDownloadName" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="SettingsUpdatesInterrupted" xml:space="preserve">
+    <value>The download stopped because the connection was lost. Nothing was changed.</value>
+  </data>
+  <data name="SettingsUpdatesDamaged" xml:space="preserve">
+    <value>The download was not the file GitHub lists, so it was deleted. Nothing was changed.</value>
+  </data>
+  <data name="SettingsUpdatesTooLarge" xml:space="preserve">
+    <value>There is not enough free space for the download. Nothing was changed.</value>
+  </data>
+  <data name="SettingsUpdatesReady" xml:space="preserve">
+    <value>Version {0} is ready to install.</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="SettingsUpdatesInstall" xml:space="preserve">
+    <value>Install and restart</value>
+  </data>
+  <data name="SettingsUpdatesWaitingForClip" xml:space="preserve">
+    <value>A clip is still being saved. Install version {0} once it is done.</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="SettingsUpdatesInstalling" xml:space="preserve">
+    <value>Installing version {0}. Screenbox is about to close.</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="SettingsUpdatesInstallFailed" xml:space="preserve">
+    <value>Windows could not install version {0}. You still have version {1}, and nothing was lost.</value>
+    <comment>#Format[String newer, String current]</comment>
+  </data>
+  <data name="UpdateDownload" xml:space="preserve">
+    <value>Download and install</value>
+  </data>
+  <data name="UpdateLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="UpdateReadyTitle" xml:space="preserve">
+    <value>Version {0} is ready</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="UpdateReadyMessage" xml:space="preserve">
+    <value>Screenbox will close to install it, which takes about a minute. Your place in the video is saved. If it doesn't open again by itself, open it from Start.</value>
+  </data>
+  <data name="UpdateFailedNotificationTitle" xml:space="preserve">
+    <value>The update to version {0} did not finish</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="UpdateFailedNotificationMessage" xml:space="preserve">
+    <value>Nothing was changed. You can try again in Settings, under Updates.</value>
+  </data>
+  <data name="UpdateWaitsForClipNotificationMessage" xml:space="preserve">
+    <value>Install the update from Settings once it is done.</value>
+  </data>
+  <data name="UpdateWaitsForClipNotificationTitle" xml:space="preserve">
+    <value>A clip is still being saved</value>
+  </data>
+  <data name="UpdateInstalledNotificationTitle" xml:space="preserve">
+    <value>Updated to {0}</value>
+    <comment>#Format[String version]</comment>
   </data>
   <data name="SettingsUpdatesDailyHeader" xml:space="preserve">
     <value>Check once a day</value>
   </data>
   <data name="SettingsUpdatesDailyDescription" xml:space="preserve">
-    <value>Asks GitHub for the newest version number. Nothing is downloaded or installed for you.</value>
+    <value>Asks GitHub for the newest version number. Nothing is downloaded until you press Download and install.</value>
   </data>
   <data name="UpdateAvailableNotificationTitle" xml:space="preserve">
     <value>Version {0} is available</value>

@@ -19,7 +19,7 @@ using Windows.UI.Xaml.Documents;
 
 namespace Screenbox.Dialogs;
 
-/// <summary>Shows the release notes of the version that is installed, over the page.</summary>
+/// <summary>Shows the release notes of the version that is installed, or of a newer one, over the page.</summary>
 public sealed partial class WhatsNewDialog : ContentDialog
 {
     private static readonly Uri AllVersionsPage = new("https://github.com/KayTwoOne/ScreenboxEnhanced/releases");
@@ -31,23 +31,26 @@ public sealed partial class WhatsNewDialog : ContentDialog
     private const double HeightAround = 260;
 
     private readonly IUpdateService _updateService = Ioc.Default.GetRequiredService<IUpdateService>();
+    private readonly Version? _version;
 
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
-    public WhatsNewDialog()
+    private WhatsNewDialog(Version? version)
     {
         InitializeComponent();
         FlowDirection = GlobalizationHelper.GetFlowDirection();
         RequestedTheme = ((FrameworkElement)Window.Current.Content).RequestedTheme;
-        SetHeading(_updateService.CurrentVersion);
+        _version = version;
+        SetHeading(version ?? _updateService.CurrentVersion);
         ApplySize();
     }
 
     /// <summary>Shows the dialog, or nothing when another one is already open.</summary>
-    public static async Task ShowNotesAsync()
+    /// <param name="version">The version to show the notes of, or null for the one that is installed.</param>
+    public static async Task ShowNotesAsync(Version? version = null)
     {
         try
         {
-            var dialog = new WhatsNewDialog();
+            var dialog = new WhatsNewDialog(version);
             WindowSizeChangedEventHandler onSizeChanged = (_, _) => dialog.ApplySize();
             Window.Current.SizeChanged += onSizeChanged;
             try
@@ -97,7 +100,7 @@ public sealed partial class WhatsNewDialog : ContentDialog
     {
         try
         {
-            if (await _updateService.GetReleaseNotesAsync(CancellationToken.None) is { } notes)
+            if (await _updateService.GetReleaseNotesAsync(CancellationToken.None, _version) is { } notes)
             {
                 ShowNotes(notes);
                 return;

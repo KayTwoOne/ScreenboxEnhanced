@@ -114,14 +114,11 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     /// <summary>Gets or sets whether to ask for the newest version once a day.</summary>
     [ObservableProperty] public partial bool CheckForUpdates { get; set; }
 
-    /// <summary>Gets what is known about a newer version.</summary>
-    [ObservableProperty] public partial UpdateState UpdateState { get; set; }
-
     /// <summary>Gets this app's version.</summary>
     public string CurrentVersion => _updateService.CurrentVersion.ToString();
 
-    /// <summary>Gets the newer version there is, or an empty string.</summary>
-    public string NewerVersion => _updateService.NewerVersion?.ToString() ?? string.Empty;
+    /// <summary>Gets what is known about a newer version, and how far getting it has come.</summary>
+    public UpdateContext Updates { get; }
 
     [ObservableProperty] public partial IReadOnlyList<StorageFolder> MusicLocations { get; set; } = [];
 
@@ -155,6 +152,7 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     private readonly IPlaybackProgressTracker _playbackProgressTracker;
     private readonly IDiscordPresenceService _discordPresenceService;
     private readonly IUpdateService _updateService;
+    private readonly IUpdateCoordinator _updateCoordinator;
     private readonly IHiddenPathsService _hiddenPathsService;
     private readonly ILogger<SettingsPageViewModel> _logger;
     private static InitialValues? _initialValues;
@@ -189,6 +187,8 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         IPlaybackProgressTracker playbackProgressTracker,
         IDiscordPresenceService discordPresenceService,
         IUpdateService updateService,
+        IUpdateCoordinator updateCoordinator,
+        UpdateContext updates,
         IHiddenPathsService hiddenPathsService,
         ILogger<SettingsPageViewModel> logger)
     {
@@ -205,6 +205,8 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         _playbackProgressTracker = playbackProgressTracker;
         _discordPresenceService = discordPresenceService;
         _updateService = updateService;
+        _updateCoordinator = updateCoordinator;
+        Updates = updates;
         _hiddenPathsService = hiddenPathsService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
@@ -254,7 +256,6 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
         DiscordShowEpisodeTitle = GeneralSettings.DiscordShowEpisodeTitle;
         DiscordConnectionStatus = _discordPresenceService.Status;
         CheckForUpdates = GeneralSettings.CheckForUpdates;
-        UpdateState = _updateService.NewerVersion is null ? UpdateState.Unknown : UpdateState.Available;
 
         // Setting initial values for relaunch check
         _initialValues ??= new InitialValues(GlobalArguments, AdvancedMode, VideoUpscaling, Language, AccentMode, CustomAccent, GeneralSettings.Theme, ColourTheme, ButtonShape, PosterCorners);
@@ -445,22 +446,27 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
 
     partial void OnCheckForUpdatesChanged(bool value) => GeneralSettings.CheckForUpdates = value;
 
-    /// <summary>Asks for the newest version, or opens its page once there is one to read about.</summary>
-    [RelayCommand]
-    private async Task CheckForUpdatesNowAsync()
+    /// <summary>Does what the update button says: asks, downloads, stops the download or opens the download page.</summary>
+    public Task ContinueUpdateAsync()
     {
-        if (UpdateState == UpdateState.Available)
+        switch (Updates.State)
         {
-            await Launcher.LaunchUriAsync(UpdateService.ReleasePage);
-            return;
+            case UpdateState.Downloading:
+                _updateCoordinator.CancelDownload();
+                return Task.CompletedTask;
+            case UpdateState.Available or UpdateState.DownloadInterrupted or UpdateState.DownloadDamaged
+                or UpdateState.DownloadTooLarge or UpdateState.InstallFailed:
+                return Updates.Megabytes > 0 ? _updateCoordinator.DownloadAsync() : OpenDownloadPageAsync();
+            default:
+                return _updateCoordinator.CheckAsync();
         }
-
-        UpdateState state = await _updateService.CheckAsync(CancellationToken.None);
-
-        // The same answer twice still has to be shown as a new one.
-        UpdateState = UpdateState.Unknown;
-        UpdateState = state;
     }
+
+    /// <summary>Opens the newest version's page on GitHub.</summary>
+    public Task OpenDownloadPageAsync() => Launcher.LaunchUriAsync(UpdateService.ReleasePage).AsTask();
+
+    /// <summary>Installs the downloaded version, which closes the app.</summary>
+    public Task InstallUpdateAsync() => _updateCoordinator.InstallAsync();
 
     /// <summary>Follows the Discord helper's status, which arrives on a background thread.</summary>
     public void Receive(DiscordStatusChangedMessage message)

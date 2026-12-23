@@ -64,6 +64,8 @@ public sealed partial class ClipViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(CanMark), nameof(CanSave))]
     public partial bool IsSaving { get; set; }
 
+    partial void OnIsSavingChanged(bool value) => _playerContext.IsSavingClip = value;
+
     /// <summary>Why this file cannot be clipped, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanMark), nameof(CanSave))]

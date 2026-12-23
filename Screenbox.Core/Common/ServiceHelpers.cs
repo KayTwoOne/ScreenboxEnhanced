@@ -67,6 +67,7 @@ public static class ServiceHelpers
         services.AddSingleton<CastContext>();
         services.AddSingleton<LibraryContext>();
         services.AddSingleton<MetadataScanContext>();
+        services.AddSingleton<UpdateContext>();
         services.AddSingleton<PlayQueueContext>();
         services.AddSingleton<WindowContext>();
         services.AddSingleton<PlayerSettingsContext>();
@@ -80,6 +81,7 @@ public static class ServiceHelpers
         services.AddSingleton<IPlayQueueBufferManager, PlayQueueBufferManager>();
         services.AddSingleton<IPlaybackProgressTracker, PlaybackProgressTracker>();
         services.AddSingleton<IMetadataScrapeCoordinator, MetadataScrapeCoordinator>();
+        services.AddSingleton<IUpdateCoordinator, UpdateCoordinator>();
         services.AddSingleton<ISubtitleResizeCoordinator, SubtitleResizeCoordinator>();
         services.AddSingleton<IRecentMediaCoordinator, RecentMediaCoordinator>();
 

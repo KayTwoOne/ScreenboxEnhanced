@@ -36,5 +36,6 @@ public enum NotificationKind
     FolderOrderReset,
     UpdateReady,
     UpdateFailed,
+    UpdateWaitsForClip,
     UpdateInstalled,
 }
