@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.DependencyInjection;
@@ -9,6 +8,7 @@ using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Screenbox.Helpers;
 using Windows.Foundation;
+using Windows.Globalization.DateTimeFormatting;
 using Windows.System;
 using Windows.UI.Text;
 using Windows.UI.Xaml;
@@ -121,7 +121,7 @@ public sealed partial class WhatsNewDialog : ContentDialog
         SetHeading(notes.Version);
         if (notes.Published is { } published)
         {
-            ReleasedText.Text = Strings.Resources.WhatsNewReleased(published.LocalDateTime.ToString("D", CultureInfo.CurrentCulture));
+            ReleasedText.Text = Strings.Resources.WhatsNewReleased(new DateTimeFormatter("day month year").Format(published));
         }
         else
         {

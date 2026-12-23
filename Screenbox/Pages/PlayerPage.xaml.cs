@@ -221,7 +221,12 @@ public sealed partial class PlayerPage : Page
             case nameof(PlayerPageViewModel.IsOsdMessageVisible) or nameof(PlayerPageViewModel.OsdMessageValue)
                 when ViewModel.IsOsdMessageVisible:
                 // The volume, speed and track messages only show on screen, and are gone before anyone could look for them.
-                AnnouncementHelper.Announce(this, GetMessageText(ViewModel.CurrentPlaybackCommand, ViewModel.OsdMessageValue));
+                // Play and pause have no text, and an empty message would cut off the one being read.
+                if (GetMessageText(ViewModel.CurrentPlaybackCommand, ViewModel.OsdMessageValue) is { Length: > 0 } message)
+                {
+                    AnnouncementHelper.Announce(this, message);
+                }
+
                 break;
             case nameof(PlayerPageViewModel.ViewMode):
                 switch (ViewModel.ViewMode)
