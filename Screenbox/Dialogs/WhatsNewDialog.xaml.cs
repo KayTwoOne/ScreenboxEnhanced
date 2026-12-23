@@ -114,7 +114,6 @@ public sealed partial class WhatsNewDialog : ContentDialog
         AnnouncementHelper.Announce(StatusText, StatusText.Text);
     }
 
-    [DynamicWindowsRuntimeCast(typeof(Button))]
     private void ShowNotes(ReleaseNotes notes)
     {
         foreach (ReleaseNotesBlock block in ReleaseNotesParser.Parse(notes.Markdown)) Blocks.Children.Add(CreateBlock(block));
@@ -132,10 +131,13 @@ public sealed partial class WhatsNewDialog : ContentDialog
         LoadingRing.IsActive = false;
         StatusPanel.Visibility = Visibility.Collapsed;
         NotesPanel.Visibility = Visibility.Visible;
-        // Kept notes are here so soon that the dialog would give them the focus, not Close.
-        (GetTemplateChild("CloseButton") as Button)?.Focus(FocusState.Programmatic);
+        // Kept notes are here before the dialog chooses what to focus, and it would choose them, not Close.
+        DispatcherQueue.GetForCurrentThread().TryEnqueue(DispatcherQueuePriority.Low, FocusClose);
         AnnouncementHelper.Announce(ReleasedText, $"{Title}. {ReleasedText.Text}");
     }
+
+    [DynamicWindowsRuntimeCast(typeof(Button))]
+    private void FocusClose() => (GetTemplateChild("CloseButton") as Button)?.Focus(FocusState.Programmatic);
 
     [DynamicWindowsRuntimeCast(typeof(Style))]
     private static FrameworkElement CreateBlock(ReleaseNotesBlock block)
