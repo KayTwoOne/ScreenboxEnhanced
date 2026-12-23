@@ -191,7 +191,8 @@ public sealed partial class FolderViewPage : Page
         StorageItemViewModel? next = tiles.Skip(index).Concat(tiles.Take(index).Reverse()).FirstOrDefault(item => !items.Contains(item));
         if (next is null) return;
 
-        Windows.System.DispatcherQueue.GetForCurrentThread().TryEnqueue(() =>
+        // Low, because a new tile that takes the focus before it is drawn shows no ring.
+        Windows.System.DispatcherQueue.GetForCurrentThread().TryEnqueue(Windows.System.DispatcherQueuePriority.Low, () =>
         {
             FolderView.UpdateLayout();
             if (FolderView.ContainerFromItem(next) is null)
