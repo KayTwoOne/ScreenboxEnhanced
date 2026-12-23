@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Every supported Windows already has this .NET, so nothing else has to be downloaded. -->
+    <TargetFramework>net472</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Screenbox.Setup</RootNamespace>
+    <AssemblyName>ScreenboxEnhancedSetup</AssemblyName>
+    <AssemblyTitle>Screenbox Enhanced Setup</AssemblyTitle>
+    <Product>Screenbox Enhanced</Product>
+    <Company>KayTwoOne</Company>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Setup.ico</ApplicationIcon>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- One file: no .config and no .pdb beside it. -->
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <DebugType>none</DebugType>
+    <!-- SetupTests=true adds the test switches. A released file never has them. -->
+    <DefineConstants Condition="'$(SetupTests)' == 'true'">$(DefineConstants);SETUP_TESTS</DefineConstants>
+    <WindowsWinmd>$(MSBuildProgramFiles32)\Windows Kits\10\UnionMetadata\10.0.26100.0\Windows.winmd</WindowsWinmd>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Security" Condition="'$(SetupTests)' == 'true'" />
+    <Reference Include="Windows" HintPath="$(WindowsWinmd)" Private="false" />
+    <Reference Include="System.Runtime.WindowsRuntime" HintPath="$(windir)\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.WindowsRuntime.dll" Private="false" />
+    <Resource Include="Side.jpg" />
+    <Resource Include="Setup.ico" />
+    <Resource Include="..\Screenbox\Assets\Fonts\BigShouldersDisplay.ttc" Link="Fonts\BigShouldersDisplay.ttc" />
+    <Resource Include="..\Screenbox\Assets\Fonts\Onest.ttc" Link="Fonts\Onest.ttc" />
+  </ItemGroup>
+
+  <!-- PayloadDir: the folder a release build makes, with the package, its certificate and Dependencies\x64. -->
+  <ItemGroup Condition="'$(PayloadDir)' != ''">
+    <PayloadPackage Include="$(PayloadDir)\*.msix" />
+    <PayloadCertificate Include="$(PayloadDir)\*.cer" />
+    <PayloadDependency Include="$(PayloadDir)\Dependencies\x64\Microsoft.UI.Xaml.2.8.appx" />
+    <PayloadDependency Include="$(PayloadDir)\Dependencies\x64\Microsoft.VCLibs.x64.14.00.appx" />
+    <EmbeddedResource Include="@(PayloadPackage)" LogicalName="package.msix" />
+    <EmbeddedResource Include="@(PayloadCertificate)" LogicalName="publisher.cer" />
+    <EmbeddedResource Include="@(PayloadDependency)" LogicalName="dependency/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="CheckPayload" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(PayloadDir)' == '' Or !Exists('$(PayloadDir)')" Text="Set PayloadDir to the folder that holds the .msix, the .cer and Dependencies\x64. Now it is '$(PayloadDir)'." />
+    <Error Condition="'@(PayloadPackage->Count())' != '1' Or '@(PayloadCertificate->Count())' != '1'" Text="PayloadDir must hold exactly one .msix and one .cer: $(PayloadDir)" />
+    <Error Condition="!Exists('%(PayloadDependency.FullPath)')" Text="PayloadDir is missing a dependency: %(PayloadDependency.FullPath)" />
+  </Target>
+
+</Project>

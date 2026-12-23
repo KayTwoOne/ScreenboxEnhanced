@@ -1,0 +1,9 @@
+<Project>
+  <!-- Stops the search here: the settings above this folder are for UWP projects. -->
+  <PropertyGroup>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+    <!-- No packages, so restoring needs nothing from the network. -->
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+</Project>
