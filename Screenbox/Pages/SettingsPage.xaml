@@ -401,11 +401,11 @@
 
                         <ctc:SettingsCard
                             Margin="{StaticResource SettingsCardMargin}"
+                            HorizontalContentAlignment="Stretch"
                             ContentAlignment="Vertical"
                             Description="{x:Bind strings:Resources.SettingsAccentColourDescription}"
                             Header="{x:Bind strings:Resources.SettingsAccentColourHeader}"
-                            HeaderIcon="{ui:FontIcon Glyph=&#xE790;}"
-                            HorizontalContentAlignment="Stretch">
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE790;}">
                             <!--  Under the icon, in line with the colour themes above.  -->
                             <StackPanel Margin="-42,4,0,0" Spacing="10">
                                 <!--  Natural widths that wrap on a narrow window. Tab reaches the group once and the arrow keys move within it.  -->
