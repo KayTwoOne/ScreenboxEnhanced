@@ -165,9 +165,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         {
             var progress = new Progress<MusicLibrary>(report =>
             {
-                _context.Music = report;
+                if (_musicFetchCts == cts) _context.Music = report;
             });
             var result = await _libraryService.FetchMusicAsync(_context.MusicStorageLibrary, _musicQuery, useCache, cts.Token, progress);
+
+            // A newer refresh may have started after the last point where this one could be cancelled.
+            if (_musicFetchCts != cts) return;
             _context.IsLoadingMusic = false;
             _context.Music = result;
         }
@@ -177,12 +180,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         }
         finally
         {
-            if (!cts.Token.IsCancellationRequested)
+            // Only the newest refresh may clear these, or the next one could not cancel it.
+            if (_musicFetchCts == cts)
             {
                 _context.IsLoadingMusic = false;
+                _musicFetchCts = null;
             }
-
-            _musicFetchCts = null;
         }
     }
 
@@ -200,9 +203,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
             await _hiddenPaths.LoadAsync();
             var progress = new Progress<VideosLibrary>(report =>
             {
-                SetVideos(report, isPartial: true);
+                if (_videosFetchCts == cts) SetVideos(report, isPartial: true);
             });
             var result = await _libraryService.FetchVideosAsync(_context.VideosStorageLibrary, _videosQuery, useCache, cts.Token, progress);
+
+            // A newer refresh may have started after the last point where this one could be cancelled.
+            if (_videosFetchCts != cts) return;
             _context.HasReadVideos |= result.IsComplete;
             _context.IsLoadingVideos = false;
             SetVideos(result, isPartial: false);
@@ -213,12 +219,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         }
         finally
         {
-            if (!cts.Token.IsCancellationRequested)
+            // Only the newest refresh may clear these, or the next one could not cancel it.
+            if (_videosFetchCts == cts)
             {
                 _context.IsLoadingVideos = false;
+                _videosFetchCts = null;
             }
-
-            _videosFetchCts = null;
         }
     }
 

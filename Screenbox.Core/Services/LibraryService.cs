@@ -183,7 +183,7 @@ public sealed class LibraryService : ILibraryService
                 if (hasAccess)
                 {
                     libraryQuery = CreateRemovableStorageMusicQuery();
-                    await BatchFetchMusicAsync(libraryQuery, songs, albumFactory, artistFactory, cancellationToken, progress);
+                    scanFailed |= !await BatchFetchMusicAsync(libraryQuery, songs, albumFactory, artistFactory, cancellationToken, progress);
                 }
             }
 
@@ -308,7 +308,7 @@ public sealed class LibraryService : ILibraryService
                 if (hasAccess)
                 {
                     libraryQuery = CreateRemovableStorageVideosQuery();
-                    await BatchFetchVideosAsync(libraryQuery, videos, addedDates, cancellationToken, progress);
+                    scanFailed |= !await BatchFetchVideosAsync(libraryQuery, videos, addedDates, cancellationToken, progress);
                 }
             }
         }
@@ -561,9 +561,12 @@ public sealed class LibraryService : ILibraryService
     {
         cancellationToken.ThrowIfCancellationRequested();
         DateTime lastReport = DateTime.MinValue;
+
+        // The list may already hold what another query found, and this query counts from its own start.
+        int before = target.Count;
         while (true)
         {
-            IReadOnlyList<StorageFile>? files = await FetchFilesFromStorage(queryResult, (uint)target.Count);
+            IReadOnlyList<StorageFile>? files = await FetchFilesFromStorage(queryResult, (uint)(target.Count - before));
             if (files is null) return false;
             if (files.Count == 0) return true;
 
@@ -593,7 +596,7 @@ public sealed class LibraryService : ILibraryService
     }
 
     /// <summary>Adds everything the query finds to <paramref name="target"/>. False when the query failed before the end.</summary>
-    private async Task<bool> BatchFetchVideosAsync(
+    internal async Task<bool> BatchFetchVideosAsync(
         StorageFileQueryResult queryResult,
         List<MediaViewModel> target,
         IReadOnlyDictionary<string, DateTimeOffset> addedDates,
@@ -602,9 +605,12 @@ public sealed class LibraryService : ILibraryService
     {
         cancellationToken.ThrowIfCancellationRequested();
         DateTime lastReport = DateTime.MinValue;
+
+        // The list may already hold what another query found, and this query counts from its own start.
+        int before = target.Count;
         while (true)
         {
-            IReadOnlyList<StorageFile>? files = await FetchFilesFromStorage(queryResult, (uint)target.Count);
+            IReadOnlyList<StorageFile>? files = await FetchFilesFromStorage(queryResult, (uint)(target.Count - before));
             if (files is null) return false;
             if (files.Count == 0) return true;
 
