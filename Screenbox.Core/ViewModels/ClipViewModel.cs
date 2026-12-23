@@ -247,6 +247,9 @@ public sealed partial class ClipViewModel : ObservableRecipient
         Dictionary<string, IList<string>> types = new() { [type.TrimStart('.').ToUpperInvariant()] = [type] };
         if (convert) types = new() { ["MP4"] = [".mp4"] };
         else if (!fromMp4) types["MP4"] = [".mp4"];
+
+        // Read before the dialog opens: the video goes on playing behind it, and the next one has other tracks.
+        var (audio, subtitle, audioPosition) = SelectedTracks();
         StorageFile? target = await _filesService.PickSaveFileAsync(name, types);
         if (target is null) return;
 
@@ -258,7 +261,6 @@ public sealed partial class ClipViewModel : ObservableRecipient
         }
 
         bool toMp4 = IsMp4(target);
-        var (audio, subtitle, audioPosition) = SelectedTracks();
         using CancellationTokenSource saving = new();
         _saving = saving;
         SavingName = target.Name;
@@ -318,7 +320,9 @@ public sealed partial class ClipViewModel : ObservableRecipient
 
         if (outcome is not ClipOutcome.Saved)
         {
-            Problem = outcome;
+            // The bar may be on another video by now, where this would be wrong.
+            if (ReferenceEquals(source, _source)) Problem = outcome;
+            else Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.ClipSaveFailed));
             return;
         }
 
@@ -328,7 +332,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
             numericValue: (end - start).TotalSeconds,
             actionContent: target.Name,
             actionCommand: new RelayCommand(() => _filesService.OpenFileLocationAsync(target))));
-        Reset();
+        if (ReferenceEquals(source, _source)) Reset();
 
         async Task<ClipOutcome> WriteAsync(Stream input, Stream output)
         {

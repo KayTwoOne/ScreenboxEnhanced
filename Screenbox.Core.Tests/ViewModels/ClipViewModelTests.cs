@@ -59,13 +59,17 @@ public sealed partial class ClipViewModelTests
 
         public string Picked { get; set; } = string.Empty;
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod!.Name == nameof(IFilesService.PickSaveFileAsync)
-                ? StorageFile.GetFileFromPathAsync(Picked)
-                : targetMethod.Invoke(_real, args);
+        public Action? WhilePicking { get; set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name != nameof(IFilesService.PickSaveFileAsync)) return targetMethod.Invoke(_real, args);
+            WhilePicking?.Invoke();
+            return StorageFile.GetFileFromPathAsync(Picked);
+        }
     }
 
-    private static async Task<(ClipViewModel Clip, FakeItem Item)> StartAsync(TestDirectoryFixture fixture, string? saveOver = null)
+    private static async Task<(ClipViewModel Clip, FakeItem Item)> StartAsync(TestDirectoryFixture fixture, string? saveOver = null, bool endsWhilePicking = false)
     {
         string path = Path.Combine(fixture.DirectoryPath, "Kestrel Road.mkv");
         await File.WriteAllBytesAsync(path, new MatroskaTestFile()
@@ -76,8 +80,11 @@ public sealed partial class ClipViewModelTests
             .Build());
         var item = new FakeItem(path);
         IFilesService files = DispatchProxy.Create<IFilesService, PickingFilesService>();
-        ((PickingFilesService)(object)files).Picked = Path.Combine(fixture.DirectoryPath, saveOver ?? "none");
-        var clip = new ClipViewModel(new PlayerContext { MediaPlayer = new TestMediaPlayer { PlaybackItem = item } },
+        var player = new TestMediaPlayer { PlaybackItem = item };
+        var picking = (PickingFilesService)(object)files;
+        picking.Picked = Path.Combine(fixture.DirectoryPath, saveOver ?? "none");
+        if (endsWhilePicking) picking.WhilePicking = () => player.PlaybackItem = null;
+        var clip = new ClipViewModel(new PlayerContext { MediaPlayer = player },
             new PlayQueueContext(), files);
 
         // Nothing pumps the dispatcher queue in a test, so an await that came back to it would never finish.
@@ -213,6 +220,21 @@ public sealed partial class ClipViewModelTests
         await clip.SaveCommand.ExecuteAsync(null);
         await Assert.That(clip.IsClipping).IsFalse();
         await Assert.That((await File.ReadAllBytesAsync(target))[..4]).IsEquivalentTo(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 });
+    }
+
+    [Test]
+    public async Task Save_WhenTheVideoEndsBehindTheDialog_KeepsItsSound()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string target = Path.Combine(fixture.DirectoryPath, "Clip.mkv");
+        await File.WriteAllBytesAsync(target, []);
+        (ClipViewModel clip, _) = await StartAsync(fixture, saveOver: "Clip.mkv", endsWhilePicking: true);
+
+        clip.MarkIn = TimeSpan.Zero;
+        clip.MarkOut = TimeSpan.FromSeconds(5);
+        await clip.SaveCommand.ExecuteAsync(null);
+
+        await Assert.That((await File.ReadAllBytesAsync(target)).AsSpan().IndexOf("A_AAC"u8) >= 0).IsTrue();
     }
 
     [Test]
