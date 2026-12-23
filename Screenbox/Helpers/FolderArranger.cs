@@ -450,8 +450,9 @@ internal sealed partial class FolderArranger
         {
             if (_lifted is { } lifted && _poster is { } poster && _shadow is { } shadow && MotionHelper.IsMotionAllowed && GetArtPlace(folder) is { } place)
             {
-                ElementCompositionPreview.SetIsTranslationEnabled(lifted, true);
-                Animate(lifted, "Translation", ToVector(place), GlideTime);
+                // The same Translation that followed the pointer. An animation of the visual's own would be added to it.
+                lifted.TranslationTransition = new Vector3Transition { Duration = GlideTime };
+                lifted.Translation = ToVector(place);
                 Animate(poster, "Scale", Vector3.One, GlideTime);
                 Animate(poster, "Translation", Vector3.Zero, GlideTime);
                 Fade(shadow, 1, 0);
