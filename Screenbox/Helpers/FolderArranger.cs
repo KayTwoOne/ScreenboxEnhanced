@@ -247,14 +247,7 @@ internal sealed partial class FolderArranger
         try
         {
             if (!_viewModel.CanArrange || _pointer is null) return;
-            if (tile.FindDescendant<CommonGridViewItem>()?.Art is not FrameworkElement art) return;
-
-            // The pressed tile holds the pointer, and only one element can. Letting go also keeps the press from being a click.
-            Pointer pointer = _pointer;
-            tile.ReleasePointerCapture(pointer);
-            if (!_grid.CapturePointer(pointer)) return;
-            _pointer = pointer;
-            _pressedTile = tile;
+            if (tile.FindDescendant<CommonGridViewItem>()?.Art is not FrameworkElement art || !_grid.CapturePointer(_pointer)) return;
 
             // Stops the finger from scrolling the page as well.
             tile.CancelDirectManipulations();
