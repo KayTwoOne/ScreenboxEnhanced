@@ -24,6 +24,14 @@ Screenbox is licensed under GPL-3.0, and so is this fork. Credit for the player 
   <img alt="Screenshot of the Screenbox Enhanced video library, with series posters grouped into categories and how much is left to watch under each." src="/assets/images/docs/PC-HeroVideosPage-Dark.png?raw=true" width="1248">
 </picture>
 
+## Scores for 1.5.0
+
+| Performance | Design | Accessibility | User experience | Reliability |
+|:---:|:---:|:---:|:---:|:---:|
+| 19 | 91 | 31 | 60 | 15 |
+
+Each is out of 100, and low scores stay in. [SCORES.md](SCORES.md) lists the evidence, every point lost and what hasn't been tested. It also covers a clipping fault in 1.5.0 that can delete a video, so always save a clip under a new name.
+
 ## What this fork adds
 
 ### A library that knows your series
