@@ -1601,14 +1601,16 @@
                                 AutomationProperties.LiveSetting="Polite"
                                 Text="{x:Bind GetUpdateText(ViewModel.Updates.State, ViewModel.Updates.DownloadedMegabytes), Mode=OneWay}"
                                 TextWrapping="Wrap" />
-                            <muxc:ProgressBar
-                                MaxWidth="420"
-                                Margin="0,8,0,0"
-                                HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{x:Bind strings:Resources.SettingsUpdatesDownloadName}"
-                                Maximum="{x:Bind ViewModel.Updates.Megabytes, Mode=OneWay}"
-                                Visibility="{x:Bind GetDownloadVisibility(ViewModel.Updates.State), Mode=OneWay}"
-                                Value="{x:Bind ViewModel.Updates.DownloadedMegabytes, Mode=OneWay}" />
+                            <!--  A column can have a widest size and still start under the text. A stretched bar would be centred.  -->
+                            <Grid Margin="0,8,0,0" Visibility="{x:Bind GetDownloadVisibility(ViewModel.Updates.State), Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition MaxWidth="420" />
+                                </Grid.ColumnDefinitions>
+                                <muxc:ProgressBar
+                                    AutomationProperties.Name="{x:Bind strings:Resources.SettingsUpdatesDownloadName}"
+                                    Maximum="{x:Bind ViewModel.Updates.Megabytes, Mode=OneWay}"
+                                    Value="{x:Bind ViewModel.Updates.DownloadedMegabytes, Mode=OneWay}" />
+                            </Grid>
                         </StackPanel>
                     </ctc:SettingsCard.Description>
                     <StackPanel Orientation="Horizontal" Spacing="8">

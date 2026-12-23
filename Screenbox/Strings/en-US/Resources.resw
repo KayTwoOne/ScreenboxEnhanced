@@ -2285,7 +2285,7 @@
     <comment>#Format[String version]</comment>
   </data>
   <data name="UpdateReadyMessage" xml:space="preserve">
-    <value>Screenbox will close to install it, which takes about a minute. Your place in the video is saved. If it doesn't open again by itself, open it from Start.</value>
+    <value>Screenbox will close to install it, which can take up to a minute. Your place in the video is saved. If it doesn't open again by itself, open it from Start.</value>
   </data>
   <data name="UpdateFailedNotificationTitle" xml:space="preserve">
     <value>The update to version {0} did not finish</value>
