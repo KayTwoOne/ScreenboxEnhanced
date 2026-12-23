@@ -146,6 +146,8 @@ public sealed class LibraryService : ILibraryService
                         libraryChangeTracker = library.ChangeTracker;
                         libraryChangeTracker.Enable();
                         changeReader = libraryChangeTracker.GetChangeReader();
+                        // If this fails part way, some changes are missing, and only a full scan finds them.
+                        hasCache = false;
                         hasCache = await TryResolveLibraryChangeAsync(songs, changeReader);
                     }
                     catch (Exception e)
@@ -266,6 +268,8 @@ public sealed class LibraryService : ILibraryService
                         libraryChangeTracker = library.ChangeTracker;
                         libraryChangeTracker.Enable();
                         changeReader = libraryChangeTracker.GetChangeReader();
+                        // If this fails part way, some changes are missing, and only a full scan finds them.
+                        hasCache = false;
                         hasCache = await TryResolveLibraryChangeAsync(videos, changeReader);
                     }
                     catch (Exception e)
