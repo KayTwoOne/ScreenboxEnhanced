@@ -167,7 +167,7 @@ public sealed class MediaViewModelFactory
     private IReadOnlySet<string> VideoRoots()
     {
         StorageLibrary? library = _libraryContext.VideosStorageLibrary;
-        if (library is null) return _roots;
+        if (library is null) return _libraryContext.EarlyVideoRoots;
         lock (_rootsLock)
         {
             var folders = library.Folders;

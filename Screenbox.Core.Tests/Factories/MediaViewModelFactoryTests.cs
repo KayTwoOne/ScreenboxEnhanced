@@ -41,6 +41,22 @@ public class MediaViewModelFactoryTests
     }
 
     [Test]
+    public async Task Create_BeforeTheLibraryIsLoaded_NamesAFilmByItsFolder()
+    {
+        MediaViewModelFactory factory = CreateFactory(new LibraryContext
+        {
+            EarlyVideoRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"D:\Videos" },
+            SharedFilmFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"D:\Videos\Films" }
+        });
+
+        MediaViewModel film = factory.Create(new FileMediaSource(@"D:\Videos\Northline\nl.2019.1080p.mkv"));
+        MediaViewModel shared = factory.Create(new FileMediaSource(@"D:\Videos\Films\Paper Harbour.mkv"));
+
+        await Assert.That(film.Name).IsEqualTo("Northline");
+        await Assert.That(shared.Name).IsEqualTo("Paper Harbour");
+    }
+
+    [Test]
     public async Task GetOrCreate_MatchesVideosLibraryVideoCaseInsensitively()
     {
         var video = CreateMedia("https://example.com/Videos/Clip01.mp4");

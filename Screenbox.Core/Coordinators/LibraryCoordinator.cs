@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Factories;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
@@ -225,6 +226,31 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
                 _context.IsLoadingVideos = false;
                 _videosFetchCts = null;
             }
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task LoadNamesAsync()
+    {
+        if (_context.VideosStorageLibrary is not null || _context.EarlyVideoRoots.Count > 0) return;
+        try
+        {
+            StorageLibrary library = await StorageLibrary.GetLibraryAsync(KnownLibraryId.Videos);
+            HashSet<string> roots = new(library.Folders.Select(folder => folder.Path), StringComparer.OrdinalIgnoreCase);
+            await LoadFolderTitlesAsync();
+            RawCacheLoadResultDto cache = await _database.LoadLibraryCacheAsync(MediaPlaybackType.Video);
+
+            // Without this, films that share a folder would all take the folder's name.
+            HashSet<string> shared = new(FilmFolders.FindShared(cache.Records.Select(record => record.Path)
+                .Where(path => MediaNames.Describe(path, roots, _context.FolderTitles).Kind == MediaNameKind.Film)), StringComparer.OrdinalIgnoreCase);
+            if (_context.VideosStorageLibrary is not null) return;
+            _context.SharedFilmFolders = shared;
+            _context.EarlyVideoRoots = roots;
+        }
+        catch (Exception e)
+        {
+            // The film still plays, under its file's name.
+            _logger.LogWarning(e, "Could not read the names of the video library.");
         }
     }
 
