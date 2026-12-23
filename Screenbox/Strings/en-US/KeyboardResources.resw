@@ -393,6 +393,10 @@
     <value>NS</value>
     <comment>{Range="A-Z"}{Limit=2}Access key for the settings page. For the initial key, avoid collision with any other Player or the first Command and TopNavigation key. The second key must be unique with respect to every other Navigation key in this file.</comment>
   </data>
+  <data name="NavigationItemWhatsNewKey" xml:space="preserve">
+    <value>NW</value>
+    <comment>{Range="A-Z"}{Limit=2}Access key for the release notes. For the initial key, avoid collision with any other Player or the first Command and TopNavigation key. The second key must be unique with respect to every other Navigation key in this file.</comment>
+  </data>
   <data name="TopNavigationItemFoldersKey" xml:space="preserve">
     <value>TO</value>
     <comment>{Range="A-Z"}{Limit=2}Access key for the videos folders page. For the initial key, avoid collision with any other Player or the first Command and Navigation key. The second key must be unique with respect to every other TopNavigation key in this file.</comment>

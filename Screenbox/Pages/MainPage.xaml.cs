@@ -10,6 +10,7 @@ using Screenbox.Core.Contexts;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
 using Screenbox.Core.ViewModels;
+using Screenbox.Dialogs;
 using Screenbox.Helpers;
 using Screenbox.UI.Input;
 using Windows.ApplicationModel.DataTransfer;
@@ -251,6 +252,9 @@ public sealed partial class MainPage : Page, IContentFrame
             case (_, "scan"):
                 NavView_Navigate("settings");
                 break;
+            case (_, "whatsnew"):
+                _ = WhatsNewDialog.ShowNotesAsync();
+                break;
             case (VideosPage page, "videos"):
                 page.ReturnToTop();
                 break;
@@ -412,7 +416,7 @@ public sealed partial class MainPage : Page, IContentFrame
             return;
         }
 
-        // Pressing it goes to Settings, which takes it away: the keyboard's place moves to the item beside it.
+        // Pressing it goes to Settings, which takes it away: the keyboard's place moves to Settings.
         if (ScanNavItem.FocusState != FocusState.Unfocused) SettingsNavItem.Focus(ScanNavItem.FocusState);
         NavView.FooterMenuItems.Remove(ScanNavItem);
     }
