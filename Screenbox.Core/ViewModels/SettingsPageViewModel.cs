@@ -447,18 +447,23 @@ public sealed partial class SettingsPageViewModel : ObservableRecipient,
     partial void OnCheckForUpdatesChanged(bool value) => GeneralSettings.CheckForUpdates = value;
 
     /// <summary>Does what the update button says: asks, downloads, stops the download or opens the download page.</summary>
-    public Task ContinueUpdateAsync()
+    public async Task ContinueUpdateAsync()
     {
         switch (Updates.State)
         {
             case UpdateState.Downloading:
                 _updateCoordinator.CancelDownload();
-                return Task.CompletedTask;
+                break;
             case UpdateState.Available or UpdateState.DownloadInterrupted or UpdateState.DownloadDamaged
                 or UpdateState.DownloadTooLarge or UpdateState.InstallFailed:
-                return Updates.Megabytes > 0 ? _updateCoordinator.DownloadAsync() : OpenDownloadPageAsync();
+                // What was found may be old by now: a newer version, a file that was replaced, or no release at all.
+                await _updateCoordinator.CheckAsync();
+                if (Updates.State is not UpdateState.Available) break;
+                await (Updates.Megabytes > 0 ? _updateCoordinator.DownloadAsync() : OpenDownloadPageAsync());
+                break;
             default:
-                return _updateCoordinator.CheckAsync();
+                await _updateCoordinator.CheckAsync();
+                break;
         }
     }
 

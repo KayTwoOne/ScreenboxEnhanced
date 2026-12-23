@@ -675,7 +675,14 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     }
 
     /// <summary>Remembers the folders' order as the page shows it. Says so if that fails.</summary>
-    public Task<bool> SaveOrderAsync() => WriteOrderAsync(Folders.Select(folder => folder.Path).ToList(), isCleared: false);
+    public async Task<bool> SaveOrderAsync()
+    {
+        if (!await WriteOrderAsync(Folders.Select(folder => folder.Path).ToList(), isCleared: false)) return false;
+
+        // Its Undo would put the order from before the reset over this one.
+        Messenger.Send(new CloseNotificationMessage { Kind = NotificationKind.FolderOrderReset });
+        return true;
+    }
 
     /// <summary>Goes back to the order Windows lists the folders in, and offers to undo that.</summary>
     public async Task ResetOrderAsync()
@@ -692,8 +699,10 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         {
             Messenger.Send<CloseNotificationMessage>();
 
-            // By path, and not by what the page shows, which may be another folder by now.
-            if (await WriteOrderAsync(placed, isCleared: false)) ChangePlaces(() => ShowOrder(own));
+            // By path: the page may have listed its folders again, or have been left for another one.
+            if (!await WriteOrderAsync(placed, isCleared: false)) return;
+            if (_isActive) ChangePlaces(() => ShowOrder(Folders.OrderBy(folder => _order.PlaceOf(folder.Path)).ToList()));
+            else Messenger.Send(new RefreshFolderMessage());
         })).SetDuration(TimeSpan.FromSeconds(10)));
     }
 

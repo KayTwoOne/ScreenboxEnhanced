@@ -154,7 +154,8 @@ public sealed partial class DatabaseService
         using SqliteCommand cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
         cmd.CommandText = isCleared
-            ? "UPDATE folder_metadata SET sort_order = NULL WHERE path = @path;"
+            // Any case, because a folder renamed only in case has a second row.
+            ? "UPDATE folder_metadata SET sort_order = NULL WHERE path = @path COLLATE NOCASE;"
             : """
               INSERT INTO folder_metadata (path, sort_order)
               VALUES (@path, @place)

@@ -291,7 +291,8 @@ public sealed class FolderMetadataTests
         await Assert.That(moved.PosterFile).IsEqualTo("m_aaaa_01.jpg");
         await Assert.That((await db.LoadFolderMetadataAsync(second))!.SortOrder).IsEqualTo(0);
 
-        await db.SetFolderOrderAsync([first, second], isCleared: true);
+        // Renamed only in case since it was given its place.
+        await db.SetFolderOrderAsync([first.ToUpperInvariant(), second], isCleared: true);
         moved = (await db.LoadFolderMetadataAsync(first))!;
         await Assert.That(moved.SortOrder).IsNull();
         await Assert.That(moved.CustomTitle).IsEqualTo("First Light, restored");

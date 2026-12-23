@@ -34,16 +34,18 @@ public sealed partial class ClipViewModel : ObservableRecipient
     private readonly PlayerContext _playerContext;
     private readonly PlayQueueContext _playQueue;
     private readonly IFilesService _filesService;
+    private readonly UpdateContext _updates;
     private StorageFile? _source;
     private ISingleSelectMediaTrackList<AudioTrack>? _audioTracks;
     private ISubtitleTrackList? _subtitleTracks;
     private CancellationTokenSource? _saving;
 
-    public ClipViewModel(PlayerContext playerContext, PlayQueueContext playQueue, IFilesService filesService)
+    public ClipViewModel(PlayerContext playerContext, PlayQueueContext playQueue, IFilesService filesService, UpdateContext updates)
     {
         _playerContext = playerContext;
         _playQueue = playQueue;
         _filesService = filesService;
+        _updates = updates;
         _playQueue.PropertyChanged += PlayQueueOnPropertyChanged;
     }
 
@@ -240,6 +242,9 @@ public sealed partial class ClipViewModel : ObservableRecipient
     {
         if (!CanSave || _source is not { } source || MarkIn is not { } start || MarkOut is not { } end) return;
 
+        // The update is about to close the app.
+        if (_updates.State is UpdateState.Installing) return;
+
         string type = source.FileType.ToLowerInvariant();
         bool fromMp4 = IsMp4(source);
         bool convert = ConvertAudio && HasAudio;
@@ -252,12 +257,25 @@ public sealed partial class ClipViewModel : ObservableRecipient
 
         // Read before the dialog opens: the video goes on playing behind it, and the next one has other tracks.
         var (audio, subtitle, audioPosition) = SelectedTracks();
-        StorageFile? target = await _filesService.PickSaveFileAsync(name, types);
+        StorageFile? target = null;
+
+        // From here on an update waits, or it could close the app under the dialog.
+        _playerContext.IsSavingClip = true;
+        try
+        {
+            target = await _filesService.PickSaveFileAsync(name, types);
+        }
+        finally
+        {
+            if (target is null) _playerContext.IsSavingClip = false;
+        }
+
         if (target is null) return;
 
         // The video being played is never replaced: that would lose everything outside the marks.
         if (string.Equals(source.Path, target.Path, StringComparison.OrdinalIgnoreCase) || source.IsEqual(target))
         {
+            _playerContext.IsSavingClip = false;
             Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.ClipOverSource));
             return;
         }

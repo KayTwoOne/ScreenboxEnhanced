@@ -85,7 +85,7 @@ public sealed partial class ClipViewModelTests
         picking.Picked = Path.Combine(fixture.DirectoryPath, saveOver ?? "none");
         if (endsWhilePicking) picking.WhilePicking = () => player.PlaybackItem = null;
         var clip = new ClipViewModel(new PlayerContext { MediaPlayer = player },
-            new PlayQueueContext(), files);
+            new PlayQueueContext(), files, new UpdateContext());
 
         // Nothing pumps the dispatcher queue in a test, so an await that came back to it would never finish.
         SynchronizationContext.SetSynchronizationContext(null);
@@ -246,7 +246,7 @@ public sealed partial class ClipViewModelTests
         // A track header that ends too soon.
         await File.WriteAllBytesAsync(path, [0, 0, 0, 8, .. "ftyp"u8, 0, 0, 0, 24, .. "moov"u8, 0, 0, 0, 16, .. "trak"u8, 0, 0, 0, 8, .. "tkhd"u8]);
         var clip = new ClipViewModel(new PlayerContext { MediaPlayer = new TestMediaPlayer { PlaybackItem = new FakeItem(path) } },
-            new PlayQueueContext(), new FilesService(NullLogger<FilesService>.Instance));
+            new PlayQueueContext(), new FilesService(NullLogger<FilesService>.Instance), new UpdateContext());
         SynchronizationContext.SetSynchronizationContext(null);
 
         await clip.StartCommand.ExecuteAsync(null);

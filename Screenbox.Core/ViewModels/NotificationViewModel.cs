@@ -85,6 +85,7 @@ public sealed partial class NotificationViewModel : ObservableRecipient,
 
     public void Receive(CloseNotificationMessage message)
     {
+        if (message.Kind is { } kind && kind != Kind) return;
         IsOpen = false;
     }
 

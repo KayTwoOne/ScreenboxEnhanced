@@ -81,6 +81,11 @@ public sealed class UpdateCoordinator : IUpdateCoordinator
                     Notify(NotificationKind.UpdateAvailable, version, action: _updateService.NewerPackage is null ? null : DownloadAsync);
                 }
             }
+            else if (_context.State is UpdateState.Available)
+            {
+                // Told already, but its file may have been added or the release withdrawn since.
+                ShowNewer(_updateService.NewerVersion is null ? UpdateState.Unknown : UpdateState.Available);
+            }
         }
         catch (Exception e)
         {
@@ -118,7 +123,7 @@ public sealed class UpdateCoordinator : IUpdateCoordinator
             if (state is UpdateState.Ready) Notify(NotificationKind.UpdateReady, package.Version, action: InstallAsync);
             else Notify(NotificationKind.UpdateFailed, package.Version, NotificationLevel.Error);
         }
-        catch (OperationCanceledException)
+        catch (Exception) when (downloading.IsCancellationRequested)
         {
             _context.State = UpdateState.Available;
         }
@@ -210,7 +215,7 @@ public sealed class UpdateCoordinator : IUpdateCoordinator
             Version? version = path.EndsWith(".msix", StringComparison.OrdinalIgnoreCase)
                 ? UpdateService.ParseVersion(Path.GetFileName(path).Split('_').ElementAtOrDefault(1))
                 : null;
-            if (version is null || version <= _updateService.CurrentVersion || version <= ready?.Version)
+            if (version is null || version <= _updateService.CurrentVersion || version < _updateService.NewerVersion || version <= ready?.Version)
             {
                 TryDelete(path);
                 continue;

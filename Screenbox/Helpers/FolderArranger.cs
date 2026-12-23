@@ -193,7 +193,8 @@ internal sealed partial class FolderArranger
         {
             e.Handled = true;
             _hasMoved |= isFar;
-            if (_hasMoved) Follow();
+            // Not before the picture is taken: moving the folder makes its tile again.
+            if (_hasMoved && _lifted is not null) Follow();
         }
         else if (_pressedTile is { } tile && isFar && e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
         {
@@ -215,8 +216,14 @@ internal sealed partial class FolderArranger
         if (_pointer?.PointerId != e.Pointer.PointerId) return;
         GridViewItem? tile = _pressedTile;
         bool wasStill = _folder is not null && !_hasMoved;
+        // Let go before the picture was ready, the folder has not moved yet.
+        if (_hasMoved) Follow();
         End(isKept: _hasMoved);
-        if (wasStill && tile is not null) HeldStill?.Invoke(tile);
+        if (!wasStill || tile is null) return;
+
+        // At once, because no menu opens while a folder is off the page.
+        CleanUp();
+        HeldStill?.Invoke(tile);
     }
 
     private void OnLost(object sender, PointerRoutedEventArgs e)
@@ -327,9 +334,9 @@ internal sealed partial class FolderArranger
 
     private void Follow()
     {
-        if (_lifted is null || _folder is null) return;
+        if (_folder is null) return;
         Point at = LiftedAt();
-        _lifted.Translation = ToVector(at);
+        if (_lifted is not null) _lifted.Translation = ToVector(at);
 
         // The folder goes to whichever place its poster is nearest. That place is then its own, so it does not flicker.
         int count = _before.Count, nearest = -1;

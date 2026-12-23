@@ -209,12 +209,56 @@ public sealed class UpdateCoordinatorTests : IDisposable
         await Assert.That(_context.State).IsEqualTo(UpdateState.Ready);
     }
 
+    [Test]
+    public async Task StartAsync_NoticesAFileAddedToAVersionAlreadyTold()
+    {
+        _digest = "";
+        await Create().CheckAsync();
+        await Assert.That(_context.Megabytes).IsEqualTo(0);
+
+        _digest = null;
+        _settings.CheckForUpdates = true;
+        _settings.LastUpdateCheck = default;
+        await Create().StartAsync();
+        await Assert.That(_context.State).IsEqualTo(UpdateState.Available);
+        await Assert.That(_context.Megabytes).IsEqualTo(3);
+        await Assert.That(_told).IsEmpty();
+    }
+
+    [Test]
+    public async Task StartAsync_DropsADownloadThatIsNoLongerTheNewest()
+    {
+        await Create().CheckAsync();
+        Directory.CreateDirectory(Updates);
+        await File.WriteAllBytesAsync(Path.Combine(Updates, Name + "_1.9.5.0_x64.msix"), [0]);
+
+        await Create().StartAsync();
+        await Assert.That(_context.State).IsEqualTo(UpdateState.Available);
+        await Assert.That(_context.NewerVersion).IsEqualTo(new Version(2, 0, 0));
+        await Assert.That(Directory.GetFiles(Updates)).IsEmpty();
+    }
+
+    [Test]
+    public async Task CancelDownload_WhileTheConnectionFails_StillEndsTheDownload()
+    {
+        UpdateCoordinator coordinator = Create();
+        await coordinator.CheckAsync();
+        _download = () => new StreamContent(new CancellingStream(coordinator, _package) { Fails = true });
+
+        await coordinator.DownloadAsync();
+
+        await Assert.That(_context.State).IsEqualTo(UpdateState.Available);
+    }
+
     /// <summary>Has the user press Cancel in the middle of the download.</summary>
     private sealed class CancellingStream(UpdateCoordinator coordinator, byte[] bytes) : MemoryStream(bytes)
     {
+        public bool Fails { get; init; }
+
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             if (Position > 0) coordinator.CancelDownload();
+            if (Position > 0 && Fails) return ValueTask.FromException<int>(new IOException());
             return cancellationToken.IsCancellationRequested ? ValueTask.FromCanceled<int>(cancellationToken) : base.ReadAsync(buffer, cancellationToken);
         }
     }

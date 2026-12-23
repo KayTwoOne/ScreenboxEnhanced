@@ -225,6 +225,7 @@ public sealed class FolderViewPageViewModelTests
         // A part that arrived since goes last, and the whole show plays in the same order.
         Directory.CreateDirectory(Path.Combine(show, "Another"));
         await File.WriteAllBytesAsync(Path.Combine(show, "Another", "Episode 1.mkv"), [0]);
+        vm.OnNavigatedFrom();
         vm = Create(db);
         await vm.OnNavigatedTo(new[] { folder });
         await Assert.That(Names(vm)).IsEqualTo("Skybound|Winterlight|First Light|Another|Extra.mkv");
@@ -239,6 +240,15 @@ public sealed class FolderViewPageViewModelTests
         await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)told.ActionCommand!).ExecuteAsync(null);
         await Assert.That(Names(vm)).IsEqualTo("Skybound|Winterlight|First Light|Another|Extra.mkv");
         await Assert.That(vm.HasOwnOrder).IsTrue();
+
+        // Undone once the page has been left: the old page stays as it is, and the one now open is told to read the order again.
+        await vm.ResetOrderAsync();
+        vm.OnNavigatedFrom();
+        bool isAsked = false;
+        messenger.Register<RefreshFolderMessage>(recipient, (_, _) => isAsked = true);
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)told!.ActionCommand!).ExecuteAsync(null);
+        await Assert.That(Names(vm)).IsEqualTo("Another|First Light|Skybound|Winterlight|Extra.mkv");
+        await Assert.That(isAsked).IsTrue();
 
         // A database that cannot be read or written: by name, and it says that the order was not kept.
         vm = Create(new ThrowingDatabaseService());
