@@ -297,6 +297,20 @@ public sealed class FolderViewPageCategoryTests
     }
 
     [Test]
+    public async Task AwayFromTheRoot_FoldersAreStillCounted()
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        vm.IsCategoryRoot = false;
+
+        vm.Rearrange();
+
+        await Assert.That(vm.Items[0].Stats!.Value.UnwatchedCount).IsEqualTo(1);
+        await Assert.That(vm.Items[0].IsFilms).IsFalse();
+        await Assert.That(vm.Items[2].IsFilms).IsTrue();
+    }
+
+    [Test]
     public async Task Filter_HidesEmptyCategories_AndSavingOneKeepsWhatIsHidden()
     {
         using Library library = await CreateWatchedLibraryAsync();
