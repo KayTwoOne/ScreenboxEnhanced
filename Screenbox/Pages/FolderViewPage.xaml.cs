@@ -184,7 +184,8 @@ public sealed partial class FolderViewPage : Page
     private void ViewModel_OnTakingOut(IReadOnlyCollection<StorageItemViewModel> items)
     {
         if (FocusManager.GetFocusedElement() is not GridViewItem { Content: StorageItemViewModel focused } tile) return;
-        FocusState state = tile.FocusState;
+        // A menu hands the focus back as Programmatic, which draws no focus ring once the old tile has gone.
+        FocusState state = tile.FocusState is FocusState.Pointer ? FocusState.Pointer : FocusState.Keyboard;
         List<StorageItemViewModel> tiles = FolderView.Items.OfType<StorageItemViewModel>().ToList();
         int index = tiles.IndexOf(focused);
         StorageItemViewModel? next = tiles.Skip(index).Concat(tiles.Take(index).Reverse()).FirstOrDefault(item => !items.Contains(item));

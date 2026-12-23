@@ -11,7 +11,10 @@
     Style="{StaticResource EmberContentDialogStyle}">
 
     <ContentDialog.PrimaryButtonStyle>
-        <Style BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
+        <!--  Outlined, but as tall as the button beside it.  -->
+        <Style BasedOn="{StaticResource OutlineButtonStyle}" TargetType="Button">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
             <Setter Property="ContentTemplate">
                 <Setter.Value>
                     <!--  The arrow says that it opens in the browser.  -->
