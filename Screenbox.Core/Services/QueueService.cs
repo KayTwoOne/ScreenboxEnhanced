@@ -104,7 +104,7 @@ public sealed class QueueService : IQueueService
                         break;
 
                     case StorageFolder storageFolder:
-                        var subItems = await storageFolder.GetItemsAsync(0, MaxQueueSize);
+                        var subItems = await FolderListing.ListAsync(storageFolder.Path, () => storageFolder.GetItemsAsync(0, MaxQueueSize).AsTask());
                         if (subItems.Count > 0)
                         {
                             pendingBatches.Enqueue(subItems
