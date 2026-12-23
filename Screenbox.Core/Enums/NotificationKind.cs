@@ -19,6 +19,7 @@ public enum NotificationKind
     ClipSaved,
     ClipSaveFailed,
     ClipCannotConvert,
+    ClipOverSource,
     SubtitleAdded,
     PlaylistCreated,
     PlaylistDeleted,

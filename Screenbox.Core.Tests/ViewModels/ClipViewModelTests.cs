@@ -1,5 +1,7 @@
+using System.Reflection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.MediaSources;
 using Screenbox.Core.Models;
 using Screenbox.Core.Playback;
@@ -50,7 +52,20 @@ public sealed partial class ClipViewModelTests
         public void Dispose() { }
     }
 
-    private static async Task<(ClipViewModel Clip, FakeItem Item)> StartAsync(TestDirectoryFixture fixture)
+    /// <summary>The real service, except that the save dialog answers with <see cref="Picked"/>.</summary>
+    public class PickingFilesService : DispatchProxy
+    {
+        private readonly FilesService _real = new(NullLogger<FilesService>.Instance);
+
+        public string Picked { get; set; } = string.Empty;
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod!.Name == nameof(IFilesService.PickSaveFileAsync)
+                ? StorageFile.GetFileFromPathAsync(Picked)
+                : targetMethod.Invoke(_real, args);
+    }
+
+    private static async Task<(ClipViewModel Clip, FakeItem Item)> StartAsync(TestDirectoryFixture fixture, string? saveOver = null)
     {
         string path = Path.Combine(fixture.DirectoryPath, "Kestrel Road.mkv");
         await File.WriteAllBytesAsync(path, new MatroskaTestFile()
@@ -60,8 +75,10 @@ public sealed partial class ClipViewModelTests
             .AddCluster(0, [MatroskaTestFile.SimpleBlock(1, 0, "v0", flags: 0x80)])
             .Build());
         var item = new FakeItem(path);
+        IFilesService files = DispatchProxy.Create<IFilesService, PickingFilesService>();
+        ((PickingFilesService)(object)files).Picked = Path.Combine(fixture.DirectoryPath, saveOver ?? "none");
         var clip = new ClipViewModel(new PlayerContext { MediaPlayer = new TestMediaPlayer { PlaybackItem = item } },
-            new PlayQueueContext(), new FilesService(NullLogger<FilesService>.Instance));
+            new PlayQueueContext(), files);
 
         // Nothing pumps the dispatcher queue in a test, so an await that came back to it would never finish.
         SynchronizationContext.SetSynchronizationContext(null);
@@ -152,5 +169,66 @@ public sealed partial class ClipViewModelTests
 
         await Assert.That(clip.IsClipping).IsFalse();
         await Assert.That(clip.LimitedAudio).IsNull();
+    }
+
+    [Test]
+    public async Task Save_OverTheVideoBeingClipped_LeavesItAlone()
+    {
+        using var fixture = new TestDirectoryFixture();
+        (ClipViewModel clip, _) = await StartAsync(fixture, saveOver: "Kestrel Road.mkv");
+        string source = Path.Combine(fixture.DirectoryPath, "Kestrel Road.mkv");
+        byte[] before = await File.ReadAllBytesAsync(source);
+
+        clip.MarkIn = TimeSpan.Zero;
+        clip.MarkOut = TimeSpan.FromSeconds(5);
+        await clip.SaveCommand.ExecuteAsync(null);
+
+        await Assert.That(await File.ReadAllBytesAsync(source)).IsEquivalentTo(before);
+
+        // Still clipping, so another name can be chosen.
+        await Assert.That(clip.CanSave).IsTrue();
+    }
+
+    [Test]
+    public async Task Save_OverAnotherFile_KeepsItUntilTheClipIsWritten()
+    {
+        using var fixture = new TestDirectoryFixture();
+        (ClipViewModel clip, _) = await StartAsync(fixture, saveOver: "Lantern Hours.mkv");
+        string target = Path.Combine(fixture.DirectoryPath, "Lantern Hours.mkv");
+        await File.WriteAllTextAsync(target, "another video");
+
+        clip.MarkIn = TimeSpan.Zero;
+        clip.MarkOut = TimeSpan.FromSeconds(5);
+
+        // The video stops being readable, so the save fails part way.
+        string source = Path.Combine(fixture.DirectoryPath, "Kestrel Road.mkv");
+        byte[] video = await File.ReadAllBytesAsync(source);
+        await File.WriteAllTextAsync(source, "not a video");
+        await clip.SaveCommand.ExecuteAsync(null);
+        await Assert.That(clip.Problem).IsEqualTo(ClipOutcome.NotSupported);
+        await Assert.That(await File.ReadAllTextAsync(target)).IsEqualTo("another video");
+
+        await File.WriteAllBytesAsync(source, video);
+        clip.Problem = null;
+        await clip.SaveCommand.ExecuteAsync(null);
+        await Assert.That(clip.IsClipping).IsFalse();
+        await Assert.That((await File.ReadAllBytesAsync(target))[..4]).IsEquivalentTo(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 });
+    }
+
+    [Test]
+    public async Task Start_OnADamagedMp4_SaysItCannotBeCut()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string path = Path.Combine(fixture.DirectoryPath, "Kestrel Road.mp4");
+
+        // A track header that ends too soon.
+        await File.WriteAllBytesAsync(path, [0, 0, 0, 8, .. "ftyp"u8, 0, 0, 0, 24, .. "moov"u8, 0, 0, 0, 16, .. "trak"u8, 0, 0, 0, 8, .. "tkhd"u8]);
+        var clip = new ClipViewModel(new PlayerContext { MediaPlayer = new TestMediaPlayer { PlaybackItem = new FakeItem(path) } },
+            new PlayQueueContext(), new FilesService(NullLogger<FilesService>.Instance));
+        SynchronizationContext.SetSynchronizationContext(null);
+
+        await clip.StartCommand.ExecuteAsync(null);
+
+        await Assert.That(clip.Problem).IsEqualTo(ClipOutcome.CannotCut);
     }
 }

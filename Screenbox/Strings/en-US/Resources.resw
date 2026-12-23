@@ -2019,6 +2019,9 @@
   <data name="ClipCannotConvertNotificationMessage" xml:space="preserve">
     <value>This video or audio can't go in an MP4 without re-encoding. Save it as MKV instead.</value>
   </data>
+  <data name="ClipOverSourceNotificationMessage" xml:space="preserve">
+    <value>That name belongs to the video you're clipping. Choose another name for the clip.</value>
+  </data>
   <data name="ClipSeparateSubtitles" xml:space="preserve">
     <value>These subtitles are in a separate file, so the clip won't include them.</value>
   </data>
