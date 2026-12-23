@@ -57,7 +57,7 @@ public sealed partial class NotificationView : UserControl
                 Content = Strings.Resources.GoToPosition(actionContent),
                 Command = actionCommand,
             },
-            NotificationKind.ItemHidden => new Button
+            NotificationKind.ItemHidden or NotificationKind.FolderWatched or NotificationKind.FolderUnwatched => new Button
             {
                 Content = Strings.Resources.Undo,
                 Command = actionCommand,
@@ -93,6 +93,8 @@ public sealed partial class NotificationView : UserControl
             NotificationKind.ResumePosition => Strings.Resources.ResumePositionNotificationTitle,
             NotificationKind.UpdateAvailable => Strings.Resources.UpdateAvailableNotificationTitle(title ?? string.Empty),
             NotificationKind.ItemHidden => Strings.Resources.ItemHiddenNotificationTitle(title ?? string.Empty),
+            NotificationKind.FolderWatched => Strings.Resources.MarkedAsWatchedNotificationTitle(title ?? string.Empty),
+            NotificationKind.FolderUnwatched => Strings.Resources.MarkedAsUnwatchedNotificationTitle(title ?? string.Empty),
             NotificationKind.ShowDefaultSet => Strings.Resources.ShowDefaultSetNotification(message ?? string.Empty, title ?? string.Empty),
             NotificationKind.ShowDefaultCleared => Strings.Resources.ShowDefaultClearedNotification(message ?? string.Empty, title ?? string.Empty),
             _ => null,

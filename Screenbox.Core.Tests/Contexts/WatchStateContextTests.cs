@@ -43,6 +43,31 @@ public sealed class WatchStateContextTests
     }
 
     [Test]
+    public async Task SetWatchedAsync_ForSeveral_ReactsOnce_AndUndoRestoresThePlace()
+    {
+        using var fixture = new TestDirectoryFixture();
+        WatchStateService service = await CreateWatchStateServiceAsync(fixture.DirectoryPath);
+        MediaViewModel half = CreateMedia(@"D:\Anime\ep1.mkv");
+        MediaViewModel fresh = CreateMedia(@"D:\Anime\ep2.mkv");
+        await service.RecordProgressAsync(half.Location, TimeSpan.FromMinutes(5), Episode);
+        double before = service.GetProgress(half.Location);
+        var stats = new FakeFolderStatsService();
+        var context = new WatchStateContext(service, CreateMediaFactory(), stats, NullLogger<WatchStateContext>.Instance);
+
+        IReadOnlyList<WatchStateChange> changes = await context.SetWatchedAsync([half, fresh], watched: true);
+
+        await Assert.That(half.IsWatched && fresh.IsWatched).IsTrue();
+        await Assert.That(stats.InvalidateCount).IsEqualTo(1);
+
+        await service.RecordProgressAsync(fresh.Location, TimeSpan.FromMinutes(1), Episode);
+        await context.UndoAsync([half, fresh], changes);
+
+        // Played since it was marked, so its newer state stays.
+        await Assert.That(fresh.IsWatched).IsTrue();
+        await Assert.That(half.WatchProgress).IsEqualTo(before);
+    }
+
+    [Test]
     public async Task RefreshAsync_SkipsLocationThatNoLongerResolvesToAFile()
     {
         // Simulates a deleted episode: watch state was recorded for it, but the file is gone.

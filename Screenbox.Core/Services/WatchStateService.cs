@@ -170,15 +170,52 @@ public sealed class WatchStateService : IWatchStateService
         await PersistAsync(state);
     }
 
-    private async Task PersistAsync(WatchStateDto state)
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<WatchStateChange>> SetWatchedAsync(IReadOnlyList<string> locations, bool watched)
     {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        List<WatchStateChange> changes = [];
+        foreach (string location in locations)
+        {
+            string normalized = NormalizeLocation(location);
+            _cache.TryGetValue(normalized, out WatchStateDto? existing);
+            // Unwatched also clears an episode left part way, so only one with nothing recorded is skipped.
+            if (watched ? existing is { Completed: true } : existing is null or { Completed: false, LastPlayed: null }) continue;
+
+            var after = new WatchStateDto
+            {
+                Location = normalized,
+                OriginalLocation = location,
+                Completed = watched,
+                LastPlayed = watched ? existing?.LastPlayed ?? now : null,
+                Duration = existing?.Duration,
+                LastPosition = watched ? existing?.LastPosition ?? TimeSpan.Zero : TimeSpan.Zero
+            };
+            _cache[normalized] = after;
+            changes.Add(new WatchStateChange(existing ?? new WatchStateDto { Location = normalized, OriginalLocation = location }, after));
+        }
+
+        await PersistAsync(changes.ConvertAll(change => change.After));
+        return changes;
+    }
+
+    /// <inheritdoc/>
+    public Task UndoAsync(IReadOnlyList<WatchStateChange> changes) =>
+        // By reference: an item played since then has a newer state, which stays.
+        PersistAsync(changes.Where(c => _cache.TryUpdate(c.After.Location, c.Before, c.After)).Select(c => c.Before).ToList());
+
+    private Task PersistAsync(WatchStateDto state) => PersistAsync([state]);
+
+    private async Task PersistAsync(IReadOnlyList<WatchStateDto> states)
+    {
+        if (states.Count == 0) return;
         try
         {
-            await _databaseService.SaveWatchStateAsync(state);
+            await _databaseService.SaveWatchStatesAsync(states);
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Failed to persist watch state for '{Location}'.", state.Location);
+            _logger.LogError(e, "Failed to persist {Count} watch states, '{Location}' first.", states.Count, states[0].Location);
         }
     }
 }

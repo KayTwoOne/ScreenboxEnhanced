@@ -236,6 +236,51 @@ public sealed partial class WatchStateContext : ObservableObject
         await ReactToChangeAsync(media, wasWatched);
     }
 
+    /// <summary>Marks several items at once, then applies the reaction once for all of them.</summary>
+    public async Task<IReadOnlyList<WatchStateChange>> SetWatchedAsync(IReadOnlyList<MediaViewModel> videos, bool watched)
+    {
+        await _watchStateService.LoadAsync();
+        IReadOnlyList<WatchStateChange> changes = await _watchStateService.SetWatchedAsync(videos.Select(v => v.Location).ToList(), watched);
+        if (changes.Count > 0) await ReactToChangesAsync(videos);
+        return changes;
+    }
+
+    /// <summary>Puts items back as they were before they were marked.</summary>
+    public async Task UndoAsync(IReadOnlyList<MediaViewModel> videos, IReadOnlyList<WatchStateChange> changes)
+    {
+        await _watchStateService.UndoAsync(changes);
+        await ReactToChangesAsync(videos);
+    }
+
+    private async Task ReactToChangesAsync(IReadOnlyList<MediaViewModel> videos)
+    {
+        try
+        {
+            foreach (MediaViewModel video in videos) video.RefreshWatchState(_watchStateService);
+            await AnnounceChangeAsync();
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Failed to apply a watch state change for {Count} items.", videos.Count);
+        }
+    }
+
+    /// <summary>Brings what is counted from watch states up to date after a write.</summary>
+    private async Task AnnounceChangeAsync()
+    {
+        // After the write, not before: folder statistics are computed from the database, so
+        // dropping them early would let the next request cache the old answer again.
+        _folderStatsService.Invalidate();
+        WeakReferenceMessenger.Default.Send(new WatchedStateChangedMessage());
+
+        // Nothing on screen to correct until the list has been loaded once; the Home page
+        // loads it itself.
+        if (IsLoaded)
+        {
+            await RefreshAsync();
+        }
+    }
+
     /// <summary>
     /// Brings <paramref name="media"/> and everything derived from its watch state up to date after
     /// a write. See <see cref="RecordProgressAsync"/> for what that comprises.
@@ -250,17 +295,7 @@ public sealed partial class WatchStateContext : ObservableObject
 
             if (_watchStateService.IsWatched(media.Location) == wasWatched) return;
 
-            // After the write, not before: folder statistics are computed from the database, so
-            // dropping them early would let the next request cache the old answer again.
-            _folderStatsService.Invalidate();
-            WeakReferenceMessenger.Default.Send(new WatchedStateChangedMessage());
-
-            // Nothing on screen to correct until the list has been loaded once; the Home page
-            // loads it itself.
-            if (IsLoaded)
-            {
-                await RefreshAsync();
-            }
+            await AnnounceChangeAsync();
         }
         catch (Exception e)
         {

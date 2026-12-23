@@ -85,6 +85,7 @@ public sealed class RecentMediaCoordinatorTests
         public Task<bool> HasGenresAsync(string provider, string providerId) => Task.FromResult(false);
         public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => Task.FromResult(new Dictionary<string, IReadOnlyList<MediaGenre>>());
         public Task SaveWatchStateAsync(WatchStateDto state) => Task.CompletedTask;
+        public Task SaveWatchStatesAsync(IReadOnlyList<WatchStateDto> states) => Task.CompletedTask;
         public Task<List<WatchStateDto>> ListWatchStateAsync() => Task.FromResult(new List<WatchStateDto>());
         public Task<FolderStats> GetFolderStatsAsync(string folderPath) => Task.FromResult(default(FolderStats));
         public Task DeleteRecentEntryAsync(string id) => Task.CompletedTask;

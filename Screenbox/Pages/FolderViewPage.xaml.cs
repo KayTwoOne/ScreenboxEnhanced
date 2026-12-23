@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 using Screenbox.Behaviors;
 using Screenbox.Controls;
+using Screenbox.Converters;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Models;
@@ -361,6 +362,8 @@ public sealed partial class FolderViewPage : Page
         var flyout = new Windows.UI.Xaml.Controls.MenuFlyout();
         flyout.Items.Add(editItem);
         flyout.Items.Add(_findMatchItem);
+        flyout.Items.Add(_markWatchedItem = MenuItem(Strings.Resources.MarkAsWatched, GlyphConverter.ToWatchedToggleGlyph(false), () => MarkAsync(true)));
+        flyout.Items.Add(_markUnwatchedItem = MenuItem(Strings.Resources.MarkAsUnwatched, GlyphConverter.ToWatchedToggleGlyph(true), () => MarkAsync(false)));
         flyout.Items.Add(_moveToCategoryItem);
         flyout.Items.Add(_selectFoldersItem);
         flyout.Items.Add(_hideSeparator = new MenuFlyoutSeparator());
@@ -370,6 +373,8 @@ public sealed partial class FolderViewPage : Page
     }
 
     private Windows.UI.Xaml.Controls.MenuFlyoutItem? _selectFoldersItem;
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem? _markWatchedItem;
+    private Windows.UI.Xaml.Controls.MenuFlyoutItem? _markUnwatchedItem;
     private Windows.UI.Xaml.Controls.MenuFlyoutItem? _findMatchItem;
     private Windows.UI.Xaml.Controls.MenuFlyoutItem? _hideItem;
     private MenuFlyoutSeparator? _hideSeparator;
@@ -761,6 +766,15 @@ public sealed partial class FolderViewPage : Page
     /// <summary>Fills the folder menu's Move to category list for the folder it opened on.</summary>
     private void FolderFlyout_OnOpening(object? sender, object e)
     {
+        if (_markWatchedItem is not null && _markUnwatchedItem is not null)
+        {
+            // Only what would change something, and not while folders are being chosen, which must stay where they are.
+            (bool watched, bool unwatched) = ViewModel.ContextItem is { } marked && !IsSelecting
+                ? ViewModel.GetWatchedChoices(ViewModel.GetVideosIn(marked)) : (false, false);
+            _markWatchedItem.Visibility = watched ? Visibility.Visible : Visibility.Collapsed;
+            _markUnwatchedItem.Visibility = unwatched ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         if (_hideItem is not null && _hideSeparator is not null)
         {
             _hideItem.CommandParameter = ViewModel.ContextItem;
@@ -805,6 +819,10 @@ public sealed partial class FolderViewPage : Page
                 () => ViewModel.MoveFolderToCategoryAsync(folder, null)));
         }
     }
+
+    private Task MarkAsync(bool watched) => ViewModel.ContextItem is { } folder
+        ? Common.SetWatchedAsync(ViewModel.GetVideosIn(folder), watched, folder.DisplayName)
+        : Task.CompletedTask;
 
     private Windows.UI.Xaml.Controls.MenuFlyoutItem MenuItem(string text, string glyph, Func<Task> action, bool isEnabled = true)
     {

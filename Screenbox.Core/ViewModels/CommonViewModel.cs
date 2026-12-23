@@ -10,6 +10,7 @@ using Screenbox.Core.Contexts;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
+using Screenbox.Core.Models;
 using Screenbox.Core.Services;
 using Windows.Storage;
 using Windows.UI.Xaml;
@@ -178,6 +179,23 @@ public sealed partial class CommonViewModel : ObservableRecipient,
             {
                 Messenger.Send<CloseNotificationMessage>();
                 await _hiddenPathsService.SetHiddenAsync(path, false);
+            })).SetDuration(TimeSpan.FromSeconds(10)));
+    }
+
+    /// <summary>Marks every video of a folder, and offers to undo it.</summary>
+    /// <param name="videos">The folder's videos.</param>
+    /// <param name="watched">Whether to mark them watched or unwatched.</param>
+    /// <param name="name">The folder's name.</param>
+    public async Task SetWatchedAsync(IReadOnlyList<MediaViewModel> videos, bool watched, string name)
+    {
+        IReadOnlyList<WatchStateChange> changes = await _watchStateContext.SetWatchedAsync(videos, watched);
+        if (changes.Count == 0) return;
+        Messenger.Send(new NotificationMessage(NotificationLevel.Info,
+            watched ? NotificationKind.FolderWatched : NotificationKind.FolderUnwatched, title: name,
+            actionCommand: new AsyncRelayCommand(async () =>
+            {
+                Messenger.Send<CloseNotificationMessage>();
+                await _watchStateContext.UndoAsync(videos, changes);
             })).SetDuration(TimeSpan.FromSeconds(10)));
     }
 

@@ -646,6 +646,19 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         Regroup();
     }
 
+    /// <summary>The library's videos at any depth in a folder, without the hidden ones.</summary>
+    public IReadOnlyList<MediaViewModel> GetVideosIn(StorageItemViewModel folder)
+    {
+        if (!folder.IsFolder || Library is not MediaPlaybackType.Video || _libraryContext.IsLoadingVideos) return [];
+        string prefix = folder.Path.TrimEnd('\\') + '\\';
+        return _libraryContext.Videos.Videos
+            .Where(video => video.Location.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    /// <summary>Whether marking these videos watched, or unwatched, would change any of them.</summary>
+    public (bool Watched, bool Unwatched) GetWatchedChoices(IReadOnlyList<MediaViewModel> videos) =>
+        (videos.Any(v => !_watchStateService.IsWatched(v.Location)), videos.Any(v => _watchStateService.GetProgress(v.Location) > 0));
+
     /// <summary>Counts what each folder holds and shows it on its tile.</summary>
     private Dictionary<string, FolderTally> ShowTallies()
     {

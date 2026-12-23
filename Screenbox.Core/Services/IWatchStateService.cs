@@ -34,4 +34,10 @@ public interface IWatchStateService
     /// marked unwatched neither shows progress nor appears under Continue Watching.
     /// </summary>
     Task SetWatchedAsync(string location, bool watched);
+
+    /// <summary>Marks several items at once and returns what changed. Items already in that state are left alone.</summary>
+    Task<IReadOnlyList<WatchStateChange>> SetWatchedAsync(IReadOnlyList<string> locations, bool watched);
+
+    /// <summary>Puts items back as they were, positions included, except any that have been played since.</summary>
+    Task UndoAsync(IReadOnlyList<WatchStateChange> changes);
 }
