@@ -56,6 +56,8 @@ If the wrong title was found, right-click the folder and choose Find match to pi
 
 Sort your folders into categories of your own, such as Anime and Films. Each category is a section you can collapse, rename, reorder or delete, and you can drag a folder from one to another. To move several at once, Ctrl+click them (or right-click one and choose Select folders), then use Move to category. Folders you haven't sorted wait under Other folders. Music has a Folders tab of its own, with its own categories.
 
+Inside a show, drag its parts into the order you want to watch them in. The order is remembered, survives a rescan, and is the one the show plays in. Move earlier, Move later and Back to name order are in the right-click menu too.
+
 Right-click a folder and choose Hide from library to keep it out of sight. The files are not touched, and Settings lists everything you have hidden.
 
 ### Watched tracking
@@ -135,10 +137,19 @@ Turn on online metadata in Settings to fetch posters from AniList, Jikan (an uno
 
 Screenbox Enhanced is not on the Microsoft Store. Install it from the [latest release](https://github.com/KayTwoOne/ScreenboxEnhanced/releases/latest) instead:
 
-1. Under **Assets**, download the `.zip` file and extract it.
-2. Right-click `Install.ps1` and choose **Run with PowerShell**. The first time, it asks to trust the Screenbox Enhanced signing certificate (this needs administrator approval), then installs the app.
+1. Under **Assets**, download `ScreenboxEnhancedSetup.exe` and open it.
+2. If Windows says that it protected your PC, choose **More info**, then **Run anyway**. It says this about any program from a publisher it does not know yet.
+3. Press **Install**. The first time, Windows asks for permission to run its own certificate tool, `certutil`.
 
-The package is signed with this project's own certificate rather than one from a certificate authority, so Windows has to be told to trust it once. You can also build the app from source, as described below.
+From then on, new versions install from inside the app, in **Settings** under **Updates**. Version 1.5.1 and older cannot do that yet, so run the setup once to move up from them.
+
+Setup needs a 64-bit PC with Windows 10 version 1903 or newer. Smart App Control on Windows 11 blocks programs like this one, with no way to allow a single app. Each file's SHA-256 is listed beside it on the release page, and you can also build the app from source, as described below.
+
+### About the certificate
+
+The app is signed with this project's own certificate rather than one from a certificate authority, which costs money every year. Windows has to be told once to trust it, and that is the only thing setup needs permission for. It goes under **Trusted People**, which lets Windows install apps signed with it and nothing else.
+
+To remove the app, use **Settings > Apps** in Windows. To remove the certificate as well, open `certlm.msc`, go to **Trusted People > Certificates** and delete **KayTwoOne**.
 
 ## Contribute
 

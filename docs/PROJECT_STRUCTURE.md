@@ -66,6 +66,12 @@ The VideoView project provides a helper for rendering video playback surfaces, a
 
 The Lively project provides integration support for Lively Wallpaper, allowing the application to interact with and control live wallpapers.
 
+### Setup: Screenbox.Setup
+
+The Setup project builds `ScreenboxEnhancedSetup.exe`, which holds a finished release package and installs it. It is a small WPF program for the .NET Framework that Windows already has, it is not part of the solution, and `Screenbox.Setup/build.ps1` builds it after the package.
+
+Later versions are fetched by the app itself: `UpdateService` finds and checks the package of a GitHub release, and `UpdateCoordinator` downloads and installs it. A release therefore has to carry the package on its own, named `{Identity.Name}_{version}.0_x64.msix`.
+
 ### Core Tests: Screenbox.Core.Tests
 
 The Core.Tests project contains unit and integration tests for the core logic, ensuring the correctness and reliability of the application's business logic.
@@ -342,7 +348,7 @@ All media-library state is stored in `screenbox.db` (SQLite, `LocalFolder`). Mos
 | `recent_entries` | Cache | Stores up to 100 recent media and playlist/container entries ordered by `last_played` |
 | `playlists` | Durable | One row per saved playlist (id, display name, last-updated timestamp) |
 | `playlist_items` | Durable | Ordered list of media snapshots for each playlist; cascade-deleted with the parent playlist |
-| `folder_metadata` | Durable | Custom folder display titles and poster choices, keyed on absolute folder path |
+| `folder_metadata` | Durable | Custom folder display titles, poster choices and the order of a show's folders, keyed on absolute folder path |
 
 **Durability in practice.** `folder_metadata` stores work the user did by hand — renaming a folder for display, picking a poster image — that exists nowhere else on disk. Losing a row is permanent data loss, not a cache miss.
 
