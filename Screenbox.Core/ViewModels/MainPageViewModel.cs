@@ -52,7 +52,7 @@ public sealed partial class MainPageViewModel : ObservableRecipient,
     private readonly PlaylistsContext _playlistsContext;
     private readonly IPlaylistService _playlistService;
     private readonly IRecentMediaCoordinator _recentMediaCoordinator;
-    private readonly IUpdateService _updateService;
+    private readonly IUpdateCoordinator _updateCoordinator;
     private readonly ILogger<MainPageViewModel> _logger;
 
     /// <summary>
@@ -66,7 +66,7 @@ public sealed partial class MainPageViewModel : ObservableRecipient,
     public MainPageViewModel(PlayerSettingsContext playerSettings, GeneralSettingsContext generalSettings, ISearchService searchService, INavigationService navigationService,
         LibraryContext libraryContext, ILibraryCoordinator libraryCoordinator,
         PlaylistsContext playlistsContext, IPlaylistService playlistService,
-        IRecentMediaCoordinator recentMediaCoordinator, IUpdateService updateService,
+        IRecentMediaCoordinator recentMediaCoordinator, IUpdateCoordinator updateCoordinator,
         ILogger<MainPageViewModel> logger)
     {
         _playerSettings = playerSettings;
@@ -77,7 +77,7 @@ public sealed partial class MainPageViewModel : ObservableRecipient,
         _playlistsContext = playlistsContext;
         _playlistService = playlistService;
         _recentMediaCoordinator = recentMediaCoordinator;
-        _updateService = updateService;
+        _updateCoordinator = updateCoordinator;
         _logger = logger;
         SearchQuery = string.Empty;
         CriticalErrorMessage = string.Empty;
@@ -263,6 +263,8 @@ public sealed partial class MainPageViewModel : ObservableRecipient,
 
     public async Task FetchLibraries()
     {
+        _ = _updateCoordinator.StartAsync(); // Handles its own errors, and GitHub must not hold up the library.
+
         try
         {
             await _libraryCoordinator.EnsureWatchingAsync();
@@ -290,12 +292,6 @@ public sealed partial class MainPageViewModel : ObservableRecipient,
         catch (Exception e)
         {
             _logger.LogError(e, "Failed to fetch startup libraries.");
-        }
-
-        if (await _updateService.CheckDailyAsync(CancellationToken.None) is { } version)
-        {
-            Messenger.Send(new NotificationMessage(NotificationLevel.Info, NotificationKind.UpdateAvailable, title: version.ToString())
-                .SetDuration(TimeSpan.FromSeconds(15)));
         }
     }
 

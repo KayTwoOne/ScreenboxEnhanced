@@ -86,20 +86,27 @@ internal sealed partial class ListViewContextBehavior : Behavior<ListViewBase>
     [DynamicWindowsRuntimeCast(typeof(SelectorItem))]
     private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
-        if (args.OriginalSource is not SelectorItem item)
-            return;
+        if (args.OriginalSource is SelectorItem item && ShowFor(item))
+            args.Handled = true;
+    }
 
-        var context = item.Content;
-        ContextItem = context;
+    /// <summary>
+    /// Shows an item's menu beside it.
+    /// </summary>
+    /// <param name="item">The item's container.</param>
+    /// <returns><see langword="true"/> unless a <see cref="ContextRequested"/> handler declined.</returns>
+    public bool ShowFor(SelectorItem item)
+    {
+        ContextItem = item.Content;
 
         var itemArgs = new ListViewContextRequestedEventArgs(item);
         ContextRequested?.Invoke(this, itemArgs);
 
         if (itemArgs.Handled)
-            return;
+            return false;
 
         Flyout?.ShowAt(item);
-        args.Handled = true;
+        return true;
     }
 
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]

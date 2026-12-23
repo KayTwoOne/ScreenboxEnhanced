@@ -144,6 +144,35 @@ public sealed partial class DatabaseService
     }
 
     /// <inheritdoc/>
+    public async Task SetFolderOrderAsync(IReadOnlyList<string> paths, bool isCleared = false)
+    {
+        await EnsureInitializedAsync();
+        using var connection = CreateConnection();
+
+        // All of them or none: half an order would mix the old one with the new.
+        using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+        using SqliteCommand cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = isCleared
+            // Any case, because a folder renamed only in case has a second row.
+            ? "UPDATE folder_metadata SET sort_order = NULL WHERE path = @path COLLATE NOCASE;"
+            : """
+              INSERT INTO folder_metadata (path, sort_order)
+              VALUES (@path, @place)
+              ON CONFLICT(path) DO UPDATE SET sort_order = excluded.sort_order;
+              """;
+        for (int i = 0; i < paths.Count; i++)
+        {
+            cmd.Parameters.Clear();
+            cmd.Parameters.AddWithValue("@path", paths[i]);
+            cmd.Parameters.AddWithValue("@place", i);
+            cmd.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    /// <inheritdoc/>
     public async Task<string?> ClearManualFolderPosterAsync(string path)
     {
         await EnsureInitializedAsync();

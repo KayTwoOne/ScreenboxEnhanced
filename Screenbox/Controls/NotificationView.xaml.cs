@@ -1,10 +1,12 @@
 using System;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.DependencyInjection;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Controls;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Services;
 using Screenbox.Core.ViewModels;
+using Screenbox.Dialogs;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
@@ -47,9 +49,24 @@ public sealed partial class NotificationView : UserControl
                 Content = CreateContentWithTrailingIcon(actionContent),
                 Command = actionCommand,
             },
+            NotificationKind.UpdateAvailable when actionCommand is not null => new Button
+            {
+                Content = Strings.Resources.UpdateDownload,
+                Command = actionCommand,
+            },
+            NotificationKind.UpdateReady => new Button
+            {
+                Content = Strings.Resources.SettingsUpdatesInstall,
+                Command = actionCommand,
+            },
+            NotificationKind.UpdateInstalled => new Button
+            {
+                Content = Strings.Resources.WhatsNew,
+                Command = new AsyncRelayCommand(() => WhatsNewDialog.ShowNotesAsync()),
+            },
             NotificationKind.UpdateAvailable => new HyperlinkButton
             {
-                Content = CreateContentWithTrailingIcon(Strings.Resources.SettingsUpdatesOpen),
+                Content = CreateContentWithTrailingIcon(Strings.Resources.SettingsUpdatesOpenPage),
                 NavigateUri = UpdateService.ReleasePage,
             },
             NotificationKind.ResumePosition => new Button
@@ -57,7 +74,7 @@ public sealed partial class NotificationView : UserControl
                 Content = Strings.Resources.GoToPosition(actionContent),
                 Command = actionCommand,
             },
-            NotificationKind.ItemHidden or NotificationKind.FolderWatched or NotificationKind.FolderUnwatched => new Button
+            NotificationKind.ItemHidden or NotificationKind.FolderWatched or NotificationKind.FolderUnwatched or NotificationKind.FolderOrderReset => new Button
             {
                 Content = Strings.Resources.Undo,
                 Command = actionCommand,
@@ -92,9 +109,14 @@ public sealed partial class NotificationView : UserControl
             NotificationKind.PlaylistItemsAdded when numericValue is double count => Strings.Resources.PlaylistItemsAddedNotificationTitle(count, title ?? string.Empty),
             NotificationKind.ResumePosition => Strings.Resources.ResumePositionNotificationTitle,
             NotificationKind.UpdateAvailable => Strings.Resources.UpdateAvailableNotificationTitle(title ?? string.Empty),
+            NotificationKind.UpdateReady => Strings.Resources.UpdateReadyTitle(title ?? string.Empty),
+            NotificationKind.UpdateFailed => Strings.Resources.UpdateFailedNotificationTitle(title ?? string.Empty),
+            NotificationKind.UpdateWaitsForClip => Strings.Resources.UpdateWaitsForClipNotificationTitle,
+            NotificationKind.UpdateInstalled => Strings.Resources.UpdateInstalledNotificationTitle(title ?? string.Empty),
             NotificationKind.ItemHidden => Strings.Resources.ItemHiddenNotificationTitle(title ?? string.Empty),
             NotificationKind.FolderWatched => Strings.Resources.MarkedAsWatchedNotificationTitle(title ?? string.Empty),
             NotificationKind.FolderUnwatched => Strings.Resources.MarkedAsUnwatchedNotificationTitle(title ?? string.Empty),
+            NotificationKind.FolderOrderReset => Strings.Resources.FolderOrderResetNotificationTitle,
             NotificationKind.ShowDefaultSet => Strings.Resources.ShowDefaultSetNotification(message ?? string.Empty, title ?? string.Empty),
             NotificationKind.ShowDefaultCleared => Strings.Resources.ShowDefaultClearedNotification(message ?? string.Empty, title ?? string.Empty),
             _ => null,
@@ -119,6 +141,9 @@ public sealed partial class NotificationView : UserControl
             NotificationKind.ClipCannotConvert => Strings.Resources.ClipCannotConvertNotificationMessage,
             NotificationKind.ClipOverSource => Strings.Resources.ClipOverSourceNotificationMessage,
             NotificationKind.SubtitleAdded => message,
+            NotificationKind.UpdateReady => Strings.Resources.UpdateReadyMessage,
+            NotificationKind.UpdateFailed => Strings.Resources.UpdateFailedNotificationMessage,
+            NotificationKind.UpdateWaitsForClip => Strings.Resources.UpdateWaitsForClipNotificationMessage,
             _ => null,
         };
     }

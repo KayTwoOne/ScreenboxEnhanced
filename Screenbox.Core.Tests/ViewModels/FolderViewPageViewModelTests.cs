@@ -178,6 +178,87 @@ public sealed class FolderViewPageViewModelTests
     }
 
     [Test]
+    public async Task PartsOfAShow_KeepTheOwnersOrder()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string show = Path.Combine(fixture.DirectoryPath, "Kestrel Road");
+        foreach (string part in new[] { "First Light", "Skybound", "Winterlight" })
+        {
+            Directory.CreateDirectory(Path.Combine(show, part));
+            await File.WriteAllBytesAsync(Path.Combine(show, part, "Episode 1.mkv"), [0]);
+        }
+
+        await File.WriteAllBytesAsync(Path.Combine(show, "Extra.mkv"), [0]);
+        StorageFolder folder = await StorageFolder.GetFolderFromPathAsync(show);
+        DatabaseService db = await CreateDatabaseAsync(fixture.DirectoryPath);
+        var library = new LibraryContext();
+        var files = new FilesService(NullLogger<FilesService>.Instance, library);
+        var media = new MediaViewModelFactory(new MediaSourceFactory(files), library);
+        var messenger = new WeakReferenceMessenger();
+        NotificationMessage? told = null;
+        var recipient = new object();
+        messenger.Register<NotificationMessage>(recipient, (_, message) => told = message);
+
+        FolderViewPageViewModel Create(IDatabaseService database)
+        {
+            DispatcherQueueTestHelper.EnsureDispatcherQueue();
+            var created = new FolderViewPageViewModel(files, null!,
+                new StorageItemViewModelFactory(files, null!, media, NullLogger<StorageItemViewModel>.Instance, null!, null!, null!),
+                null!, database, null!, null!, null!, null!, library, NullLogger<FolderViewPageViewModel>.Instance, messenger);
+            SynchronizationContext.SetSynchronizationContext(null);
+            return created;
+        }
+
+        static string Names(FolderViewPageViewModel page) => string.Join("|", page.Items.Select(item => item.StorageItem.Name));
+
+        FolderViewPageViewModel vm = Create(db);
+        await vm.OnNavigatedTo(new[] { folder });
+        await Assert.That(Names(vm)).IsEqualTo("First Light|Skybound|Winterlight|Extra.mkv");
+        await Assert.That(vm.CanArrange).IsTrue();
+        await Assert.That(vm.HasOwnOrder).IsFalse();
+
+        // Never past the last folder, however far it is taken.
+        vm.MoveFolder(vm.Items[0], 9);
+        await Assert.That(Names(vm)).IsEqualTo("Skybound|Winterlight|First Light|Extra.mkv");
+        await Assert.That(await vm.SaveOrderAsync()).IsTrue();
+
+        // A part that arrived since goes last, and the whole show plays in the same order.
+        Directory.CreateDirectory(Path.Combine(show, "Another"));
+        await File.WriteAllBytesAsync(Path.Combine(show, "Another", "Episode 1.mkv"), [0]);
+        vm.OnNavigatedFrom();
+        vm = Create(db);
+        await vm.OnNavigatedTo(new[] { folder });
+        await Assert.That(Names(vm)).IsEqualTo("Skybound|Winterlight|First Light|Another|Extra.mkv");
+        QueueSession queue = (await new QueueService(media, files, libraryContext: library, databaseService: db).TryParseQueueAsync([folder]))!;
+        await Assert.That(string.Join("|", queue.Items.Select(item => Path.GetFileName(Path.GetDirectoryName(item.Media.Location)))))
+            .IsEqualTo("Kestrel Road|Skybound|Winterlight|First Light|Another");
+
+        await vm.ResetOrderAsync();
+        await Assert.That(Names(vm)).IsEqualTo("Another|First Light|Skybound|Winterlight|Extra.mkv");
+        await Assert.That(vm.HasOwnOrder).IsFalse();
+        await Assert.That(told!.Kind).IsEqualTo(NotificationKind.FolderOrderReset);
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)told.ActionCommand!).ExecuteAsync(null);
+        await Assert.That(Names(vm)).IsEqualTo("Skybound|Winterlight|First Light|Another|Extra.mkv");
+        await Assert.That(vm.HasOwnOrder).IsTrue();
+
+        // Undone once the page has been left: the old page stays as it is, and the one now open is told to read the order again.
+        await vm.ResetOrderAsync();
+        vm.OnNavigatedFrom();
+        bool isAsked = false;
+        messenger.Register<RefreshFolderMessage>(recipient, (_, _) => isAsked = true);
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)told!.ActionCommand!).ExecuteAsync(null);
+        await Assert.That(Names(vm)).IsEqualTo("Another|First Light|Skybound|Winterlight|Extra.mkv");
+        await Assert.That(isAsked).IsTrue();
+
+        // A database that cannot be read or written: by name, and it says that the order was not kept.
+        vm = Create(new ThrowingDatabaseService());
+        await vm.OnNavigatedTo(new[] { folder });
+        await Assert.That(Names(vm)).IsEqualTo("Another|First Light|Skybound|Winterlight|Extra.mkv");
+        await Assert.That(await vm.SaveOrderAsync()).IsFalse();
+        await Assert.That(told.Level).IsEqualTo(NotificationLevel.Error);
+    }
+
+    [Test]
     public async Task ApplyFolderEditAsync_WithEmptyTitle_StoresNullCustomTitle()
     {
         using var fixture = new TestDirectoryFixture();

@@ -570,5 +570,7 @@
     <uap:Capability Name="picturesLibrary" />
     <uap:Capability Name="removableStorage" />
     <rescap:Capability Name="runFullTrust" />
+    <!-- Lets the app install its own updates. Windows refuses with "access denied" without it. -->
+    <rescap:Capability Name="packageManagement" />
   </Capabilities>
 </Package>

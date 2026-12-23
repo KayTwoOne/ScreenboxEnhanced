@@ -101,7 +101,6 @@ public sealed class FolderMetadataTests
 
         using (SqliteConnection connection = OpenRaw(fixture.DirectoryPath))
         {
-            // Nothing in the app writes sort_order yet, so it is seeded directly.
             Execute(connection, @"UPDATE folder_metadata SET sort_order = 2 WHERE path = 'D:\Media\Anime\Gachiakuta';");
             Execute(connection, "ALTER TABLE folder_metadata ADD COLUMN retired_column TEXT;");
         }
@@ -258,7 +257,6 @@ public sealed class FolderMetadataTests
         await db.SetFolderProviderPinAsync(path, "anilist:154587");
         using (SqliteConnection connection = OpenRaw(fixture.DirectoryPath))
         {
-            // Nothing in the app writes sort_order yet, so it is seeded directly.
             Execute(connection, @"UPDATE folder_metadata SET sort_order = 7 WHERE path = 'D:\Media\Anime\Frieren';");
         }
 
@@ -271,6 +269,34 @@ public sealed class FolderMetadataTests
         await Assert.That(row.SortOrder).IsEqualTo(7);
         await Assert.That(row.PosterFile).IsNull();
         await Assert.That(row.PosterSource).IsEqualTo(PosterSource.None);
+    }
+
+    [Test]
+    public async Task SetFolderOrderAsync_IsKeptBesideEverythingElseKnownAboutAFolder()
+    {
+        using var fixture = new TestDirectoryFixture();
+        DatabaseService db = await CreateServiceAsync(fixture.DirectoryPath);
+        const string first = @"D:\Media\Kestrel Road\First Light", second = @"D:\Media\Kestrel Road\Winterlight";
+        await db.SetFolderCustomTitleAsync(first, "First Light, restored");
+        await db.SetFolderPosterAsync(first, "m_aaaa_01.jpg", PosterSource.Manual);
+
+        await db.SetFolderOrderAsync([second, first]);
+        await db.SetFolderPosterAsync(second, "g_bbbb_02.jpg", PosterSource.Scraped);
+
+        // Read by a new service, as after a restart.
+        db = await CreateServiceAsync(fixture.DirectoryPath);
+        FolderMetadataDto moved = (await db.LoadFolderMetadataAsync(first))!;
+        await Assert.That(moved.SortOrder).IsEqualTo(1);
+        await Assert.That(moved.CustomTitle).IsEqualTo("First Light, restored");
+        await Assert.That(moved.PosterFile).IsEqualTo("m_aaaa_01.jpg");
+        await Assert.That((await db.LoadFolderMetadataAsync(second))!.SortOrder).IsEqualTo(0);
+
+        // Renamed only in case since it was given its place.
+        await db.SetFolderOrderAsync([first.ToUpperInvariant(), second], isCleared: true);
+        moved = (await db.LoadFolderMetadataAsync(first))!;
+        await Assert.That(moved.SortOrder).IsNull();
+        await Assert.That(moved.CustomTitle).IsEqualTo("First Light, restored");
+        await Assert.That((await db.LoadFolderMetadataAsync(second))!.PosterFile).IsEqualTo("g_bbbb_02.jpg");
     }
 
     [Test]

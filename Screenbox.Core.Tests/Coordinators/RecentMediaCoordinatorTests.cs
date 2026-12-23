@@ -78,6 +78,7 @@ public sealed class RecentMediaCoordinatorTests
         public Task SetFolderCustomTitleAsync(string path, string? customTitle) => Task.CompletedTask;
         public Task SetFolderProviderPinAsync(string path, string? pin) => Task.CompletedTask;
         public Task<string?> ClearManualFolderPosterAsync(string path) => Task.FromResult<string?>(null);
+        public Task SetFolderOrderAsync(IReadOnlyList<string> paths, bool isCleared = false) => Task.CompletedTask;
         public Task DeleteFolderMetadataAsync(string path) => Task.CompletedTask;
         public Task SaveScrapeCacheAsync(FolderScrapeCacheDto cache) => Task.CompletedTask;
         public Task<FolderScrapeCacheDto?> LoadScrapeCacheAsync(string path) => Task.FromResult<FolderScrapeCacheDto?>(null);

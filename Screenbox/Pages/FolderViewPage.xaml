@@ -307,19 +307,22 @@
                 Grid.Row="1"
                 Grid.Column="1"
                 IsHitTestVisible="False">
+                <!--  Where a dragged part will land.  -->
+                <Border
+                    x:Name="LandingOutline"
+                    BorderBrush="{ThemeResource EmberStrokeControlBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{x:Bind helpers:AppearanceResources.TileCornerRadius}"
+                    Visibility="Collapsed">
+                    <Border Background="{ThemeResource EmberSurfaceHoverBrush}" Opacity="0.45" />
+                </Border>
                 <Border
                     x:Name="DropHighlight"
+                    Background="{ThemeResource EmberSurfaceHoverBrush}"
                     BorderBrush="{ThemeResource EmberAccentBrush}"
                     BorderThickness="2"
                     CornerRadius="{ThemeResource MediaItemCornerRadius}"
-                    Visibility="Collapsed">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Offset="0" Color="{Binding Color, Source={ThemeResource EmberSurfaceHoverBrush}}" />
-                            <GradientStop Offset="1" Color="{Binding Color, Source={ThemeResource EmberSurfaceBrush}}" />
-                        </LinearGradientBrush>
-                    </Border.Background>
-                </Border>
+                    Visibility="Collapsed" />
             </Canvas>
 
             <!--  Not synchronised, or the grid quietly selects the grouped view's current folder and a new category takes it.  -->
@@ -505,6 +508,7 @@
                 <interactivity:Interaction.Behaviors>
                     <behaviors:AutoFocusBehavior x:Name="AutoFocus" />
                     <behaviors:ListViewContextBehavior
+                        x:Name="FolderContextBehavior"
                         ContextItem="{x:Bind ViewModel.ContextItem, Mode=TwoWay}"
                         ContextRequested="FolderView_OnItemContextRequested"
                         Flyout="{StaticResource ItemFlyout}" />
@@ -512,6 +516,13 @@
                     <behaviors:ThumbnailGridViewBehavior />
                 </interactivity:Interaction.Behaviors>
             </GridView>
+
+            <!--  Holds a part's poster while it is dragged to another place.  -->
+            <Canvas
+                x:Name="ArrangeCanvas"
+                Grid.Row="1"
+                Grid.Column="1"
+                IsHitTestVisible="False" />
 
             <controls:LoadingSkeleton
                 x:Name="Skeleton"

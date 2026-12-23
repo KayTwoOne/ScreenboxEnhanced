@@ -1595,16 +1595,39 @@
                     Header="{x:Bind strings:Resources.SettingsUpdatesHeader}"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE895;}">
                     <ctc:SettingsCard.Description>
-                        <TextBlock
-                            x:Name="UpdateText"
-                            AutomationProperties.LiveSetting="Polite"
-                            Text="{x:Bind GetUpdateText(ViewModel.UpdateState), Mode=OneWay}"
-                            TextWrapping="Wrap" />
+                        <StackPanel>
+                            <TextBlock
+                                x:Name="UpdateText"
+                                AutomationProperties.LiveSetting="Polite"
+                                Text="{x:Bind GetUpdateText(ViewModel.Updates.State, ViewModel.Updates.DownloadedMegabytes), Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                            <!--  A column can have a widest size and still start under the text. A stretched bar would be centred.  -->
+                            <Grid Margin="0,8,0,0" Visibility="{x:Bind GetDownloadVisibility(ViewModel.Updates.State), Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition MaxWidth="420" />
+                                </Grid.ColumnDefinitions>
+                                <muxc:ProgressBar
+                                    AutomationProperties.Name="{x:Bind strings:Resources.SettingsUpdatesDownloadName}"
+                                    Maximum="{x:Bind ViewModel.Updates.Megabytes, Mode=OneWay}"
+                                    Value="{x:Bind ViewModel.Updates.DownloadedMegabytes, Mode=OneWay}" />
+                            </Grid>
+                        </StackPanel>
                     </ctc:SettingsCard.Description>
-                    <Button
-                        MinWidth="{StaticResource SettingsCardButtonMinWidth}"
-                        Command="{x:Bind ViewModel.CheckForUpdatesNowCommand}"
-                        Content="{x:Bind GetUpdateButtonText(ViewModel.UpdateState), Mode=OneWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            MinWidth="{StaticResource SettingsCardButtonMinWidth}"
+                            Click="UpdateSecondButton_OnClick"
+                            Content="{x:Bind GetUpdateSecondButtonText(ViewModel.Updates.State), Mode=OneWay}"
+                            Visibility="{x:Bind GetUpdateSecondButtonVisibility(ViewModel.Updates.State), Mode=OneWay}" />
+                        <!--  Keeps the focus while it is off, so the keyboard is not sent elsewhere by an answer from GitHub.  -->
+                        <Button
+                            MinWidth="{StaticResource SettingsCardButtonMinWidth}"
+                            AllowFocusWhenDisabled="True"
+                            Click="UpdateButton_OnClick"
+                            Content="{x:Bind GetUpdateButtonText(ViewModel.Updates.State, ViewModel.Updates.Megabytes), Mode=OneWay}"
+                            IsEnabled="{x:Bind CanPressUpdate(ViewModel.Updates.State), Mode=OneWay}"
+                            Style="{x:Bind GetUpdateButtonStyle(ViewModel.Updates.State), Mode=OneWay}" />
+                    </StackPanel>
                 </ctc:SettingsCard>
 
                 <ctc:SettingsCard

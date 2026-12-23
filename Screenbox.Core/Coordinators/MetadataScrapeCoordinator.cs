@@ -263,6 +263,10 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         return query.Length > 0 ? query : target.Name;
     }
 
+    /// <summary>Whether all that is known about a folder is its place in the owner's order, which is no reason to look it up.</summary>
+    private static bool IsPlaceOnly(FolderMetadataDto folder) =>
+        folder is { SortOrder: not null, CustomTitle: null, PosterFile: null, PosterUrl: null, ProviderPin: null };
+
     private async Task<IReadOnlyList<MetadataTarget>> ChooseTargetsAsync()
     {
         List<FolderMetadataDto> known = await _databaseService.ListFolderMetadataAsync();
@@ -271,7 +275,7 @@ public sealed class MetadataScrapeCoordinator : IMetadataScrapeCoordinator
         HashSet<string> roots = new(
             _libraryContext.VideosStorageLibrary?.Folders.Select(folder => folder.Path) ?? [], StringComparer.OrdinalIgnoreCase);
         return FilmFolders.ChooseTargets(
-                known.Select(folder => folder.Path), videos[MediaNameKind.Film], videos[MediaNameKind.Episode], roots)
+                known.Where(folder => !IsPlaceOnly(folder)).Select(folder => folder.Path), videos[MediaNameKind.Film], videos[MediaNameKind.Episode], roots)
             .Where(target => !_libraryContext.Hidden.Contains(target.Path) && !_libraryContext.Videos.HidesAllIn(target.Path))
             .ToList();
     }

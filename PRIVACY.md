@@ -36,9 +36,9 @@ When it is on, a small helper inside the app passes the activity to the Discord 
 Discord's own privacy policy governs what Discord does with your activity. Turning the setting off clears it.
 
 ## Optional update check
-**Settings > About > Check now** asks GitHub for the number of the newest version. **Check once a day does the same by itself, and is off by default.** The request goes to `api.github.com` and says only which app is asking. Nothing is downloaded or installed for you: when there is a newer version, a button opens its page on GitHub. GitHub's own privacy policy governs what it does with the request.
+**Settings > About > Check now** asks GitHub for the number of the newest version. **Check once a day does the same by itself, and is off by default.** The request goes to `api.github.com` and says only which app is asking. Nothing is downloaded until you press **Download and install**, which fetches the new version from `github.com` and checks it against the fingerprint GitHub lists before Windows installs it. GitHub's own privacy policy governs what it does with the request.
 
-**What's new** in the side menu asks `api.github.com` for the release notes of the version you have, so that request also says which version it is. The notes are kept on your device and asked for again after a day. Nothing is asked until you open it.
+**What's new** in the side menu asks `api.github.com` for the release notes of the version you have, or of the newer one when you ask for them in Settings, so that request also says which version it is. The notes are kept on your device and asked for again after a day. Nothing is asked until you open it.
 
 ## Pasted image links
 When you paste an image link into Edit folder, the app downloads the image from that address over HTTPS (and, if the link is a web page, the image that page points to) and saves it on your device as the folder's poster.

@@ -34,6 +34,8 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
     private const string CheckForUpdatesKey = "Updates/CheckDaily";
     private const string LastUpdateCheckKey = "Updates/LastCheck";
     private const string LatestVersionKey = "Updates/LatestVersion";
+    private const string LatestPackageKey = "Updates/LatestPackage";
+    private const string LastRunVersionKey = "Updates/LastRunVersion";
 
     /// <summary>
     /// Stored by number as before, so Auto, Light and Dark keep the values <see cref="Windows.UI.Xaml.ElementTheme"/> uses.
@@ -193,6 +195,20 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
     {
         get => Get(LatestVersionKey, string.Empty);
         set => Set(LatestVersionKey, value);
+    }
+
+    /// <summary>The size and the SHA-256 of that version's package, with a space between them, or empty when it has none for this app.</summary>
+    public string LatestPackage
+    {
+        get => Get(LatestPackageKey, string.Empty);
+        set => Set(LatestPackageKey, value);
+    }
+
+    /// <summary>The version that ran last, or empty.</summary>
+    public string LastRunVersion
+    {
+        get => Get(LastRunVersionKey, string.Empty);
+        set => Set(LastRunVersionKey, value);
     }
 
     public GeneralSettingsContext(ISettingsStorage storage) : base(storage)
