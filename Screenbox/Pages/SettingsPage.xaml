@@ -1607,7 +1607,7 @@
                                 HorizontalAlignment="Stretch"
                                 AutomationProperties.Name="{x:Bind strings:Resources.SettingsUpdatesDownloadName}"
                                 Maximum="{x:Bind ViewModel.Updates.Megabytes, Mode=OneWay}"
-                                Visibility="{x:Bind IsDownloading(ViewModel.Updates.State), Mode=OneWay}"
+                                Visibility="{x:Bind GetDownloadVisibility(ViewModel.Updates.State), Mode=OneWay}"
                                 Value="{x:Bind ViewModel.Updates.DownloadedMegabytes, Mode=OneWay}" />
                         </StackPanel>
                     </ctc:SettingsCard.Description>
@@ -1616,7 +1616,7 @@
                             MinWidth="{StaticResource SettingsCardButtonMinWidth}"
                             Click="UpdateSecondButton_OnClick"
                             Content="{x:Bind GetUpdateSecondButtonText(ViewModel.Updates.State), Mode=OneWay}"
-                            Visibility="{x:Bind HasUpdateSecondButton(ViewModel.Updates.State), Mode=OneWay}" />
+                            Visibility="{x:Bind GetUpdateSecondButtonVisibility(ViewModel.Updates.State), Mode=OneWay}" />
                         <!--  Keeps the focus while it is off, so the keyboard is not sent elsewhere by an answer from GitHub.  -->
                         <Button
                             MinWidth="{StaticResource SettingsCardButtonMinWidth}"

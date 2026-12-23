@@ -202,19 +202,20 @@ public sealed partial class SettingsPage : Page
         _ => Strings.Resources.SettingsUpdatesCheckNow
     };
 
-    private static bool CanPressUpdate(UpdateState state) => state is not (UpdateState.Checking or UpdateState.Installing);
+    private bool CanPressUpdate(UpdateState state) => state is not (UpdateState.Checking or UpdateState.Installing);
 
-    private static bool IsDownloading(UpdateState state) => state == UpdateState.Downloading;
+    private Visibility GetDownloadVisibility(UpdateState state) => state == UpdateState.Downloading ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>The accent marks the way on to the new version, and nothing else.</summary>
     [DynamicWindowsRuntimeCast(typeof(Style))]
-    private static Style GetUpdateButtonStyle(UpdateState state) => (Style)Application.Current.Resources[
+    private Style GetUpdateButtonStyle(UpdateState state) => (Style)Application.Current.Resources[
         state is UpdateState.Unknown or UpdateState.UpToDate or UpdateState.NoAnswer or UpdateState.Checking or UpdateState.Downloading
             ? "DefaultButtonStyle" : "AccentButtonStyle"];
 
-    private static bool HasUpdateSecondButton(UpdateState state) => state is UpdateState.Available or UpdateState.InstallFailed;
+    private Visibility GetUpdateSecondButtonVisibility(UpdateState state) =>
+        state is UpdateState.Available or UpdateState.InstallFailed ? Visibility.Visible : Visibility.Collapsed;
 
-    private static string GetUpdateSecondButtonText(UpdateState state) =>
+    private string GetUpdateSecondButtonText(UpdateState state) =>
         state == UpdateState.InstallFailed ? Strings.Resources.SettingsUpdatesOpenPage : Strings.Resources.WhatsNew;
 
     // An exception escaping an async void handler ends the app with no crash record.
