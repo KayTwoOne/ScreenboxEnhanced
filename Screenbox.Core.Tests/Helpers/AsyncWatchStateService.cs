@@ -49,6 +49,12 @@ public sealed class AsyncWatchStateService(IWatchStateService inner) : IWatchSta
     }
 
     /// <inheritdoc/>
+    public Task<IReadOnlyList<WatchStateChange>> SetWatchedAsync(IReadOnlyList<string> locations, bool watched) => inner.SetWatchedAsync(locations, watched);
+
+    /// <inheritdoc/>
+    public Task UndoAsync(IReadOnlyList<WatchStateChange> changes) => inner.UndoAsync(changes);
+
+    /// <inheritdoc/>
     public bool IsWatched(string location) => inner.IsWatched(location);
 
     /// <inheritdoc/>

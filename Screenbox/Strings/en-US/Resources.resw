@@ -2019,6 +2019,9 @@
   <data name="ClipCannotConvertNotificationMessage" xml:space="preserve">
     <value>This video or audio can't go in an MP4 without re-encoding. Save it as MKV instead.</value>
   </data>
+  <data name="ClipOverSourceNotificationMessage" xml:space="preserve">
+    <value>That name belongs to the video you're clipping. Choose another name for the clip.</value>
+  </data>
   <data name="ClipSeparateSubtitles" xml:space="preserve">
     <value>These subtitles are in a separate file, so the clip won't include them.</value>
   </data>
@@ -2304,6 +2307,34 @@
   <data name="ItemHiddenNotificationTitle" xml:space="preserve">
     <value>{0} is hidden. Its files are untouched.</value>
     <comment>#Format[String name]</comment>
+  </data>
+  <data name="MarkedAsWatchedNotificationTitle" xml:space="preserve">
+    <value>{0} marked as watched</value>
+    <comment>#Format[String name]</comment>
+  </data>
+  <data name="MarkedAsUnwatchedNotificationTitle" xml:space="preserve">
+    <value>{0} marked as unwatched</value>
+    <comment>#Format[String name]</comment>
+  </data>
+  <data name="WhatsNew" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="WhatsNewTitle" xml:space="preserve">
+    <value>What's new in {0}</value>
+    <comment>#Format[String version]</comment>
+  </data>
+  <data name="WhatsNewReleased" xml:space="preserve">
+    <value>Released {0}</value>
+    <comment>#Format[String date]</comment>
+  </data>
+  <data name="WhatsNewLoading" xml:space="preserve">
+    <value>Getting the notes from GitHub</value>
+  </data>
+  <data name="WhatsNewNoAnswer" xml:space="preserve">
+    <value>The notes could not be loaded. Check your connection and open this again.</value>
+  </data>
+  <data name="WhatsNewAllVersions" xml:space="preserve">
+    <value>All versions</value>
   </data>
   <data name="SettingsHiddenItemsHeader" xml:space="preserve">
     <value>Hidden items</value>

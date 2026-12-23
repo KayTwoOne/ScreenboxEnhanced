@@ -60,6 +60,25 @@ public class PlaylistViewModelTests
             Name = "Favorites"
         };
 
+    /// <summary>
+    /// Fills the playlist through <see cref="PlaylistViewModel.Load"/>. Adding to its items would start the debounced
+    /// refresh, which on a busy machine can run before the test ends and count as one of its own.
+    /// </summary>
+    private static PlaylistViewModel CreatePlaylistWithSong(IPlaylistThumbnailService thumbnailService)
+    {
+        var mediaFactory = new MediaViewModelFactory(
+            new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)),
+            new LibraryContext());
+        var playlist = new PlaylistViewModel(null!, thumbnailService, mediaFactory, NullLogger<PlaylistViewModel>.Instance, new WeakReferenceMessenger());
+        playlist.Load(new PlaylistRecordDto
+        {
+            Id = Guid.NewGuid().ToString(),
+            DisplayName = "Favorites",
+            Items = [new RawMediaRecordDto { Path = "https://example.com/song1.mp3", Title = "song1" }]
+        });
+        return playlist;
+    }
+
     [Test]
     public async Task AddItemsAsync_DuplicateMedia_WrapsCanonicalMediaInDistinctEntries()
     {
@@ -235,8 +254,7 @@ public class PlaylistViewModelTests
             }
         };
 
-        var playlist = CreatePlaylist(thumbnails);
-        playlist.Items.Add(new PlaylistItemViewModel(CreateDummyMedia("song1")));
+        var playlist = CreatePlaylistWithSong(thumbnails);
 
         Task firstUpdate = playlist.RefreshThumbnailAsync();
         await firstStarted.Task;
@@ -394,8 +412,7 @@ public class PlaylistViewModelTests
             }
         };
 
-        var playlist = CreatePlaylist(thumbnails);
-        playlist.Items.Add(new PlaylistItemViewModel(CreateDummyMedia("song1")));
+        var playlist = CreatePlaylistWithSong(thumbnails);
 
         Task loadTask = playlist.LoadThumbnailAsync();
         await readStarted.Task;
@@ -425,8 +442,7 @@ public class PlaylistViewModelTests
             }
         };
 
-        var playlist = CreatePlaylist(thumbnails);
-        playlist.Items.Add(new PlaylistItemViewModel(CreateDummyMedia("song1")));
+        var playlist = CreatePlaylistWithSong(thumbnails);
 
         Task refreshTask = playlist.RefreshThumbnailAsync();
         await refreshStarted.Task;

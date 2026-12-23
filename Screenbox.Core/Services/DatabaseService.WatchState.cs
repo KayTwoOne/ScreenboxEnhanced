@@ -9,28 +9,37 @@ namespace Screenbox.Core.Services;
 public sealed partial class DatabaseService
 {
     /// <inheritdoc/>
-    public async Task SaveWatchStateAsync(WatchStateDto state)
+    public Task SaveWatchStateAsync(WatchStateDto state) => SaveWatchStatesAsync([state]);
+
+    /// <inheritdoc/>
+    public async Task SaveWatchStatesAsync(IReadOnlyList<WatchStateDto> states)
     {
         await EnsureInitializedAsync();
         using var connection = CreateConnection();
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = """
-            INSERT INTO watch_state (location, completed, last_played, duration_ticks, last_position_ticks, original_location)
-            VALUES (@loc, @done, @played, @ticks, @pos, @origLoc)
-            ON CONFLICT(location) DO UPDATE SET
-                completed = excluded.completed,
-                last_played = excluded.last_played,
-                duration_ticks = excluded.duration_ticks,
-                last_position_ticks = excluded.last_position_ticks,
-                original_location = excluded.original_location;
-            """;
-        cmd.Parameters.AddWithValue("@loc", state.Location);
-        cmd.Parameters.AddWithValue("@done", state.Completed ? 1 : 0);
-        cmd.Parameters.AddWithValue("@played", (object?)state.LastPlayed?.UtcTicks ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@ticks", (object?)state.Duration?.Ticks ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@pos", state.LastPosition.Ticks);
-        cmd.Parameters.AddWithValue("@origLoc", (object?)state.OriginalLocation ?? DBNull.Value);
-        cmd.ExecuteNonQuery();
+        using var transaction = connection.BeginTransaction();
+        foreach (WatchStateDto state in states)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO watch_state (location, completed, last_played, duration_ticks, last_position_ticks, original_location)
+                VALUES (@loc, @done, @played, @ticks, @pos, @origLoc)
+                ON CONFLICT(location) DO UPDATE SET
+                    completed = excluded.completed,
+                    last_played = excluded.last_played,
+                    duration_ticks = excluded.duration_ticks,
+                    last_position_ticks = excluded.last_position_ticks,
+                    original_location = excluded.original_location;
+                """;
+            cmd.Parameters.AddWithValue("@loc", state.Location);
+            cmd.Parameters.AddWithValue("@done", state.Completed ? 1 : 0);
+            cmd.Parameters.AddWithValue("@played", (object?)state.LastPlayed?.UtcTicks ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@ticks", (object?)state.Duration?.Ticks ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@pos", state.LastPosition.Ticks);
+            cmd.Parameters.AddWithValue("@origLoc", (object?)state.OriginalLocation ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
     }
 
     /// <inheritdoc/>

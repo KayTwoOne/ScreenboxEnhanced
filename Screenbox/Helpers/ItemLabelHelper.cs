@@ -259,10 +259,12 @@ public static class ItemLabelHelper
     /// <paramref name="stats"/>, falling back to a localized item count caption when
     /// <paramref name="stats"/> is unavailable.
     /// </returns>
-    public static string GetStorageItemCaption(bool isFile, string fileInfo, uint? itemCount, FolderStats? stats, bool isInMusicLibrary)
+    /// <param name="isFilms">Whether every video in the folder is a film.</param>
+    public static string GetStorageItemCaption(
+        bool isFile, string fileInfo, uint? itemCount, FolderStats? stats, bool isInMusicLibrary, bool isFilms)
     {
         if (isFile) return fileInfo;
-        return isInMusicLibrary ? GetMusicFolderCaption(itemCount, stats) : GetFolderStatsCaption(itemCount, stats);
+        return isInMusicLibrary ? GetMusicFolderCaption(itemCount, stats) : GetFolderStatsCaption(itemCount, stats, isFilms);
     }
 
     /// <summary>
@@ -270,15 +272,18 @@ public static class ItemLabelHelper
     /// watch, so the rest is in <see cref="GetTileToolTip"/>.
     /// </summary>
     public static string GetTileCaption(
-        bool isPosterTile, bool isFile, string fileInfo, uint? itemCount, FolderStats? stats, bool isInMusicLibrary)
+        bool isPosterTile, bool isFile, string fileInfo, uint? itemCount, FolderStats? stats, bool isInMusicLibrary, bool isFilms)
     {
         if (!isPosterTile || isFile || stats is not { EpisodeCount: > 0 } s)
-            return GetStorageItemCaption(isFile, fileInfo, itemCount, stats, isInMusicLibrary);
+            return GetStorageItemCaption(isFile, fileInfo, itemCount, stats, isInMusicLibrary, isFilms);
         if (s.EpisodeCount == 1) return Humanizer.ToDuration(s.TotalDuration);
         return s.UnwatchedCount > 0
             ? Strings.Resources.UnwatchedOfCount(s.UnwatchedCount, s.EpisodeCount)
-            : Strings.Resources.EpisodesCount(s.EpisodeCount);
+            : GetVideosCount(s.EpisodeCount, isFilms);
     }
+
+    private static string GetVideosCount(int count, bool isFilms) =>
+        isFilms ? Strings.Resources.FilmsCount(count) : Strings.Resources.EpisodesCount(count);
 
     /// <summary>Gets what a list row says it holds: "Film", "3 films" or "12 episodes", or the plain item count until that is known.</summary>
     public static string GetRowCount(bool isFile, bool isFilms, uint? itemCount, FolderStats? stats)
@@ -310,8 +315,8 @@ public static class ItemLabelHelper
         string.Join(CommaSeparator, new[] { title, count, watched, runtime }.Where(text => !string.IsNullOrEmpty(text)));
 
     /// <summary>Gets a portrait tile's tooltip, which has the title in full and what its caption leaves out.</summary>
-    public static string? GetTileToolTip(bool isPosterTile, string title, uint? itemCount, FolderStats? stats) =>
-        isPosterTile ? FormatAccessibleName(title, GetFolderStatsCaption(itemCount, stats)) : null;
+    public static string? GetTileToolTip(bool isPosterTile, string title, uint? itemCount, FolderStats? stats, bool isFilms) =>
+        isPosterTile ? FormatAccessibleName(title, GetFolderStatsCaption(itemCount, stats, isFilms)) : null;
 
     /// <summary>Whether a portrait tile is a folder that has been watched to the end.</summary>
     public static bool IsFolderWatched(bool isPosterTile, FolderStats? stats) =>
@@ -337,19 +342,20 @@ public static class ItemLabelHelper
     /// </summary>
     /// <param name="itemCount">The number of items contained in the folder, or <see langword="null"/> when not known.</param>
     /// <param name="stats">Aggregate folder statistics, or <see langword="null"/> if not yet loaded.</param>
+    /// <param name="isFilms">Whether every video in the folder is a film.</param>
     /// <returns>
-    /// A caption combining episode count, runtime, and unwatched count when <paramref name="stats"/>
+    /// A caption combining the episode or film count, runtime, and unwatched count when <paramref name="stats"/>
     /// has a positive episode count; otherwise the localized plain item count caption.
     /// </returns>
-    public static string GetFolderStatsCaption(uint? itemCount, FolderStats? stats)
+    public static string GetFolderStatsCaption(uint? itemCount, FolderStats? stats, bool isFilms)
     {
         if (stats is not { EpisodeCount: > 0 } s) return GetItemsCountCaption(itemCount);
 
-        string episodes = Strings.Resources.EpisodesCount(s.EpisodeCount);
+        string videos = GetVideosCount(s.EpisodeCount, isFilms);
         string runtime = Humanizer.ToDuration(s.TotalDuration);
         return s.UnwatchedCount > 0
-            ? $"{episodes} · {runtime} · {Strings.Resources.UnwatchedCount(s.UnwatchedCount)}"
-            : $"{episodes} · {runtime}";
+            ? $"{videos} · {runtime} · {Strings.Resources.UnwatchedCount(s.UnwatchedCount)}"
+            : $"{videos} · {runtime}";
     }
 
     /// <summary>

@@ -35,10 +35,6 @@ public static partial class DispatcherQueueTestHelper
         var hr = CreateDispatcherQueueController(options, out _);
         Marshal.ThrowExceptionForHR(hr);
 
-        var queue = DispatcherQueue.GetForCurrentThread();
-        if (queue is not null)
-        {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(queue));
-        }
+        // No synchronisation context: nothing pumps this queue, so an await that came back to it would never finish.
     }
 }

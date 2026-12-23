@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Factories;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
@@ -165,9 +166,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         {
             var progress = new Progress<MusicLibrary>(report =>
             {
-                _context.Music = report;
+                if (_musicFetchCts == cts) _context.Music = report;
             });
             var result = await _libraryService.FetchMusicAsync(_context.MusicStorageLibrary, _musicQuery, useCache, cts.Token, progress);
+
+            // A newer refresh may have started after the last point where this one could be cancelled.
+            if (_musicFetchCts != cts) return;
             _context.IsLoadingMusic = false;
             _context.Music = result;
         }
@@ -177,12 +181,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         }
         finally
         {
-            if (!cts.Token.IsCancellationRequested)
+            // Only the newest refresh may clear these, or the next one could not cancel it.
+            if (_musicFetchCts == cts)
             {
                 _context.IsLoadingMusic = false;
+                _musicFetchCts = null;
             }
-
-            _musicFetchCts = null;
         }
     }
 
@@ -200,9 +204,12 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
             await _hiddenPaths.LoadAsync();
             var progress = new Progress<VideosLibrary>(report =>
             {
-                SetVideos(report, isPartial: true);
+                if (_videosFetchCts == cts) SetVideos(report, isPartial: true);
             });
             var result = await _libraryService.FetchVideosAsync(_context.VideosStorageLibrary, _videosQuery, useCache, cts.Token, progress);
+
+            // A newer refresh may have started after the last point where this one could be cancelled.
+            if (_videosFetchCts != cts) return;
             _context.HasReadVideos |= result.IsComplete;
             _context.IsLoadingVideos = false;
             SetVideos(result, isPartial: false);
@@ -213,12 +220,37 @@ public sealed partial class LibraryCoordinator : ILibraryCoordinator,
         }
         finally
         {
-            if (!cts.Token.IsCancellationRequested)
+            // Only the newest refresh may clear these, or the next one could not cancel it.
+            if (_videosFetchCts == cts)
             {
                 _context.IsLoadingVideos = false;
+                _videosFetchCts = null;
             }
+        }
+    }
 
-            _videosFetchCts = null;
+    /// <inheritdoc/>
+    public async Task LoadNamesAsync()
+    {
+        if (_context.VideosStorageLibrary is not null || _context.EarlyVideoRoots.Count > 0) return;
+        try
+        {
+            StorageLibrary library = await StorageLibrary.GetLibraryAsync(KnownLibraryId.Videos);
+            HashSet<string> roots = new(library.Folders.Select(folder => folder.Path), StringComparer.OrdinalIgnoreCase);
+            await LoadFolderTitlesAsync();
+            RawCacheLoadResultDto cache = await _database.LoadLibraryCacheAsync(MediaPlaybackType.Video);
+
+            // Without this, films that share a folder would all take the folder's name.
+            HashSet<string> shared = new(FilmFolders.FindShared(cache.Records.Select(record => record.Path)
+                .Where(path => MediaNames.Describe(path, roots, _context.FolderTitles).Kind == MediaNameKind.Film)), StringComparer.OrdinalIgnoreCase);
+            if (_context.VideosStorageLibrary is not null) return;
+            _context.SharedFilmFolders = shared;
+            _context.EarlyVideoRoots = roots;
+        }
+        catch (Exception e)
+        {
+            // The film still plays, under its file's name.
+            _logger.LogWarning(e, "Could not read the names of the video library.");
         }
     }
 

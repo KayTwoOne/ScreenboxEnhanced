@@ -207,6 +207,19 @@
                             TextWrapping="NoWrap" />
                     </StackPanel>
                 </muxc:NavigationViewItem>
+                <!--  Opens a dialog over the page, so it never becomes the selected item.  -->
+                <muxc:NavigationViewItem
+                    extensions:AcceleratorService.ToolTip="{x:Bind strings:Resources.WhatsNew}"
+                    AccessKey="{x:Bind strings:KeyboardResources.NavigationItemWhatsNewKey}"
+                    AutomationProperties.Name="{x:Bind strings:Resources.WhatsNew}"
+                    KeyTipPlacementMode="Right"
+                    SelectsOnInvoked="False"
+                    Tag="whatsnew">
+                    <muxc:NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE734;" />
+                    </muxc:NavigationViewItem.Icon>
+                    <TextBlock x:Name="WhatsNewNavItemText" Text="{x:Bind strings:Resources.WhatsNew}" />
+                </muxc:NavigationViewItem>
                 <!--  Reimplement settings nav item to allow transition  -->
                 <muxc:NavigationViewItem
                     x:Name="SettingsNavItem"
@@ -435,6 +448,12 @@
                                 Duration="{StaticResource NavItemTextShowDuration}" />
                             <DoubleAnimation
                                 Storyboard.TargetName="PlaylistsNavItemText"
+                                Storyboard.TargetProperty="Opacity"
+                                From="0"
+                                To="1"
+                                Duration="{StaticResource NavItemTextShowDuration}" />
+                            <DoubleAnimation
+                                Storyboard.TargetName="WhatsNewNavItemText"
                                 Storyboard.TargetProperty="Opacity"
                                 From="0"
                                 To="1"

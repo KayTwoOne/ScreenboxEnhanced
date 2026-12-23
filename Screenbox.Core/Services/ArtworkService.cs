@@ -513,7 +513,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
 
     private static async Task<StorageFile?> FindConventionFileAsync(StorageFolder folder)
     {
-        foreach (StorageFile file in await folder.GetFilesAsync())
+        foreach (StorageFile file in await FolderListing.ListAsync(folder.Path, () => folder.GetFilesAsync().AsTask()))
         {
             if (IsConventionFileName(file.Name)) return file;
         }
@@ -528,7 +528,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         IReadOnlyList<StorageFile> files;
         try
         {
-            files = await folder.GetFilesAsync();
+            files = await FolderListing.ListAsync(folder.Path, () => folder.GetFilesAsync().AsTask());
         }
         catch (Exception e)
         {
@@ -544,7 +544,7 @@ public sealed partial class ArtworkService : IArtworkService, IDisposable
         IReadOnlyList<StorageFolder> subfolders;
         try
         {
-            subfolders = await folder.GetFoldersAsync();
+            subfolders = await FolderListing.ListAsync(folder.Path, () => folder.GetFoldersAsync().AsTask());
         }
         catch (Exception e)
         {

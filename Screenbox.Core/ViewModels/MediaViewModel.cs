@@ -228,7 +228,8 @@ public sealed partial class MediaViewModel : ObservableRecipient, IMediaPlayback
     {
         if (Thumbnail is not null) return;
 
-        if (await thumbnailService.GetThumbnailStreamAsync(Source, cancellationToken: cancellationToken) is { } source)
+        // The longest side: enough for the 300 px high decode below, even for a 2.39:1 frame.
+        if (await thumbnailService.GetThumbnailStreamAsync(Source, 768, cancellationToken) is { } source)
         {
             using (source)
             {

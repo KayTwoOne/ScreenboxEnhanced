@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Screenbox.Core.Helpers;
 using Windows.Storage;
 using Windows.Storage.AccessCache;
 
@@ -83,7 +84,8 @@ public sealed class ResizedSubtitleStore : IResizedSubtitleStore
             FolderName, CreationCollisionOption.OpenIfExists);
         foreach (StorageFile file in await folder.GetFilesAsync())
         {
-            await TryDeleteAsync(file);
+            // Never a file of another folder, should Windows list the wrong one. See FolderListing.
+            if (FolderListing.IsIn(folder.Path, file.Path)) await TryDeleteAsync(file);
         }
     }
 

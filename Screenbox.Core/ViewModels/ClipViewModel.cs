@@ -116,7 +116,14 @@ public sealed partial class ClipViewModel : ObservableRecipient
 
         WatchAudioTracks(MediaPlayer?.PlaybackItem?.AudioTracks);
         WatchSubtitleTracks(MediaPlayer?.PlaybackItem?.SubtitleTracks);
-        await UpdateLimitedAudioAsync();
+        try
+        {
+            await UpdateLimitedAudioAsync();
+        }
+        catch (Exception)
+        {
+            // A damaged file, or one that has gone. Marking reads the same file and says so.
+        }
 
         // Cancelled, or the video changed, while the file was being read. Marking now would start clipping again.
         if (!ReferenceEquals(source, _source)) return;
@@ -190,11 +197,19 @@ public sealed partial class ClipViewModel : ObservableRecipient
 
         if (!CanMark || _source is not { } source || MediaPlayer is not { } player) return;
         TimeSpan at = player.Position;
-        TimeSpan? start = await Task.Run(async () =>
+        TimeSpan? start = null;
+        try
         {
-            using Stream stream = await OpenAsync(source);
-            return IsMp4(source) ? Mp4ClipWriter.FindStart(stream, at) : MatroskaClipWriter.FindStart(stream, at);
-        });
+            start = await Task.Run(async () =>
+            {
+                using Stream stream = await OpenAsync(source);
+                return IsMp4(source) ? Mp4ClipWriter.FindStart(stream, at) : MatroskaClipWriter.FindStart(stream, at);
+            });
+        }
+        catch (Exception)
+        {
+            // A damaged file can still play. An exception leaving a command ends the process, so it counts as one that can't be cut.
+        }
 
         if (!ReferenceEquals(source, _source)) return;
         if (start is null)
@@ -232,54 +247,59 @@ public sealed partial class ClipViewModel : ObservableRecipient
         Dictionary<string, IList<string>> types = new() { [type.TrimStart('.').ToUpperInvariant()] = [type] };
         if (convert) types = new() { ["MP4"] = [".mp4"] };
         else if (!fromMp4) types["MP4"] = [".mp4"];
+
+        // Read before the dialog opens: the video goes on playing behind it, and the next one has other tracks.
+        var (audio, subtitle, audioPosition) = SelectedTracks();
         StorageFile? target = await _filesService.PickSaveFileAsync(name, types);
         if (target is null) return;
 
+        // The video being played is never replaced: that would lose everything outside the marks.
+        if (string.Equals(source.Path, target.Path, StringComparison.OrdinalIgnoreCase) || source.IsEqual(target))
+        {
+            Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.ClipOverSource));
+            return;
+        }
+
         bool toMp4 = IsMp4(target);
-        var (audio, subtitle, audioPosition) = SelectedTracks();
         using CancellationTokenSource saving = new();
         _saving = saving;
         SavingName = target.Name;
         IsSaving = true;
         ClipOutcome outcome;
+
+        // The picker makes an empty file for a new name. Anything else was the user's already, so a failed save must leave it alone.
+        bool isNew = false;
         try
         {
+            isNew = (await target.GetBasicPropertiesAsync()).Size == 0;
             outcome = await Task.Run(async () =>
             {
                 using Stream input = await OpenAsync(source);
-                using Stream output = await target.OpenStreamForWriteAsync();
-                output.SetLength(0);
-                MatroskaHeader? header = null;
-                if (!fromMp4)
+                if (isNew)
                 {
-                    header = MatroskaSubtitleReader.ReadHeader(input, saving.Token);
-                    if (header is null) return ClipOutcome.NotSupported;
-                    input.Position = 0;
+                    using Stream output = await target.OpenStreamForWriteAsync();
+                    return await WriteAsync(input, output);
                 }
 
-                Mp4Track? aac = null;
-                if (convert)
-                {
-                    (ClipOutcome made, aac) = await ConvertAudioAsync(input, fromMp4, start, end, header is null ? null : audio(header), audioPosition, saving.Token);
-                    if (aac is null) return made;
-                    input.Position = 0;
-                }
-
-                if (fromMp4) return Mp4ClipWriter.Write(input, output, start, end, audioPosition, aac, saving.Token);
-                return toMp4
-                    ? MatroskaClipWriter.WriteMp4(input, output, start, end, aac is null ? audio(header!) : null, subtitle(header!), aac, saving.Token)
-                    : MatroskaClipWriter.Write(input, output, start, end, audio(header!), subtitle(header!), saving.Token);
+                // Replacing a file: it only changes once the whole clip is written.
+                using StorageStreamTransaction replacement = await target.OpenTransactedWriteAsync();
+                Stream replacing = replacement.Stream.AsStream(ReadBufferSize);
+                ClipOutcome written = await WriteAsync(input, replacing);
+                if (written is not ClipOutcome.Saved) return written;
+                await replacing.FlushAsync(saving.Token);
+                await replacement.CommitAsync();
+                return written;
             }, saving.Token);
         }
         catch (OperationCanceledException)
         {
-            await TryDeleteAsync(target);
+            if (isNew) await TryDeleteAsync(target);
             IsSaving = false;
             return;
         }
         catch (Exception e)
         {
-            await TryDeleteAsync(target);
+            if (isNew) await TryDeleteAsync(target);
             IsSaving = false;
             Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.ClipSaveFailed, message: e.Message));
             return;
@@ -290,18 +310,19 @@ public sealed partial class ClipViewModel : ObservableRecipient
         }
 
         IsSaving = false;
+        if (outcome is not ClipOutcome.Saved && isNew) await TryDeleteAsync(target);
         if (outcome is ClipOutcome.CannotConvert)
         {
             // Only this format is out; the marks stay so the clip can be saved as MKV instead.
-            await TryDeleteAsync(target);
             Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.ClipCannotConvert));
             return;
         }
 
         if (outcome is not ClipOutcome.Saved)
         {
-            await TryDeleteAsync(target);
-            Problem = outcome;
+            // The bar may be on another video by now, where this would be wrong.
+            if (ReferenceEquals(source, _source)) Problem = outcome;
+            else Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.ClipSaveFailed));
             return;
         }
 
@@ -311,7 +332,32 @@ public sealed partial class ClipViewModel : ObservableRecipient
             numericValue: (end - start).TotalSeconds,
             actionContent: target.Name,
             actionCommand: new RelayCommand(() => _filesService.OpenFileLocationAsync(target))));
-        Reset();
+        if (ReferenceEquals(source, _source)) Reset();
+
+        async Task<ClipOutcome> WriteAsync(Stream input, Stream output)
+        {
+            output.SetLength(0);
+            MatroskaHeader? header = null;
+            if (!fromMp4)
+            {
+                header = MatroskaSubtitleReader.ReadHeader(input, saving.Token);
+                if (header is null) return ClipOutcome.NotSupported;
+                input.Position = 0;
+            }
+
+            Mp4Track? aac = null;
+            if (convert)
+            {
+                (ClipOutcome made, aac) = await ConvertAudioAsync(input, fromMp4, start, end, header is null ? null : audio(header), audioPosition, saving.Token);
+                if (aac is null) return made;
+                input.Position = 0;
+            }
+
+            if (fromMp4) return Mp4ClipWriter.Write(input, output, start, end, audioPosition, aac, saving.Token);
+            return toMp4
+                ? MatroskaClipWriter.WriteMp4(input, output, start, end, aac is null ? audio(header!) : null, subtitle(header!), aac, saving.Token)
+                : MatroskaClipWriter.Write(input, output, start, end, audio(header!), subtitle(header!), saving.Token);
+        }
     }
 
     /// <summary>Stops a save in progress, or leaves clipping.</summary>

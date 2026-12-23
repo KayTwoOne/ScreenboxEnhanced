@@ -635,16 +635,36 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
     /// <summary>Chooses and orders the folders again, and leaves the page alone if that changes nothing.</summary>
     internal void Rearrange()
     {
-        if (IsHeld || !IsVideosRoot || Arrange().SequenceEqual(_shown)) return;
+        if (!IsVideosRoot)
+        {
+            if (Library is MediaPlaybackType.Video && Items.Count > 0) ShowTallies();
+            return;
+        }
+
+        if (IsHeld) return;
+        List<StorageItemViewModel> arranged = Arrange();
+        if (arranged.SequenceEqual(_shown)) return;
         Relisting?.Invoke();
+        TakingOut?.Invoke(_shown.Except(arranged).ToList());
         Regroup();
     }
 
-    /// <summary>The folders to show, in order. Everywhere but the Videos root, that is all of them as they were listed.</summary>
-    private List<StorageItemViewModel> Arrange()
+    /// <summary>The library's videos at any depth in a folder, without the hidden ones.</summary>
+    public IReadOnlyList<MediaViewModel> GetVideosIn(StorageItemViewModel folder)
     {
-        if (!IsVideosRoot) return [.. Items];
+        if (!folder.IsFolder || Library is not MediaPlaybackType.Video || _libraryContext.IsLoadingVideos) return [];
+        string prefix = folder.Path.TrimEnd('\\') + '\\';
+        return _libraryContext.Videos.Videos
+            .Where(video => video.Location.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
 
+    /// <summary>Whether marking these videos watched, or unwatched, would change any of them.</summary>
+    public (bool Watched, bool Unwatched) GetWatchedChoices(IReadOnlyList<MediaViewModel> videos) =>
+        (videos.Any(v => !_watchStateService.IsWatched(v.Location)), videos.Any(v => _watchStateService.GetProgress(v.Location) > 0));
+
+    /// <summary>Counts what each folder holds and shows it on its tile.</summary>
+    private Dictionary<string, FolderTally> ShowTallies()
+    {
         Dictionary<string, FolderTally> tallies =
             FolderTallies.Count(Items.Select(item => item.Path), _libraryContext.Videos.Videos, _watchStateService);
         bool isCounted = _libraryContext.Videos.Videos.Count > 0 && !_libraryContext.IsLoadingVideos;
@@ -653,8 +673,18 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             FolderTally tally = tallies[item.Path];
             if (isCounted && item.IsFolder) item.SetStats(new FolderStats(tally.Videos, tally.Duration, tally.Unwatched));
             item.IsFilms = tally.Videos > 0 && tally.Films == tally.Videos;
-            item.IsPosterTile = ShowsPosters || IsList;
         }
+
+        return tallies;
+    }
+
+    /// <summary>The folders to show, in order. Everywhere but the Videos root, that is all of them as they were listed.</summary>
+    private List<StorageItemViewModel> Arrange()
+    {
+        if (!IsVideosRoot) return [.. Items];
+
+        Dictionary<string, FolderTally> tallies = ShowTallies();
+        foreach (StorageItemViewModel item in Items) item.IsPosterTile = ShowsPosters || IsList;
 
         IEnumerable<StorageItemViewModel> shown = Filter switch
         {
@@ -1036,7 +1066,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
     }
 
-    /// <summary>Raised just before tiles are taken off the page, so the page can move the focus to one that stays.</summary>
+    /// <summary>Raised just before tiles are taken off the page or moved on it, with those that go, so the page can keep the focus.</summary>
     public event Action<IReadOnlyCollection<StorageItemViewModel>>? TakingOut;
 
     /// <summary>Raised just before tiles already on screen are replaced, so the page can keep its place.</summary>

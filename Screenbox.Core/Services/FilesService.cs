@@ -101,7 +101,8 @@ public sealed class FilesService : IFilesService
             try
             {
                 // Only the first page is timed. Once the query has answered, a slow page is worth waiting for.
-                Task<IReadOnlyList<IStorageItem>> reading = readPage(index);
+                uint from = index;
+                Task<IReadOnlyList<IStorageItem>> reading = FolderListing.ListAsync(folder.Path, () => readPage(from));
                 page = await (index == 0 ? reading.WaitAsync(timeout) : reading);
             }
             // Media server items have no path, so what is missing from a partial list can't be told. That is an error.
@@ -137,7 +138,7 @@ public sealed class FilesService : IFilesService
     /// <summary>Lists the same items as the query, without one. Windows can refuse a query on a folder it has not indexed.</summary>
     private static async Task<IReadOnlyList<IStorageItem>> ListSupportedItemsAsync(StorageFolder folder)
     {
-        IReadOnlyList<IStorageItem> items = await folder.GetItemsAsync();
+        IReadOnlyList<IStorageItem> items = await FolderListing.ListAsync(folder.Path, () => folder.GetItemsAsync().AsTask());
         return items
             .Where(item => item.IsOfType(StorageItemTypes.Folder) || (item is IStorageFile file && file.IsSupported()))
             .ToArray();
@@ -262,7 +263,7 @@ public sealed class FilesService : IFilesService
                 throw new Exception("Media player failed to save snapshot");
             }
 
-            StorageFile file = (await tempFolder.GetFilesAsync())[0];
+            StorageFile file = (await FolderListing.ListAsync(tempFolder.Path, () => tempFolder.GetFilesAsync().AsTask()))[0];
             StorageFolder destFolder = await GetFrameCaptureFolderAsync(frameCaptureFolderToken);
             return await file.CopyAsync(
                 destFolder,

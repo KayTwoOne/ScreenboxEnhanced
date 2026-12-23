@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Screenbox.Core;
 using Screenbox.Core.Enums;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Coordinators;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Services;
@@ -227,6 +228,7 @@ sealed partial class App : Application
 
         // The files beside this one join the queue, without the hidden ones.
         await _services.GetRequiredService<IHiddenPathsService>().LoadAsync();
+        await _services.GetRequiredService<ILibraryCoordinator>().LoadNamesAsync();
         await WeakReferenceMessenger.Default.PlayFilesAsync(
             args.Files,
             queueService,

@@ -34,6 +34,9 @@ public sealed partial class LibraryContext : ObservableRecipient
     [NotifyPropertyChangedRecipients]
     public partial HiddenPaths Hidden { get; set; } = HiddenPaths.None;
 
+    /// <summary>The video library's folders, read before the library itself when a file is opened from outside the app.</summary>
+    public IReadOnlySet<string> EarlyVideoRoots { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The folders that directly hold several films, whose names are therefore not a film's.</summary>
     public IReadOnlySet<string> SharedFilmFolders { get; set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

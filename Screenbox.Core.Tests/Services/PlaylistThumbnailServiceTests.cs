@@ -14,6 +14,8 @@ using Windows.Storage.Streams;
 
 namespace Screenbox.Core.Tests.Services;
 
+// Runs alone: Windows imaging calls fail now and then while other test classes create files.
+[NotInParallel]
 public class PlaylistThumbnailServiceTests
 {
     private sealed class FakeMediaThumbnailService : IMediaThumbnailService
@@ -40,29 +42,8 @@ public class PlaylistThumbnailServiceTests
         uint height,
         (byte R, byte G, byte B) color)
     {
-        byte[] pixels = new byte[width * height * 4];
-        for (int i = 0; i < pixels.Length; i += 4)
-        {
-            pixels[i] = color.B;
-            pixels[i + 1] = color.G;
-            pixels[i + 2] = color.R;
-            pixels[i + 3] = 255;
-        }
-
-        InMemoryRandomAccessStream stream = new();
-        BitmapEncoder encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
-        encoder.SetPixelData(
-            BitmapPixelFormat.Bgra8,
-            BitmapAlphaMode.Ignore,
-            width,
-            height,
-            dpiX: 96.0,
-            dpiY: 96.0,
-            pixels);
-        await encoder.FlushAsync();
-        stream.Seek(0);
-
-        return stream;
+        byte[] png = await TestImages.SolidPngAsync((int)width, (int)height, new TestImages.Rgb(color.R, color.G, color.B));
+        return new MemoryStream(png).AsRandomAccessStream();
     }
 
     private static async Task<(uint Width, uint Height, byte[] Pixels)> DecodeBgraPixelsAsync(byte[] encodedBytes)

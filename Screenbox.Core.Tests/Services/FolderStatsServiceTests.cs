@@ -140,6 +140,7 @@ public sealed class FolderStatsServiceTests
         public Task<bool> HasGenresAsync(string provider, string providerId) => throw new NotSupportedException();
         public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => throw new NotSupportedException();
         public Task SaveWatchStateAsync(WatchStateDto state) => throw new NotSupportedException();
+        public Task SaveWatchStatesAsync(IReadOnlyList<WatchStateDto> states) => throw new NotSupportedException();
         public Task<List<WatchStateDto>> ListWatchStateAsync() => throw new NotSupportedException();
         public Task<List<RecentEntryDto>> LoadRecentEntriesAsync(int maxEntries = 100) => throw new NotSupportedException();
         public Task UpsertRecentEntryAsync(RecentEntryDto entry, string? replaceEntryId = null, int maxEntries = 100) => throw new NotSupportedException();
@@ -183,6 +184,7 @@ public sealed class FolderStatsServiceTests
         public Task<bool> HasGenresAsync(string provider, string providerId) => throw new NotSupportedException();
         public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => throw new NotSupportedException();
         public Task SaveWatchStateAsync(WatchStateDto state) => throw new NotSupportedException();
+        public Task SaveWatchStatesAsync(IReadOnlyList<WatchStateDto> states) => throw new NotSupportedException();
         public Task<List<WatchStateDto>> ListWatchStateAsync() => throw new NotSupportedException();
         public Task<List<RecentEntryDto>> LoadRecentEntriesAsync(int maxEntries = 100) => throw new NotSupportedException();
         public Task UpsertRecentEntryAsync(RecentEntryDto entry, string? replaceEntryId = null, int maxEntries = 100) => throw new NotSupportedException();

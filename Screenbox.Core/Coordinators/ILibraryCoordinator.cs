@@ -29,4 +29,9 @@ public interface ILibraryCoordinator : IDisposable
     /// Fetches the videos library and applies the result to <see cref="Contexts.LibraryContext"/>.
     /// </summary>
     Task FetchVideosAsync(bool useCache = true);
+
+    /// <summary>
+    /// Reads just enough to name a video opened from outside the app, where the library is not loaded until the player closes.
+    /// </summary>
+    Task LoadNamesAsync();
 }

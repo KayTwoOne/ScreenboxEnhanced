@@ -121,6 +121,9 @@ public interface IDatabaseService
     /// <summary>Saves durable watched state for a media location.</summary>
     Task SaveWatchStateAsync(WatchStateDto state);
 
+    /// <summary>Saves several watch states in one transaction.</summary>
+    Task SaveWatchStatesAsync(IReadOnlyList<WatchStateDto> states);
+
     /// <summary>Lists all watched state rows.</summary>
     Task<List<WatchStateDto>> ListWatchStateAsync();
 

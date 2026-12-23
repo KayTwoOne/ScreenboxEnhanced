@@ -19,6 +19,7 @@ public enum NotificationKind
     ClipSaved,
     ClipSaveFailed,
     ClipCannotConvert,
+    ClipOverSource,
     SubtitleAdded,
     PlaylistCreated,
     PlaylistDeleted,
@@ -30,4 +31,6 @@ public enum NotificationKind
     ResumePosition,
     UpdateAvailable,
     ItemHidden,
+    FolderWatched,
+    FolderUnwatched,
 }

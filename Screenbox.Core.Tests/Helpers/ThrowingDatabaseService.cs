@@ -41,6 +41,7 @@ public sealed class ThrowingDatabaseService : IDatabaseService
     public Task<bool> HasGenresAsync(string provider, string providerId) => throw Fail();
     public Task<Dictionary<string, IReadOnlyList<MediaGenre>>> ListGenresAsync() => throw Fail();
     public Task SaveWatchStateAsync(WatchStateDto state) => throw Fail();
+    public Task SaveWatchStatesAsync(IReadOnlyList<WatchStateDto> states) => throw Fail();
     public Task<List<WatchStateDto>> ListWatchStateAsync() => throw Fail();
     public Task<List<RecentEntryDto>> LoadRecentEntriesAsync(int maxEntries = 100) => throw Fail();
     public Task UpsertRecentEntryAsync(RecentEntryDto entry, string? replaceEntryId = null, int maxEntries = 100) => throw Fail();

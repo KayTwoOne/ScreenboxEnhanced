@@ -96,4 +96,22 @@ public sealed class LibraryScanFailureTests
         Skip.When(failure is null, "Windows answers this search here, so there is no failed scan to test.");
         return query;
     }
+
+    [Test]
+    public async Task ASecondQuery_IsReadFromItsOwnStart()
+    {
+        using var fixture = new TestDirectoryFixture();
+        await File.WriteAllTextAsync(Path.Combine(fixture.DirectoryPath, "Kestrel Road.mkv"), "x");
+        await File.WriteAllTextAsync(Path.Combine(fixture.DirectoryPath, "Northline.mkv"), "x");
+        var sources = new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance));
+        var service = new LibraryService(new LibrarySettingsContext(new MemorySettingsStorage()), new TestMetadataService(), null!, null!,
+            new MediaViewModelFactory(sources, new LibraryContext()), NullLogger<LibraryService>.Instance);
+        StorageFileQueryResult query = (await StorageFolder.GetFolderFromPathAsync(fixture.DirectoryPath)).CreateFileQuery();
+        List<MediaViewModel> found = [new(sources.Create(@"D:\Shows\Lantern Hours.mkv")), new(sources.Create(@"D:\Shows\Paper Harbour.mkv"))];
+
+        bool finished = await service.BatchFetchVideosAsync(query, found, new Dictionary<string, DateTimeOffset>(), CancellationToken.None, null);
+
+        await Assert.That(finished).IsTrue();
+        await Assert.That(found.Count).IsEqualTo(4);
+    }
 }

@@ -297,6 +297,26 @@ public sealed class FolderViewPageCategoryTests
     }
 
     [Test]
+    public async Task AwayFromTheRoot_FoldersAreStillCounted()
+    {
+        using Library library = await CreateWatchedLibraryAsync();
+        FolderViewPageViewModel vm = library.CreateViewModel();
+        vm.IsCategoryRoot = false;
+
+        vm.Rearrange();
+
+        await Assert.That(vm.Items[0].Stats!.Value.UnwatchedCount).IsEqualTo(1);
+        await Assert.That(vm.Items[0].IsFilms).IsFalse();
+        await Assert.That(vm.Items[2].IsFilms).IsTrue();
+
+        // "Kestrel" must not take in "Kestrel Road". One of its two is watched, so both choices would change something.
+        IReadOnlyList<MediaViewModel> videos = vm.GetVideosIn(vm.Items[0]);
+        await Assert.That(videos.Count).IsEqualTo(2);
+        await Assert.That(vm.GetWatchedChoices(videos)).IsEqualTo((true, true));
+        await Assert.That(vm.GetWatchedChoices(vm.GetVideosIn(vm.Items[2]))).IsEqualTo((false, true));
+    }
+
+    [Test]
     public async Task Filter_HidesEmptyCategories_AndSavingOneKeepsWhatIsHidden()
     {
         using Library library = await CreateWatchedLibraryAsync();
