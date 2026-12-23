@@ -25,13 +25,18 @@ internal sealed partial class ThumbnailGridViewBehavior : Behavior<GridView>
 
     private void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        if (args.Phase == 0) LoadItem(args, isLaidOut: false);
+        // Raised for a tile leaving the screen as well, which needs nothing.
+        if (args.Phase == 0 && !args.InRecycleQueue) LoadItem(args, isLaidOut: false);
     }
 
     private async void LoadItem(ContainerContentChangingEventArgs args, bool isLaidOut)
     {
         switch (args.Item)
         {
+            case MediaViewModel { Thumbnail: null } or StorageItemViewModel { IsFolder: true } when !isLaidOut:
+                // Asking Windows and the database would hold up the frame. A tile scrolled past before its turn never asks.
+                args.RegisterUpdateCallback((_, later) => LoadItem(later, isLaidOut: true));
+                break;
             case AlbumViewModel album:
                 await album.LoadAlbumArtAsync(_thumbnailService);
                 break;
@@ -45,10 +50,6 @@ internal sealed partial class ThumbnailGridViewBehavior : Behavior<GridView>
                 break;
             case PlaylistViewModel playlist:
                 await playlist.LoadThumbnailAsync();
-                break;
-            case StorageItemViewModel { IsFolder: true } when !isLaidOut:
-                // Asking Windows and the database about each folder would hold up the first frame.
-                args.RegisterUpdateCallback((_, later) => LoadItem(later, isLaidOut: true));
                 break;
             case StorageItemViewModel storageItem:
                 // Not awaited first: counting a folder Windows can't query is slow, and must not hold up its artwork.

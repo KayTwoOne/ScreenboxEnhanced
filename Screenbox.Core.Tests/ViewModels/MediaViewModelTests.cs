@@ -221,6 +221,7 @@ public partial class MediaViewModelTests
     {
         public int CallCount { get; private set; }
         public IMediaSource? LastSource { get; private set; }
+        public uint LastRequestedSize { get; private set; }
 
         public Task<IRandomAccessStream?> GetThumbnailStreamAsync(
             IMediaSource source,
@@ -229,6 +230,7 @@ public partial class MediaViewModelTests
         {
             CallCount++;
             LastSource = source;
+            LastRequestedSize = requestedSize;
             return Task.FromResult<IRandomAccessStream?>(null);
         }
     }
@@ -244,6 +246,7 @@ public partial class MediaViewModelTests
 
         await Assert.That(thumbnailService.CallCount).IsEqualTo(1);
         await Assert.That(thumbnailService.LastSource).IsSameReferenceAs(source);
+        await Assert.That(thumbnailService.LastRequestedSize).IsEqualTo(768U);
         await Assert.That(vm.Thumbnail).IsNull();
     }
 }
