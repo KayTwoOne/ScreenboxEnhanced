@@ -179,20 +179,27 @@ public sealed partial class FolderViewPage : Page
         });
     }
 
-    /// <summary>Hiding the last tile of a section would otherwise send the focus to the top of the window.</summary>
+    /// <summary>Hiding the last tile of a section, or building the tiles again, would otherwise send the focus to the top of the window.</summary>
     [DynamicWindowsRuntimeCast(typeof(GridViewItem))]
     private void ViewModel_OnTakingOut(IReadOnlyCollection<StorageItemViewModel> items)
     {
-        if (FocusManager.GetFocusedElement() is not GridViewItem { Content: StorageItemViewModel focused } tile || !items.Contains(focused)) return;
+        if (FocusManager.GetFocusedElement() is not GridViewItem { Content: StorageItemViewModel focused } tile) return;
         FocusState state = tile.FocusState;
         List<StorageItemViewModel> tiles = FolderView.Items.OfType<StorageItemViewModel>().ToList();
         int index = tiles.IndexOf(focused);
-        StorageItemViewModel? next = tiles.Skip(index + 1).Concat(tiles.Take(index).Reverse()).FirstOrDefault(item => !items.Contains(item));
+        StorageItemViewModel? next = tiles.Skip(index).Concat(tiles.Take(index).Reverse()).FirstOrDefault(item => !items.Contains(item));
         if (next is null) return;
 
         Windows.System.DispatcherQueue.GetForCurrentThread().TryEnqueue(() =>
         {
             FolderView.UpdateLayout();
+            if (FolderView.ContainerFromItem(next) is null)
+            {
+                // Sorted out of view, where it has no tile yet.
+                FolderView.ScrollIntoView(next);
+                FolderView.UpdateLayout();
+            }
+
             (FolderView.ContainerFromItem(next) as GridViewItem)?.Focus(state);
         });
     }

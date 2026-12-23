@@ -641,8 +641,11 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
             return;
         }
 
-        if (IsHeld || Arrange().SequenceEqual(_shown)) return;
+        if (IsHeld) return;
+        List<StorageItemViewModel> arranged = Arrange();
+        if (arranged.SequenceEqual(_shown)) return;
         Relisting?.Invoke();
+        TakingOut?.Invoke(_shown.Except(arranged).ToList());
         Regroup();
     }
 
@@ -1063,7 +1066,7 @@ public partial class FolderViewPageViewModel : ObservableRecipient,
         }
     }
 
-    /// <summary>Raised just before tiles are taken off the page, so the page can move the focus to one that stays.</summary>
+    /// <summary>Raised just before tiles are taken off the page or moved on it, with those that go, so the page can keep the focus.</summary>
     public event Action<IReadOnlyCollection<StorageItemViewModel>>? TakingOut;
 
     /// <summary>Raised just before tiles already on screen are replaced, so the page can keep its place.</summary>
