@@ -61,6 +61,10 @@ internal static class TestImages
     public static Task<byte[]> TinyPngAsync(int width = 4, int height = 4) =>
         EncodeAsync(BitmapEncoder.PngEncoderId, Solid(width, height, new Rgb(200, 30, 30)), width, height, orientation: null);
 
+    /// <summary>A real PNG file's bytes in one colour.</summary>
+    public static Task<byte[]> SolidPngAsync(int width, int height, Rgb colour) =>
+        EncodeAsync(BitmapEncoder.PngEncoderId, Solid(width, height, colour), width, height, orientation: null);
+
     /// <summary>A real, valid JPEG file's bytes: a small solid-colour image, encoded by the Windows codec.</summary>
     public static Task<byte[]> TinyJpegAsync(int width = 8, int height = 8) =>
         EncodeAsync(BitmapEncoder.JpegEncoderId, Solid(width, height, new Rgb(30, 30, 200)), width, height, orientation: null);
