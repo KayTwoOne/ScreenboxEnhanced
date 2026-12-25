@@ -311,6 +311,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
         SavingName = target.Name;
         IsSaving = true;
         ClipOutcome outcome;
+        TimeSpan savedFrom = start;
 
         // The picker makes an empty file for a new name. Anything else was the user's already, so a failed save must leave it alone.
         bool isNew = false;
@@ -385,7 +386,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
         Messenger.Send(new NotificationMessage(
             NotificationLevel.Success,
             NotificationKind.ClipSaved,
-            numericValue: (end - start).TotalSeconds,
+            numericValue: (end - savedFrom).TotalSeconds,
             actionContent: target.Name,
             actionCommand: new RelayCommand(() => _filesService.OpenFileLocationAsync(target))));
         if (ReferenceEquals(source, _source)) Reset();
@@ -411,7 +412,11 @@ public sealed partial class ClipViewModel : ObservableRecipient
                 input.Position = 0;
             }
 
-            if (!fromMp4 && !toMp4) return MatroskaClipWriter.Write(input, output, start, end, audio(header!), subtitle(header!), saving.Token);
+            if (!fromMp4 && !toMp4)
+            {
+                savedFrom = FindKeyframe(input, fromMp4, start);
+                return MatroskaClipWriter.Write(input, output, savedFrom, end, audio(header!), subtitle(header!), saving.Token);
+            }
 
             string videoPath = TemporaryPath(".mp4");
             try
@@ -469,16 +474,16 @@ public sealed partial class ClipViewModel : ObservableRecipient
         try
         {
             TimeSpan? audioStart;
-            TimeSpan early = TimeSpan.Zero;
+
+            // A Matroska clip starts on a keyframe, before the mark.
+            TimeSpan from = fromMp4 ? start : FindKeyframe(input, fromMp4, start);
             using (FileStream clip = new(clipPath, FileMode.Create, FileAccess.ReadWrite))
             {
                 ClipOutcome outcome = fromMp4
                     ? Mp4ClipWriter.Write(input, clip, start, end, audioPosition, token)
-                    : MatroskaClipWriter.Write(input, clip, start, end, audioTrack, null, token);
+                    : MatroskaClipWriter.Write(input, clip, from, end, audioTrack, null, token);
                 if (outcome is not ClipOutcome.Saved) return (outcome, null);
 
-                // The Matroska clip starts on a keyframe, before the mark.
-                if (!fromMp4) early = start - FindKeyframe(input, fromMp4, start);
                 clip.Position = 0;
                 audioStart = fromMp4
                     ? Mp4ClipWriter.AudioStart(clip)
@@ -490,7 +495,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
             if (audioStart is null) throw new InvalidOperationException("The clip has no audio to convert.");
             if (!await ClipAudioConverter.ToAacAsync(player.LibVlc, clipPath, aacPath, token)) throw new InvalidOperationException("The audio couldn't be converted.");
             using FileStream aac = File.OpenRead(aacPath);
-            return (ClipOutcome.Saved, Mp4ClipWriter.ReadAac(aac, audioStart.Value - early, end - start) ?? throw new InvalidOperationException("The converted audio is empty."));
+            return (ClipOutcome.Saved, Mp4ClipWriter.ReadAac(aac, audioStart.Value - (start - from), end - start) ?? throw new InvalidOperationException("The converted audio is empty."));
         }
         finally
         {

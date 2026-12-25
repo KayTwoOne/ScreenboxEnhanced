@@ -81,7 +81,6 @@ public static partial class MatroskaClipWriter
         List<(long Time, long Offset, int Size)> audioFrames = [];
         List<(long Start, long End, string Text)> lines = [];
         byte[]? firstAudioFrame = null;
-        bool videoDone = false;
 
         int first = Math.Min(start.Cluster, Math.Max(0, file.Clusters.FindIndex(c => c.Timestamp > start.Time - BlockReach)));
         int stop = file.Clusters.FindIndex(c => c.Timestamp >= end + BlockReach) is var after and >= 0 ? after : file.Clusters.Count;
@@ -95,8 +94,7 @@ public static partial class MatroskaClipWriter
                 if (block.Track == video.Number)
                 {
                     if (i < start.Cluster || (i == start.Cluster && block.Offset < start.Offset)) continue;
-                    videoDone |= block.IsKeyframe && block.Time >= end;
-                    if (videoDone || block.Time < start.Time) continue;
+                    if (block.Time < start.Time) continue;
 
                     if (Frames(data, block) is not [var frame]) return ClipOutcome.CannotConvert;
                     videoFrames.Add((Micro(block.Time - start.Time), cluster.DataStart + frame.Start, frame.Length, block.IsKeyframe));

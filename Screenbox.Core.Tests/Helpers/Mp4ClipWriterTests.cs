@@ -136,6 +136,28 @@ public sealed class Mp4ClipWriterTests
     }
 
     [Test]
+    public async Task FramesStoredAfterTheNextKeyframe_ButShownBeforeIt_AreFoundAndKept()
+    {
+        MatroskaTestFile file = new MatroskaTestFile().AddRawTrack(VideoTrack("V_MPEG4/ISO/AVC"));
+        file.AddCluster(0, [MatroskaTestFile.SimpleBlock(Video, 0, "v0", flags: 0x80), MatroskaTestFile.SimpleBlock(Video, 100, "v100", flags: 0)]);
+        short[] shown = [0, -200, -100, 200, 100];
+        file.AddCluster(400, [.. shown.Select((t, i) => MatroskaTestFile.SimpleBlock(Video, t, $"v{400 + t}", flags: (byte)(i == 0 ? 0x80 : 0)))]);
+        using MemoryStream whole = new(Mp4(file.BuildStream(), 0, 10, out _, null, null));
+        TimeSpan mark = TimeSpan.FromSeconds(0.35);
+
+        await Assert.That(MatroskaClipWriter.FindFrame(file.BuildStream(), mark)).IsEqualTo(TimeSpan.FromSeconds(0.3));
+        await Assert.That(Mp4ClipWriter.FindFrame(whole, mark)).IsEqualTo(TimeSpan.FromSeconds(0.3));
+
+        using MemoryStream clip = new();
+        Mp4ClipWriter.Write(whole, clip, TimeSpan.Zero, mark, null);
+        foreach (byte[] mp4 in new[] { Mp4(file.BuildStream(), 0, 0.35, out _, null, null), clip.ToArray() })
+        {
+            await Assert.That(Text(mp4, 1)).IsEquivalentTo(new[] { "v0", "v100", "v400", "v200", "v300" });
+            await Assert.That(Shown(mp4).Item2).IsEqualTo(400L);
+        }
+    }
+
+    [Test]
     public async Task CanWriteMp4_FollowsTheChosenAudio()
     {
         await Assert.That(MatroskaClipWriter.CanWriteMp4(Source(), _ => Audio)).IsTrue();

@@ -103,9 +103,15 @@ public sealed class VlcMediaPlayer : IMediaPlayer
             // LibVLC reports the time about four times a second. The cap keeps the time still when playback stalls.
             TimeSpan since = Stopwatch.GetElapsedTime(_positionReportedAt);
             if (since > MaxPositionAge) since = MaxPositionAge;
-            TimeSpan exact = _position + since * PlaybackRate;
-            return exact > NaturalDuration ? NaturalDuration : exact;
+            return Advance(_position, since * PlaybackRate);
         }
+    }
+
+    // Live streams and some recordings have no known length, and a faulty file can report the latest time there is.
+    private TimeSpan Advance(TimeSpan from, TimeSpan by)
+    {
+        TimeSpan limit = NaturalDuration > TimeSpan.Zero ? NaturalDuration : TimeSpan.MaxValue;
+        return by >= limit - from ? limit : from + by;
     }
 
     public bool IsMuted
@@ -616,8 +622,7 @@ public sealed class VlcMediaPlayer : IMediaPlayer
 
         // LibVLC's own time stays where it paused, however many frames are stepped.
         float fps = VlcPlayer.Fps;
-        TimeSpan next = position + TimeSpan.FromSeconds(fps > 0 ? 1 / fps : .042);
-        ReportPosition(next > NaturalDuration ? NaturalDuration : next);
+        ReportPosition(Advance(position, TimeSpan.FromSeconds(fps > 0 ? 1 / fps : .042)));
     }
 
     public bool NextChapter()

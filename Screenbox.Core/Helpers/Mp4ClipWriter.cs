@@ -37,6 +37,9 @@ public static class Mp4ClipWriter
         return video.FindSync(time.TotalSeconds) is { } start ? TimeSpan.FromSeconds(video.Time(video.FindShown(start, time.TotalSeconds))) : null;
     }
 
+    // A frame shown for longer than this, such as a still in a screen recording, ends at the mark.
+    private const double LongFrame = 0.1;
+
     /// <summary>Writes the clip into <paramref name="destination"/>, which is emptied first.</summary>
     /// <param name="audioPosition">Which audio track to keep, counted in track ID order, or null for none.</param>
     public static ClipOutcome Write(Stream source, Stream destination, TimeSpan markIn, TimeSpan markOut,
@@ -68,8 +71,9 @@ public static class Mp4ClipWriter
 
         Mp4Track videoOut = video.Copy();
         int last = start, shownLast = shownFirst;
-        for (int i = start; i < video.Count && !(video.Sync[i] && video.Time(i) >= end); i++)
+        for (int i = start; i < video.Count; i++)
         {
+            // No stop at a later keyframe: frames shown before it can be stored after it.
             if (video.Time(i) >= end) continue;
             last = i;
             if (video.Time(i) > video.Time(shownLast)) shownLast = i;
@@ -82,7 +86,8 @@ public static class Mp4ClipWriter
         }
 
         videoOut.MediaTime = video.Dts[shownFirst] + video.Composition[shownFirst] - video.Dts[start];
-        videoOut.MediaEnd = video.Dts[shownLast] + video.Composition[shownLast] - video.Dts[start] + video.Duration(shownLast);
+        videoOut.MediaEnd = video.Dts[shownLast] + video.Composition[shownLast] - video.Dts[start]
+            + Math.Min(video.Duration(shownLast), (long)(Math.Max(end - video.Time(shownLast), LongFrame) * video.Timescale));
         videoOut.LastDuration = video.Duration(last);
 
         List<Mp4Track> tracks = [replacementVideo ?? videoOut];
@@ -221,7 +226,7 @@ public static class Mp4ClipWriter
         public int FindShown(int start, double seconds)
         {
             int shown = start;
-            for (int i = start + 1; i < Count && !(Sync[i] && Time(i) > seconds + 1e-6); i++)
+            for (int i = start + 1; i < Count; i++)
             {
                 if (Time(i) <= seconds + 1e-6 && Time(i) > Time(shown)) shown = i;
             }

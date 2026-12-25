@@ -609,11 +609,17 @@ public static partial class MatroskaClipWriter
         public long FindShown(long time, long keyframe, IEnumerable<Cluster> clusters)
         {
             long shown = keyframe;
-            foreach (Cluster cluster in clusters.TakeWhile(c => c.Timestamp <= time))
+            long? ahead = null;
+            foreach (Cluster cluster in clusters)
             {
                 foreach (Block block in ParseBlocks(ReadRange(cluster.DataStart, cluster.End), cluster.Timestamp))
                 {
-                    if (block.Track == Video!.Number && block.Time <= time && block.Time > shown) shown = block.Time;
+                    if (block.Track != Video!.Number) continue;
+                    if (block.Time <= time) shown = Math.Max(shown, block.Time);
+
+                    // Frames shown before one can be stored after it, but not after the next one shown later still.
+                    else if (block.Time > ahead) return shown;
+                    else ahead ??= block.Time;
                 }
             }
 
