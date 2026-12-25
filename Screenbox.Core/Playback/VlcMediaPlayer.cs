@@ -103,9 +103,14 @@ public sealed class VlcMediaPlayer : IMediaPlayer
             // LibVLC reports the time about four times a second. The cap keeps the time still when playback stalls.
             TimeSpan since = Stopwatch.GetElapsedTime(_positionReportedAt);
             if (since > MaxPositionAge) since = MaxPositionAge;
-            return Advance(_position, since * PlaybackRate);
+            TimeSpan exact = Advance(_position, since * PlaybackRate - PictureDelay);
+            return exact > TimeSpan.Zero ? exact : TimeSpan.Zero;
         }
     }
+
+    // A picture is on screen this long after LibVLC's clock reaches it.
+    // shortcut: measured with LibVLC 3 at 24 to 30 frames a second, measure it again for LibVLC 4.
+    private static readonly TimeSpan PictureDelay = TimeSpan.FromMilliseconds(20);
 
     // Live streams and some recordings have no known length, and a faulty file can report the latest time there is.
     private TimeSpan Advance(TimeSpan from, TimeSpan by)
