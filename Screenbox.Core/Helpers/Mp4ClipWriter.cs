@@ -9,16 +9,16 @@ using System.Threading;
 namespace Screenbox.Core.Helpers;
 
 /// <summary>
-/// Cuts a stretch out of an MP4 file without re-encoding, into an MP4. It follows <see cref="MatroskaClipWriter"/>'s
-/// rules: the clip starts on the last video sync sample at or before mark in, video stops at the first frame in decode
-/// order timed at or after mark out, and audio is kept by time. It keeps the first video track and one audio track.
+/// Cuts a stretch out of an MP4 file without re-encoding, into an MP4. It keeps the first video track and one audio track.
 /// </summary>
+/// <remarks>
+/// The clip shows exactly the frames between the marks. Copied frames cannot be decoded without the frames back to the last sync
+/// sample, or without a later one some of them refer to, so the file holds these too and its edit list has players skip them.
+/// Browsers, chat apps and phones do; Windows' own players don't, so a re-encoded video is used when there is one.
+/// </remarks>
 public static class Mp4ClipWriter
 {
-    /// <summary>
-    /// Where a clip marked in at <paramref name="markIn"/> really starts: the last video sync sample at or before it.
-    /// Null when the file cannot be cut.
-    /// </summary>
+    /// <summary>The last video sync sample at or before <paramref name="markIn"/>, or null when the file cannot be cut.</summary>
     public static TimeSpan? FindStart(Stream source, TimeSpan markIn)
     {
         Movie? movie = Movie.Open(source);
@@ -26,15 +26,30 @@ public static class Mp4ClipWriter
         return video.FindSync(markIn.TotalSeconds) is { } start ? TimeSpan.FromSeconds(video.Time(start)) : null;
     }
 
+    /// <summary>
+    /// When the frame on screen at <paramref name="time"/> appeared, or when the first frame does if that is later.
+    /// Null when the file cannot be cut.
+    /// </summary>
+    public static TimeSpan? FindFrame(Stream source, TimeSpan time)
+    {
+        Movie? movie = Movie.Open(source);
+        if (movie?.Video is not { } video || movie.CannotCut) return null;
+        return video.FindSync(time.TotalSeconds) is { } start ? TimeSpan.FromSeconds(video.Time(video.FindShown(start, time.TotalSeconds))) : null;
+    }
+
+    // A frame shown for longer than this, such as a still in a screen recording, ends at the mark.
+    private const double LongFrame = 0.1;
+
     /// <summary>Writes the clip into <paramref name="destination"/>, which is emptied first.</summary>
     /// <param name="audioPosition">Which audio track to keep, counted in track ID order, or null for none.</param>
     public static ClipOutcome Write(Stream source, Stream destination, TimeSpan markIn, TimeSpan markOut,
         int? audioPosition, CancellationToken cancellationToken = default) =>
-        Write(source, destination, markIn, markOut, audioPosition, null, cancellationToken);
+        Write(source, destination, markIn, markOut, audioPosition, null, null, cancellationToken);
 
+    /// <param name="replacementVideo">The clip's video, re-encoded, from <see cref="ReadVideo"/>, or null to copy the source's.</param>
     /// <param name="replacementAudio">Audio to use in place of the source's, from <see cref="ReadAac"/>, or null.</param>
     internal static ClipOutcome Write(Stream source, Stream destination, TimeSpan markIn, TimeSpan markOut,
-        int? audioPosition, Mp4Track? replacementAudio, CancellationToken cancellationToken)
+        int? audioPosition, Mp4Track? replacementVideo, Mp4Track? replacementAudio, CancellationToken cancellationToken)
     {
         Movie? movie;
         try
@@ -50,26 +65,32 @@ public static class Mp4ClipWriter
         if (movie.CannotCut) return ClipOutcome.CannotCut;
         if (movie.Video is not { } video || video.FindSync(markIn.TotalSeconds) is not { } start) return ClipOutcome.NothingInRange;
 
-        double from = video.Time(start), end = markOut.TotalSeconds;
+        int shownFirst = video.FindShown(start, markIn.TotalSeconds);
+        double from = video.Time(shownFirst), end = markOut.TotalSeconds;
         if (end <= from) return ClipOutcome.NothingInRange;
 
         Mp4Track videoOut = video.Copy();
-        int last = start;
+        int last = start, shownLast = shownFirst;
         for (int i = start; i < video.Count; i++)
         {
-            double time = video.Time(i);
-            if (time >= end) break;
-
-            // A frame shown before the keyframe may depend on frames left out.
-            if (time < from) continue;
-            videoOut.Samples.Add(video.Sample(i, video.Dts[start]));
+            // No stop at a later keyframe: frames shown before it can be stored after it.
+            if (video.Time(i) >= end) continue;
             last = i;
+            if (video.Time(i) > video.Time(shownLast)) shownLast = i;
         }
 
-        videoOut.MediaTime = video.Composition[start];
+        for (int i = start; i <= last; i++)
+        {
+            // A frame shown before the keyframe may depend on frames left out.
+            if (video.Time(i) >= video.Time(start)) videoOut.Samples.Add(video.Sample(i, video.Dts[start]));
+        }
+
+        videoOut.MediaTime = video.Dts[shownFirst] + video.Composition[shownFirst] - video.Dts[start];
+        videoOut.MediaEnd = video.Dts[shownLast] + video.Composition[shownLast] - video.Dts[start]
+            + Math.Min(video.Duration(shownLast), (long)(Math.Max(end - video.Time(shownLast), LongFrame) * video.Timescale));
         videoOut.LastDuration = video.Duration(last);
 
-        List<Mp4Track> tracks = [videoOut];
+        List<Mp4Track> tracks = [replacementVideo ?? videoOut];
         Trak[] audioTracks = [.. movie.Tracks.Where(t => t.Handler == "soun").OrderBy(t => t.Id)];
         if (replacementAudio is not null)
         {
@@ -109,24 +130,47 @@ public static class Mp4ClipWriter
         Movie.Open(clip)?.Tracks.FirstOrDefault(t => t.Handler == "soun") is { } audio ? TimeSpan.FromSeconds(audio.Time(0)) : null;
 
     /// <summary>
+    /// The video of an encoder's output, to go into a clip in place of the clip's own. Its frames are read from
+    /// <paramref name="mp4"/> as the clip is written.
+    /// </summary>
+    internal static Mp4Track? ReadVideo(Stream mp4)
+    {
+        if (Movie.Open(mp4)?.Video is not { } video) return null;
+        Mp4Track track = video.Copy(mp4);
+        for (int i = 0; i < video.Count; i++) track.Samples.Add(video.Sample(i, 0));
+        track.LastDuration = video.LastDuration;
+        track.MediaTime = video.MediaTime;
+        return track;
+    }
+
+    /// <summary>How much later the first frame of an MP4 is for a reader that ignores edit lists, as Windows' does.</summary>
+    internal static TimeSpan EditDelay(Stream mp4) =>
+        Movie.Open(mp4)?.Video is { } video ? TimeSpan.FromSeconds((double)video.MediaTime / video.Timescale) : TimeSpan.Zero;
+
+    /// <summary>
     /// The audio of an AAC encoder's output, ready to go into a clip in place of the clip's own. The encoder begins with
-    /// 1024 samples of priming, which the edit list skips. <paramref name="leadIn"/> is when the audio starts in the clip
-    /// and <paramref name="length"/> is where the clip ends.
+    /// 1024 samples of priming, which the edit list skips. <paramref name="leadIn"/> is when the audio starts in the clip,
+    /// less than zero when its beginning is to be left out, and <paramref name="length"/> is where the clip ends.
     /// </summary>
     internal static Mp4Track? ReadAac(Stream m4a, TimeSpan leadIn, TimeSpan length)
     {
         if (Movie.Open(m4a)?.Tracks.FirstOrDefault(t => t.Handler == "soun") is not { } audio) return null;
         Mp4Track track = audio.Copy();
-        track.MediaTime = audio.MediaTime > 0 ? audio.MediaTime : 1024L * audio.Timescale / 48000;
-        track.LeadIn = (long)Math.Round(leadIn.TotalMilliseconds);
+        long priming = audio.MediaTime > 0 ? audio.MediaTime : 1024L * audio.Timescale / 48000;
+        long begin = priming + (long)Math.Round(Math.Max(0, -leadIn.TotalSeconds) * audio.Timescale);
+        track.LeadIn = (long)Math.Round(Math.Max(0, leadIn.TotalMilliseconds));
         double until = (length - leadIn).TotalSeconds;
+
+        // Each AAC frame needs the one before it, so one more is kept than is heard.
+        int first = Math.Max(0, Array.FindLastIndex(audio.Dts, d => d <= begin - priming));
+        track.MediaTime = begin - audio.Dts[first];
         int last = -1;
-        for (int i = 0; i < audio.Count && (double)(audio.Dts[i] - track.MediaTime) / audio.Timescale < until; i++)
+        for (int i = first; i < audio.Count && (double)(audio.Dts[i] - priming) / audio.Timescale < until; i++)
         {
             byte[] data = new byte[audio.Sizes[i]];
             m4a.Position = audio.Offsets[i];
             m4a.ReadExactly(data);
-            track.Samples.Add(audio.Sample(i, 0) with { Data = data });
+            track.Samples.Add(audio.Sample(i, audio.Dts[first]) with { Data = data });
             last = i;
         }
 
@@ -178,10 +222,23 @@ public static class Mp4ClipWriter
             return found ?? first;
         }
 
+        /// <summary>The frame on screen at <paramref name="seconds"/>, looking from the sync sample <paramref name="start"/> on.</summary>
+        public int FindShown(int start, double seconds)
+        {
+            int shown = start;
+            for (int i = start + 1; i < Count; i++)
+            {
+                if (Time(i) <= seconds + 1e-6 && Time(i) > Time(shown)) shown = i;
+            }
+
+            return shown;
+        }
+
         public Mp4Sample Sample(int i, long dtsZero) => new(Offsets[i], Sizes[i], Dts[i] - dtsZero, Composition[i], Sync[i]);
 
-        public Mp4Track Copy() => new()
+        public Mp4Track Copy(Stream? source = null) => new()
         {
+            Source = source,
             Handler = Handler,
             Timescale = Timescale,
             Language = Language,

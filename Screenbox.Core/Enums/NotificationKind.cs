@@ -20,6 +20,7 @@ public enum NotificationKind
     ClipSaveFailed,
     ClipCannotConvert,
     ClipOverSource,
+    ClipTooLongForGif,
     SubtitleAdded,
     PlaylistCreated,
     PlaylistDeleted,

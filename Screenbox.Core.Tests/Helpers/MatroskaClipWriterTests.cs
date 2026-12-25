@@ -69,6 +69,19 @@ public sealed class MatroskaClipWriterTests
 
     /// <summary>A clip has Cues, so this finds the keyframes through them rather than by walking the clusters.</summary>
     [Test]
+    public async Task FindFrame_FindsTheFrameOnScreen_WithAndWithoutTheCues()
+    {
+        using MemoryStream source = Source();
+        using MemoryStream cued = new();
+        MatroskaClipWriter.Write(source, cued, TimeSpan.Zero, TimeSpan.FromSeconds(10), English, null);
+        foreach (MemoryStream file in new[] { source, cued })
+        {
+            TimeSpan frame = MatroskaClipWriter.FindFrame(file, TimeSpan.FromSeconds(5.34))!.Value;
+            await Assert.That(frame).IsEqualTo(TimeSpan.FromSeconds(5.3));
+        }
+    }
+
+    [Test]
     public async Task FindStart_FindsTheSameKeyframesThroughTheCues()
     {
         MemoryStream clip = new();

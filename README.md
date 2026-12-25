@@ -30,7 +30,7 @@ Screenbox is licensed under GPL-3.0, and so is this fork. Credit for the player 
 |:---:|:---:|:---:|:---:|:---:|
 | 19 | 91 | 31 | 60 | 15 |
 
-Each is out of 100, and low scores stay in. [SCORES.md](SCORES.md) lists the evidence, every point lost and what hasn't been tested. Version 1.5.1 has not been scored. It fixes the 1.5.0 clipping fault that could delete a video, so update if you save clips.
+Each is out of 100, and low scores stay in. [SCORES.md](SCORES.md) lists the evidence, every point lost and what hasn't been tested. Newer versions have not been scored yet. Version 1.5.1 fixed the 1.5.0 clipping fault that could delete a video, so update if you still use 1.5.0.
 
 ## What this fork adds
 
@@ -78,7 +78,7 @@ When an episode has a chapter called Opening, OP or Intro, a Skip opening button
 
 ### Clip a section
 
-Mark the start and end of a section while a video plays, and save it as its own MKV or MP4 file at the original quality. The original file is never changed. You can convert just the audio for sharing, which helps with Dolby and DTS sound that some apps and chats play silent. Clipping works on MKV and MP4 files, and a clip can start slightly before your mark.
+Mark the start and end of a section while a video plays, and save it as its own MP4 or MKV file, or as a looping GIF of up to 15 seconds. The original file is never changed. You can convert just the audio for sharing, which helps with Dolby and DTS sound that some apps and chats play silent. Clipping works on MKV and MP4 files. MP4 clips and GIFs start and end on your marks, and an MP4's picture is usually re-encoded to do that. An MKV clip keeps the original quality, but can start a few seconds before your mark.
 
 ### Audio and subtitles that stay put
 
@@ -141,7 +141,7 @@ Screenbox Enhanced is not on the Microsoft Store. Install it from the [latest re
 2. If Windows says that it protected your PC, choose **More info**, then **Run anyway**. It says this about any program from a publisher it does not know yet.
 3. Press **Install**. The first time, Windows asks for permission to run its own certificate tool, `certutil`.
 
-From then on, new versions install from inside the app, in **Settings** under **Updates**. Version 1.5.1 and older cannot do that yet, so run the setup once to move up from them.
+From then on, new versions install from inside the app, in **Settings** under **Updates**. Version 1.5.1 and older cannot do that yet, so run the setup once to move up from them. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 
 Setup needs a 64-bit PC with Windows 10 version 1903 or newer. Smart App Control on Windows 11 blocks programs like this one, with no way to allow a single app. Each file's SHA-256 is listed beside it on the release page, and you can also build the app from source, as described below.
 

@@ -2011,7 +2011,7 @@
     <value>Convert audio for sharing</value>
   </data>
   <data name="ClipConvertAudioHint" xml:space="preserve">
-    <value>Re-encodes only the sound, as stereo AAC. The picture is copied as it is. Saves as MP4.</value>
+    <value>Re-encodes the sound as stereo AAC, which more apps and chats can play. Saves as MP4.</value>
   </data>
   <data name="ClipCannotConvertNotificationTitle" xml:space="preserve">
     <value>Couldn't save as MP4</value>
@@ -2021,6 +2021,21 @@
   </data>
   <data name="ClipOverSourceNotificationMessage" xml:space="preserve">
     <value>That name belongs to the video you're clipping. Choose another name for the clip.</value>
+  </data>
+  <data name="ClipGifType" xml:space="preserve">
+    <value>GIF, up to {0} seconds</value>
+    <comment>#Format[Int seconds]</comment>
+  </data>
+  <data name="ClipMatroskaType" xml:space="preserve">
+    <value>{0}, original quality, can start early</value>
+    <comment>#Format[String type]</comment>
+  </data>
+  <data name="ClipTooLongForGifNotificationTitle" xml:space="preserve">
+    <value>GIFs can be up to {0} seconds</value>
+    <comment>#Format[Int seconds]</comment>
+  </data>
+  <data name="ClipTooLongForGifNotificationMessage" xml:space="preserve">
+    <value>Move the marks closer together, or save the clip as a video.</value>
   </data>
   <data name="ClipSeparateSubtitles" xml:space="preserve">
     <value>These subtitles are in a separate file, so the clip won't include them.</value>

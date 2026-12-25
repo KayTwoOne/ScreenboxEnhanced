@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   synchronize-with-crowdin:
+    # Only the original project has the Crowdin key. In a fork every run failed and sent an email.
+    if: github.repository == 'huynhsontung/Screenbox'
     runs-on: ubuntu-latest
 
     steps:

@@ -16,18 +16,22 @@ using Screenbox.Core.MediaSources;
 using Screenbox.Core.Models;
 using Screenbox.Core.Playback;
 using Screenbox.Core.Services;
+using Windows.ApplicationModel.ExtendedExecution;
 using Windows.Media.Core;
 using Windows.Storage;
+using Windows.Storage.Streams;
 using AudioTrack = Screenbox.Core.Playback.AudioTrack;
 
 namespace Screenbox.Core.ViewModels;
 
-/// <summary>Marks a stretch of the playing video and saves it as a copy, without re-encoding.</summary>
+/// <summary>Marks a stretch of the playing video and saves it as a copy, as an MP4 that starts on the mark, or as a GIF.</summary>
 public sealed partial class ClipViewModel : ObservableRecipient
 {
     // Files the writers can copy without re-encoding: Matroska, and MP4.
     private static readonly string[] ClipFileTypes = [".mkv", ".webm", ".mp4", ".m4v"];
     private static readonly string[] Mp4FileTypes = [".mp4", ".m4v"];
+
+    private static readonly TimeSpan GifRunUp = TimeSpan.FromSeconds(5);
 
     private const int ReadBufferSize = 128 * 1024;
 
@@ -53,7 +57,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(CanMark), nameof(CanSave))]
     public partial bool IsClipping { get; set; }
 
-    /// <summary>Where the clip starts: the keyframe at or before where Mark in was pressed.</summary>
+    /// <summary>Where the clip starts: when the frame on screen as Mark in was pressed appeared.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave), nameof(HasMarkIn))]
     public partial TimeSpan? MarkIn { get; set; }
@@ -91,6 +95,14 @@ public sealed partial class ClipViewModel : ObservableRecipient
 
     /// <summary>The name of the file being saved.</summary>
     [ObservableProperty] public partial string SavingName { get; set; } = string.Empty;
+
+    public static int MaxGifSeconds => (int)ClipGifWriter.MaxLength.TotalSeconds;
+
+    /// <summary>What the save dialog calls a GIF, set by the view.</summary>
+    public string GifTypeName { get; set; } = "GIF";
+
+    /// <summary>What the save dialog calls a copy in the video's own Matroska format, given its name, set by the view.</summary>
+    public Func<string, string> MatroskaTypeName { get; set; } = type => type;
 
     // For the view: x:Bind does not pass on a nullable value that becomes null.
     public bool HasMarkIn => MarkIn is not null;
@@ -200,14 +212,14 @@ public sealed partial class ClipViewModel : ObservableRecipient
         }
 
         if (!CanMark || _source is not { } source || MediaPlayer is not { } player) return;
-        TimeSpan at = player.Position;
+        TimeSpan at = player.ExactPosition;
         TimeSpan? start = null;
         try
         {
             start = await Task.Run(async () =>
             {
                 using Stream stream = await OpenAsync(source);
-                return IsMp4(source) ? Mp4ClipWriter.FindStart(stream, at) : MatroskaClipWriter.FindStart(stream, at);
+                return IsMp4(source) ? Mp4ClipWriter.FindFrame(stream, at) : MatroskaClipWriter.FindFrame(stream, at);
             });
         }
         catch (Exception)
@@ -230,7 +242,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
     private void SetMarkOut()
     {
         if (!CanMark || MediaPlayer is not { } player) return;
-        MarkOut = player.Position;
+        MarkOut = player.ExactPosition;
 
         // The newer mark wins, as in SetMarkInAsync.
         if (MarkIn > MarkOut) MarkIn = null;
@@ -250,11 +262,6 @@ public sealed partial class ClipViewModel : ObservableRecipient
         bool convert = ConvertAudio && HasAudio;
         string name = SafeFileName($"{_playQueue.CurrentItem?.Media.Name ?? source.DisplayName}, {(int)start.TotalMinutes}m{start.Seconds:00}s");
 
-        // The source's own format comes first, so it is the default; a Matroska clip can also go into an MP4.
-        Dictionary<string, IList<string>> types = new() { [type.TrimStart('.').ToUpperInvariant()] = [type] };
-        if (convert) types = new() { ["MP4"] = [".mp4"] };
-        else if (!fromMp4) types["MP4"] = [".mp4"];
-
         // Read before the dialog opens: the video goes on playing behind it, and the next one has other tracks.
         var (audio, subtitle, audioPosition) = SelectedTracks();
         StorageFile? target = null;
@@ -263,6 +270,25 @@ public sealed partial class ClipViewModel : ObservableRecipient
         _playerContext.IsSavingClip = true;
         try
         {
+            // The first type is the default. MP4 starts on the mark and shows up in chats, so it leads whenever it can hold the clip.
+            Dictionary<string, IList<string>> types = [];
+            if (fromMp4)
+            {
+                types[type.TrimStart('.').ToUpperInvariant()] = [type];
+            }
+            else if (convert)
+            {
+                types["MP4"] = [".mp4"];
+            }
+            else
+            {
+                bool mp4First = await CanBecomeMp4Async(source, audio);
+                if (mp4First) types["MP4"] = [".mp4"];
+                types[MatroskaTypeName(type.TrimStart('.').ToUpperInvariant())] = [type];
+                if (!mp4First) types["MP4"] = [".mp4"];
+            }
+
+            types[GifTypeName] = [".gif"];
             target = await _filesService.PickSaveFileAsync(name, types);
         }
         finally
@@ -280,18 +306,31 @@ public sealed partial class ClipViewModel : ObservableRecipient
             return;
         }
 
-        bool toMp4 = IsMp4(target);
+        bool toMp4 = IsMp4(target), toGif = string.Equals(target.FileType, ".gif", StringComparison.OrdinalIgnoreCase);
         using CancellationTokenSource saving = new();
         _saving = saving;
         SavingName = target.Name;
         IsSaving = true;
         ClipOutcome outcome;
+        TimeSpan savedFrom = start;
 
         // The picker makes an empty file for a new name. Anything else was the user's already, so a failed save must leave it alone.
         bool isNew = false;
         try
         {
             isNew = (await target.GetBasicPropertiesAsync()).Size == 0;
+
+            // The marks are shown to a tenth of a second, so one that reads as the longest is allowed.
+            if (toGif && end - start >= ClipGifWriter.MaxLength + TimeSpan.FromSeconds(0.1))
+            {
+                if (isNew) await TryDeleteAsync(target);
+                IsSaving = false;
+                Messenger.Send(new NotificationMessage(NotificationLevel.Error, NotificationKind.ClipTooLongForGif,
+                    numericValue: ClipGifWriter.MaxLength.TotalSeconds));
+                return;
+            }
+
+            using ExtendedExecutionSession? session = await ExtendedExecution.KeepRunningAsync();
             outcome = await Task.Run(async () =>
             {
                 using Stream input = await OpenAsync(source);
@@ -349,7 +388,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
         Messenger.Send(new NotificationMessage(
             NotificationLevel.Success,
             NotificationKind.ClipSaved,
-            numericValue: (end - start).TotalSeconds,
+            numericValue: (end - savedFrom).TotalSeconds,
             actionContent: target.Name,
             actionCommand: new RelayCommand(() => _filesService.OpenFileLocationAsync(target))));
         if (ReferenceEquals(source, _source)) Reset();
@@ -365,6 +404,16 @@ public sealed partial class ClipViewModel : ObservableRecipient
                 input.Position = 0;
             }
 
+            // Said now, not after the picture has been re-encoded.
+            if (!fromMp4 && toMp4 && !convert)
+            {
+                if (!MatroskaClipWriter.CanWriteMp4(input, audio)) return ClipOutcome.CannotConvert;
+                input.Position = 0;
+            }
+
+            DeleteLeftovers();
+            if (toGif) return await WriteGifAsync(input, output, fromMp4, start, end, header is null ? null : subtitle(header), saving.Token);
+
             Mp4Track? aac = null;
             if (convert)
             {
@@ -373,10 +422,25 @@ public sealed partial class ClipViewModel : ObservableRecipient
                 input.Position = 0;
             }
 
-            if (fromMp4) return Mp4ClipWriter.Write(input, output, start, end, audioPosition, aac, saving.Token);
-            return toMp4
-                ? MatroskaClipWriter.WriteMp4(input, output, start, end, aac is null ? audio(header!) : null, subtitle(header!), aac, saving.Token)
-                : MatroskaClipWriter.Write(input, output, start, end, audio(header!), subtitle(header!), saving.Token);
+            if (!fromMp4 && !toMp4)
+            {
+                savedFrom = FindKeyframe(input, fromMp4, start);
+                return MatroskaClipWriter.Write(input, output, savedFrom, end, audio(header!), subtitle(header!), saving.Token);
+            }
+
+            string videoPath = TemporaryPath(".mp4");
+            try
+            {
+                using FileStream? encoded = await EncodeVideoAsync(input, videoPath, fromMp4, start, end, saving.Token);
+                Mp4Track? video = encoded is null ? null : Mp4ClipWriter.ReadVideo(encoded);
+                return fromMp4
+                    ? Mp4ClipWriter.Write(input, output, start, end, audioPosition, video, aac, saving.Token)
+                    : MatroskaClipWriter.WriteMp4(input, output, start, end, aac is null ? audio(header!) : null, subtitle(header!), video, aac, saving.Token);
+            }
+            finally
+            {
+                File.Delete(videoPath);
+            }
         }
     }
 
@@ -393,9 +457,9 @@ public sealed partial class ClipViewModel : ObservableRecipient
         Reset();
     }
 
+    // Leaves a save running: it has all it needs, and the next video starting must not lose the clip.
     private void Reset()
     {
-        _saving?.Cancel();
         WatchAudioTracks(null);
         WatchSubtitleTracks(null);
         _source = null;
@@ -415,17 +479,20 @@ public sealed partial class ClipViewModel : ObservableRecipient
         TimeSpan end, ulong? audioTrack, int? audioPosition, CancellationToken token)
     {
         if (MediaPlayer is not VlcMediaPlayer player) throw new InvalidOperationException("The player can't convert audio.");
-        string folder = ApplicationData.Current.TemporaryFolder.Path, name = Guid.NewGuid().ToString("N");
-        string clipPath = Path.Combine(folder, name + (fromMp4 ? ".mp4" : ".mkv")), aacPath = Path.Combine(folder, name + ".m4a");
+        string clipPath = TemporaryPath(fromMp4 ? ".mp4" : ".mkv"), aacPath = TemporaryPath(".m4a");
         try
         {
             TimeSpan? audioStart;
+
+            // A Matroska clip starts on a keyframe, before the mark.
+            TimeSpan from = fromMp4 ? start : FindKeyframe(input, fromMp4, start);
             using (FileStream clip = new(clipPath, FileMode.Create, FileAccess.ReadWrite))
             {
                 ClipOutcome outcome = fromMp4
                     ? Mp4ClipWriter.Write(input, clip, start, end, audioPosition, token)
-                    : MatroskaClipWriter.Write(input, clip, start, end, audioTrack, null, token);
+                    : MatroskaClipWriter.Write(input, clip, from, end, audioTrack, null, token);
                 if (outcome is not ClipOutcome.Saved) return (outcome, null);
+
                 clip.Position = 0;
                 audioStart = fromMp4
                     ? Mp4ClipWriter.AudioStart(clip)
@@ -437,12 +504,125 @@ public sealed partial class ClipViewModel : ObservableRecipient
             if (audioStart is null) throw new InvalidOperationException("The clip has no audio to convert.");
             if (!await ClipAudioConverter.ToAacAsync(player.LibVlc, clipPath, aacPath, token)) throw new InvalidOperationException("The audio couldn't be converted.");
             using FileStream aac = File.OpenRead(aacPath);
-            return (ClipOutcome.Saved, Mp4ClipWriter.ReadAac(aac, audioStart.Value, end - start) ?? throw new InvalidOperationException("The converted audio is empty."));
+            return (ClipOutcome.Saved, Mp4ClipWriter.ReadAac(aac, audioStart.Value - (start - from), end - start) ?? throw new InvalidOperationException("The converted audio is empty."));
         }
         finally
         {
             File.Delete(clipPath);
             File.Delete(aacPath);
+        }
+    }
+
+    /// <summary>The clip as a GIF: a lossless clip goes to the temporary folder, which LibVLC can read, and is drawn from there.</summary>
+    private async Task<ClipOutcome> WriteGifAsync(Stream input, Stream output, bool fromMp4, TimeSpan start, TimeSpan end,
+        ulong? subtitleTrack, CancellationToken token)
+    {
+        if (MediaPlayer is not VlcMediaPlayer player) throw new InvalidOperationException("The player can't make a GIF.");
+        string clipPath = TemporaryPath(fromMp4 ? ".mp4" : ".mkv");
+        try
+        {
+            // Starts a little earlier than it must: a clip leaves out a subtitle line already on screen at its start.
+            TimeSpan keyframe = FindKeyframe(input, fromMp4, start > GifRunUp ? start - GifRunUp : TimeSpan.Zero);
+            TimeSpan skip = start - keyframe;
+            using (FileStream clip = new(clipPath, FileMode.Create, FileAccess.ReadWrite))
+            {
+                // LibVLC drops the last few frames of a file, so this one runs on past the mark.
+                TimeSpan last = end + TimeSpan.FromSeconds(1);
+                ClipOutcome outcome = fromMp4
+                    ? Mp4ClipWriter.Write(input, clip, keyframe, last, null, token)
+                    : MatroskaClipWriter.Write(input, clip, keyframe, last, null, subtitleTrack, token);
+                if (outcome is not ClipOutcome.Saved) return outcome;
+
+                // LibVLC times an MP4's first frame from before the edit list and the rest from after it.
+                if (fromMp4) skip -= Mp4ClipWriter.EditDelay(clip);
+            }
+
+            using IRandomAccessStream gif = await ClipGifWriter.WriteAsync(player.LibVlc, clipPath, skip, end - start, token)
+                ?? throw new InvalidOperationException("The video couldn't be drawn.");
+            await gif.AsStreamForRead().CopyToAsync(output, token);
+            return ClipOutcome.Saved;
+        }
+        finally
+        {
+            File.Delete(clipPath);
+        }
+    }
+
+    /// <summary>
+    /// The picture between the marks, re-encoded so the clip can start there in every player. Null when the start is a
+    /// keyframe, so the frames can be copied as they are, and when Windows can't re-encode it: then they are copied with an
+    /// edit list, which is exact in browsers and chat apps.
+    /// </summary>
+    private static async Task<FileStream?> EncodeVideoAsync(Stream input, string videoPath, bool fromMp4, TimeSpan start, TimeSpan end, CancellationToken token)
+    {
+        TimeSpan keyframe = FindKeyframe(input, fromMp4, start);
+        if (start - keyframe < TimeSpan.FromMilliseconds(1)) return null;
+        string clipPath = TemporaryPath(".mp4");
+        try
+        {
+            TimeSpan delay;
+            using (FileStream clip = new(clipPath, FileMode.Create, FileAccess.ReadWrite))
+            {
+                TimeSpan last = end + TimeSpan.FromSeconds(1);
+                ClipOutcome outcome = fromMp4
+                    ? Mp4ClipWriter.Write(input, clip, keyframe, last, null, token)
+                    : MatroskaClipWriter.WriteMp4(input, clip, keyframe, last, null, null, token);
+                if (outcome is not ClipOutcome.Saved) return null;
+                delay = Mp4ClipWriter.EditDelay(clip);
+            }
+
+            return await ClipVideoEncoder.TryEncodeAsync(clipPath, videoPath, start - keyframe + delay, end - start, token)
+                ? File.OpenRead(videoPath)
+                : null;
+        }
+        catch (IOException)
+        {
+            // Most likely no room for the temporary copy. The clip's own drive may have some.
+            return null;
+        }
+        finally
+        {
+            input.Position = 0;
+            File.Delete(clipPath);
+        }
+    }
+
+    private static TimeSpan FindKeyframe(Stream input, bool fromMp4, TimeSpan start) =>
+        (fromMp4 ? Mp4ClipWriter.FindStart(input, start) : MatroskaClipWriter.FindStart(input, start)) ?? start;
+
+    private static string TemporaryPath(string extension) =>
+        Path.Combine(Directory.CreateDirectory(TemporaryFolder).FullName, Guid.NewGuid().ToString("N") + extension);
+
+    private static string TemporaryFolder => Path.Combine(ApplicationData.Current.TemporaryFolder.Path, "clips");
+
+    /// <summary>Deletes what a save left when the app was closed in the middle of it.</summary>
+    private static void DeleteLeftovers()
+    {
+        try
+        {
+            // A day old, as another window of the app may be saving now.
+            foreach (string path in Directory.EnumerateFiles(TemporaryFolder).Where(p => File.GetLastWriteTimeUtc(p) < DateTime.UtcNow.AddDays(-1))) File.Delete(path);
+        }
+        catch (Exception)
+        {
+            // Nothing there, or still in use. Tidying up must never stop a save.
+        }
+    }
+
+    private static async Task<bool> CanBecomeMp4Async(StorageFile source, Func<MatroskaHeader, ulong?> audio)
+    {
+        try
+        {
+            return await Task.Run(async () =>
+            {
+                using Stream stream = await OpenAsync(source);
+                return MatroskaClipWriter.CanWriteMp4(stream, audio);
+            });
+        }
+        catch (Exception)
+        {
+            // Saving reads the same file and reports what is wrong.
+            return false;
         }
     }
 

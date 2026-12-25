@@ -60,10 +60,17 @@ public sealed class Mp4ClipWriterTests
         return clip.ToArray();
     }
 
+    /// <summary>The part of the video its edit list shows: where it starts in the track's units, and its length in milliseconds.</summary>
+    private static (long Start, long Length) Shown(byte[] mp4)
+    {
+        (int elst, _) = Mp4Boxes.Find(mp4, 1, "edts", "elst");
+        return ((long)BinaryPrimitives.ReadUInt64BigEndian(mp4.AsSpan(elst + 16)), (long)BinaryPrimitives.ReadUInt64BigEndian(mp4.AsSpan(elst + 8)));
+    }
+
     private static string[] Text(byte[] mp4, int track) => [.. Mp4Boxes.Samples(mp4, track).Select(s => Encoding.UTF8.GetString(s))];
 
     [Test]
-    public async Task WriteMp4_CopiesTheSameFramesFromTheKeyframeToMarkOut()
+    public async Task WriteMp4_ShowsTheFramesBetweenTheMarks_AndCopiesThemFromTheKeyframe()
     {
         byte[] mp4 = Mp4(Source(), 5.3, 7, out ClipOutcome outcome);
 
@@ -71,11 +78,12 @@ public sealed class Mp4ClipWriterTests
         await Assert.That(Text(mp4, 1)).IsEquivalentTo(Enumerable.Range(40, 30).Select(i => $"v{i * 100}").ToArray());
         await Assert.That(Mp4Boxes.Durations(mp4, 1).Distinct().ToArray()).IsEquivalentTo(new long[] { 100_000 });
         await Assert.That(Mp4Boxes.Sync(mp4, 1)).IsEquivalentTo(new uint[] { 1, 21 });
-        await Assert.That(Text(mp4, 2)).IsEquivalentTo(Enumerable.Range(40, 30).Select(i => $"a{i * 100}").ToArray());
+        await Assert.That(Shown(mp4)).IsEqualTo((1_300_000L, 1700L));
+        await Assert.That(Text(mp4, 2)).IsEquivalentTo(Enumerable.Range(53, 17).Select(i => $"a{i * 100}").ToArray());
         await Assert.That(Mp4Boxes.Handler(mp4, 3)).IsEqualTo("sbtl");
         string[] text = [.. Mp4Boxes.Samples(mp4, 3).Select(s => Encoding.UTF8.GetString(s, 2, s.Length - 2))];
-        await Assert.That(text).IsEquivalentTo(new[] { "srt4000", "", "srt5000", "", "srt6000" });
-        await Assert.That(Mp4Boxes.Durations(mp4, 3)).IsEquivalentTo(new long[] { 900_000, 100_000, 900_000, 100_000, 900_000 });
+        await Assert.That(text).IsEquivalentTo(new[] { "srt5000", "", "srt6000" });
+        await Assert.That(Mp4Boxes.Durations(mp4, 3)).IsEquivalentTo(new long[] { 600_000, 100_000, 900_000 });
     }
 
     [Test]
@@ -110,6 +118,56 @@ public sealed class Mp4ClipWriterTests
     }
 
     [Test]
+    public async Task AMarkOutBetweenReorderedFrames_KeepsEveryFrameBeforeIt_AndHidesTheOneTheyNeed()
+    {
+        MatroskaTestFile file = new MatroskaTestFile().AddRawTrack(VideoTrack("V_MPEG4/ISO/AVC"));
+        short[] shown = [0, 300, 100, 200, 600, 400, 500];
+        file.AddCluster(0, [.. shown.Select((t, i) => MatroskaTestFile.SimpleBlock(Video, t, $"v{t}", flags: (byte)(i == 0 ? 0x80 : 0)))]);
+        byte[] whole = Mp4(file.BuildStream(), 0, 10, out _, null, null);
+        using MemoryStream clip = new();
+        Mp4ClipWriter.Write(new MemoryStream(whole), clip, TimeSpan.FromSeconds(0.1), TimeSpan.FromSeconds(0.25), null);
+
+        // v300 comes before v100 and v200 in the file, and they are drawn from it.
+        foreach (byte[] mp4 in new[] { Mp4(file.BuildStream(), 0.1, 0.25, out _, null, null), clip.ToArray() })
+        {
+            await Assert.That(Text(mp4, 1)).IsEquivalentTo(new[] { "v0", "v300", "v100", "v200" });
+            await Assert.That(Shown(mp4)).IsEqualTo((200_000L, 200L));
+        }
+    }
+
+    [Test]
+    public async Task FramesStoredAfterTheNextKeyframe_ButShownBeforeIt_AreFoundAndKept()
+    {
+        MatroskaTestFile file = new MatroskaTestFile().AddRawTrack(VideoTrack("V_MPEG4/ISO/AVC"));
+        file.AddCluster(0, [MatroskaTestFile.SimpleBlock(Video, 0, "v0", flags: 0x80), MatroskaTestFile.SimpleBlock(Video, 100, "v100", flags: 0)]);
+        short[] shown = [0, -200, -100, 200, 100];
+        file.AddCluster(400, [.. shown.Select((t, i) => MatroskaTestFile.SimpleBlock(Video, t, $"v{400 + t}", flags: (byte)(i == 0 ? 0x80 : 0)))]);
+        using MemoryStream whole = new(Mp4(file.BuildStream(), 0, 10, out _, null, null));
+        TimeSpan mark = TimeSpan.FromSeconds(0.35);
+
+        await Assert.That(MatroskaClipWriter.FindFrame(file.BuildStream(), mark)).IsEqualTo(TimeSpan.FromSeconds(0.3));
+        await Assert.That(Mp4ClipWriter.FindFrame(whole, mark)).IsEqualTo(TimeSpan.FromSeconds(0.3));
+
+        using MemoryStream clip = new();
+        Mp4ClipWriter.Write(whole, clip, TimeSpan.Zero, mark, null);
+        foreach (byte[] mp4 in new[] { Mp4(file.BuildStream(), 0, 0.35, out _, null, null), clip.ToArray() })
+        {
+            await Assert.That(Text(mp4, 1)).IsEquivalentTo(new[] { "v0", "v100", "v400", "v200", "v300" });
+            await Assert.That(Shown(mp4).Item2).IsEqualTo(400L);
+        }
+    }
+
+    [Test]
+    public async Task CanWriteMp4_FollowsTheChosenAudio()
+    {
+        await Assert.That(MatroskaClipWriter.CanWriteMp4(Source(), _ => Audio)).IsTrue();
+        await Assert.That(MatroskaClipWriter.CanWriteMp4(Source(audioCodec: "A_AC3"), _ => Audio)).IsTrue();
+        await Assert.That(MatroskaClipWriter.CanWriteMp4(Source(audioCodec: "A_DTS"), _ => Audio)).IsFalse();
+        await Assert.That(MatroskaClipWriter.CanWriteMp4(Source(audioCodec: "A_DTS"), _ => null)).IsTrue();
+        await Assert.That(MatroskaClipWriter.CanWriteMp4(Source(videoCodec: "V_VP9"), _ => Audio)).IsFalse();
+    }
+
+    [Test]
     public async Task WriteMp4_SplitsLacedAudioIntoFrames()
     {
         MatroskaTestFile file = new MatroskaTestFile().AddRawTrack(VideoTrack("V_MPEG4/ISO/AVC")).AddRawTrack(AudioTrack("A_AAC"));
@@ -135,18 +193,19 @@ public sealed class Mp4ClipWriterTests
     }
 
     [Test]
-    public async Task Mp4Source_SnapsToTheKeyframe_AndCopiesTheSameFrames()
+    public async Task Mp4Source_ShowsTheFramesBetweenTheMarks_AndCopiesThemFromTheKeyframe()
     {
         using MemoryStream mp4 = new(Mp4(Source(), 0, 10, out _));
         using MemoryStream clip = new();
 
-        await Assert.That(Mp4ClipWriter.FindStart(mp4, TimeSpan.FromSeconds(5.3))).IsEqualTo(TimeSpan.FromSeconds(4));
+        await Assert.That(Mp4ClipWriter.FindFrame(mp4, TimeSpan.FromSeconds(5.34))).IsEqualTo(TimeSpan.FromSeconds(5.3));
         ClipOutcome outcome = Mp4ClipWriter.Write(mp4, clip, TimeSpan.FromSeconds(5.3), TimeSpan.FromSeconds(7), 0);
 
         await Assert.That(outcome).IsEqualTo(ClipOutcome.Saved);
         byte[] bytes = clip.ToArray();
         await Assert.That(Text(bytes, 1)).IsEquivalentTo(Enumerable.Range(40, 30).Select(i => $"v{i * 100}").ToArray());
-        await Assert.That(Text(bytes, 2)).IsEquivalentTo(Enumerable.Range(40, 30).Select(i => $"a{i * 100}").ToArray());
+        await Assert.That(Shown(bytes)).IsEqualTo((1_300_000L, 1700L));
+        await Assert.That(Text(bytes, 2)).IsEquivalentTo(Enumerable.Range(53, 17).Select(i => $"a{i * 100}").ToArray());
         await Assert.That(Mp4Boxes.Sync(bytes, 1)).IsEquivalentTo(new uint[] { 1, 21 });
     }
 
@@ -158,7 +217,7 @@ public sealed class Mp4ClipWriterTests
         using MemoryStream mp4 = new(Mp4(Source(), 0, 10, out _));
         using MemoryStream clip = new();
 
-        await Assert.That(Mp4ClipWriter.FindStart(mp4, hairBefore)).IsEqualTo(TimeSpan.FromSeconds(4));
+        await Assert.That(Mp4ClipWriter.FindFrame(mp4, hairBefore)).IsEqualTo(TimeSpan.FromSeconds(4));
         await Assert.That(Mp4ClipWriter.Write(mp4, clip, hairBefore, TimeSpan.FromSeconds(5), 0)).IsEqualTo(ClipOutcome.Saved);
         await Assert.That(Text(clip.ToArray(), 1)[0]).IsEqualTo("v4000");
         await Assert.That(MatroskaClipWriter.FindStart(Source(), hairBefore)).IsEqualTo(TimeSpan.FromSeconds(4));
@@ -206,6 +265,19 @@ public sealed class Mp4ClipWriterTests
         await Assert.That(aac.Samples.All(s => s.Data is not null)).IsTrue();
         await Assert.That(Encoding.UTF8.GetString(aac.Samples[0].Data!)).IsEqualTo("a0");
         await Assert.That((aac.Samples[^1].Dts - aac.MediaTime) / 1_000_000.0).IsLessThan(2 - 0.02);
+    }
+
+    [Test]
+    public async Task ReplacementAudio_ThatStartsBeforeTheMark_IsHeardFromTheMark()
+    {
+        using MemoryStream m4a = new(Mp4(Source(), 0, 10, out _));
+        long priming = 1024L * 1_000_000 / 48000;
+        Mp4Track aac = Mp4ClipWriter.ReadAac(m4a, TimeSpan.FromSeconds(-1.25), TimeSpan.FromSeconds(2))!;
+
+        await Assert.That(aac.LeadIn).IsEqualTo(0L);
+        await Assert.That(aac.Samples[0].Dts).IsEqualTo(0L);
+        await Assert.That(Encoding.UTF8.GetString(aac.Samples[0].Data!)).IsEqualTo("a1200");
+        await Assert.That(aac.MediaTime).IsEqualTo(priming + 50_000);
     }
 
     [Test]

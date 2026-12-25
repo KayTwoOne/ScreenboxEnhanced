@@ -32,6 +32,9 @@ internal sealed class Mp4Track
 
     public List<Mp4Sample> Samples { get; } = [];
 
+    /// <summary>Where the samples' bytes are, or null when they are in the clip's own source.</summary>
+    public Stream? Source { get; init; }
+
     /// <summary>The last sample's duration, in the track's units.</summary>
     public long LastDuration { get; set; }
 
@@ -41,10 +44,13 @@ internal sealed class Mp4Track
     /// <summary>The media time the track's presentation starts at, in the track's units.</summary>
     public long MediaTime { get; set; }
 
+    /// <summary>The media time the presentation stops at, in the track's units, or null to show every sample.</summary>
+    public long? MediaEnd { get; set; }
+
     public long MediaDuration => Samples.Count == 0 ? 0 : Samples[^1].Dts + LastDuration;
 
     /// <summary>The time shown, in milliseconds.</summary>
-    public long ShownDuration => Math.Max(0, (MediaDuration - MediaTime) * Mp4Writer.MovieTimescale / Timescale);
+    public long ShownDuration => Math.Max(0, ((MediaEnd ?? MediaDuration) - MediaTime) * Mp4Writer.MovieTimescale / Timescale);
 }
 
 /// <summary>
@@ -103,10 +109,11 @@ internal static class Mp4Writer
                 continue;
             }
 
-            source.Position = sample.Offset;
+            Stream from = tracks[t].Source ?? source;
+            from.Position = sample.Offset;
             for (int left = sample.Size; left > 0;)
             {
-                int read = source.Read(buffer, 0, Math.Min(left, buffer.Length));
+                int read = from.Read(buffer, 0, Math.Min(left, buffer.Length));
                 if (read <= 0) throw new EndOfStreamException("The source ended inside a sample.");
                 destination.Write(buffer, 0, read);
                 left -= read;

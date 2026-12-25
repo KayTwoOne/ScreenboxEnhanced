@@ -39,6 +39,10 @@ public interface IMediaPlayer
     uint NaturalVideoHeight { get; }
     uint NaturalVideoWidth { get; }
     TimeSpan Position { get; set; }
+
+    /// <summary>The time of the picture on screen now. <see cref="Position"/> can be a quarter of a second behind it.</summary>
+    TimeSpan ExactPosition => Position;
+
     TimeSpan NaturalDuration { get; }
     ChapterCue? Chapter { get; }
     double PlaybackRate { get; set; }

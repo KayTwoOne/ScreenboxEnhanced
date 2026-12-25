@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Screenbox.Core.Contexts;
 using Screenbox.Core.Enums;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Messages;
 using Screenbox.Core.Models;
 using Screenbox.Core.Services;
@@ -111,7 +112,7 @@ public sealed class UpdateCoordinator : IUpdateCoordinator
         _context.Megabytes = ToMegabytes(package.Size);
         _context.DownloadedMegabytes = 0;
         _context.State = UpdateState.Downloading;
-        using ExtendedExecutionSession? session = await KeepRunningAsync();
+        using ExtendedExecutionSession? session = await ExtendedExecution.KeepRunningAsync();
         try
         {
             string path = Path.Combine(Folder, package.FileName);
@@ -238,23 +239,6 @@ public sealed class UpdateCoordinator : IUpdateCoordinator
         {
             // Still in use, so it goes at the next start.
             _logger.LogWarning("Could not delete a downloaded update ({ExceptionType}).", e.GetType().Name);
-        }
-    }
-
-    /// <summary>Asks Windows not to pause the app while it is minimised, which would break the connection.</summary>
-    private async Task<ExtendedExecutionSession?> KeepRunningAsync()
-    {
-        try
-        {
-            var session = new ExtendedExecutionSession { Reason = ExtendedExecutionReason.Unspecified };
-            session.Revoked += (_, _) => { };
-            await session.RequestExtensionAsync();
-            return session;
-        }
-        catch (Exception e)
-        {
-            _logger.LogWarning("Windows may pause the download ({ExceptionType}).", e.GetType().Name);
-            return null;
         }
     }
 
