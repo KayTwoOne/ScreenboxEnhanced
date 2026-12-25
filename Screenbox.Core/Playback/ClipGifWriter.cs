@@ -158,6 +158,9 @@ internal static class ClipGifWriter
     /// <summary>Picks from the clip's frames the one on screen at each of the GIF's frame times.</summary>
     internal sealed class FrameSampler(TimeSpan skip, TimeSpan length, CancellationToken cancellationToken)
     {
+        // Half a frame at 60 frames a second.
+        private const long Slack = 8_000;
+
         private readonly long _end = (long)(skip + length).TotalMicroseconds;
         private long _next = (long)skip.TotalMicroseconds;
         private long? _origin;
@@ -179,8 +182,8 @@ internal static class ClipGifWriter
         {
             _origin ??= time;
 
-            // Half a millisecond of slack, for containers that round their times.
-            Emit(time - _origin.Value - 500);
+            // LibVLC's times waver by a few milliseconds. Without the slack a GIF could open on the frame before the mark.
+            Emit(time - _origin.Value - Slack);
             if (_next < _end) _onScreen = frame.ToArray();
         }
 

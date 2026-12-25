@@ -18,6 +18,17 @@ public sealed class ClipGifWriterTests
     }
 
     [Test]
+    public async Task Sampler_OpensOnTheMarkedFrame_WhenItsTimeIsAFewMillisecondsLate()
+    {
+        ClipGifWriter.FrameSampler sampler = new(TimeSpan.FromMilliseconds(80), TimeSpan.FromMilliseconds(80), CancellationToken.None);
+        sampler.Add([1], 0);
+        sampler.Add([2], 83_000);
+        sampler.Finish();
+
+        await Assert.That(sampler.Frames.Select(f => f[0]).ToArray()).IsEquivalentTo(new byte[] { 2 });
+    }
+
+    [Test]
     public async Task Sampler_HoldsASlowVideosFrames_ToTheEnd()
     {
         ClipGifWriter.FrameSampler sampler = new(TimeSpan.Zero, TimeSpan.FromMilliseconds(320), CancellationToken.None);
