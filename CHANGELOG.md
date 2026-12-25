@@ -4,7 +4,7 @@ What changed in each version of Screenbox Enhanced, newest first. Downloads are 
 
 ## [1.5.6](https://github.com/KayTwoOne/ScreenboxEnhanced/releases/tag/v1.5.6), 2026-12-25
 
-Clips now start and end exactly where you mark them, and you can save one as a GIF.
+MP4 clips now start and end where you mark them, and you can save a clip as a GIF.
 
 ### Added
 
@@ -21,7 +21,7 @@ Clips now start and end exactly where you mark them, and you can save one as a G
 - Marking after stepping through frames uses the frame you stepped to.
 - A clip keeps saving when the next video starts. Before, the save stopped and the clip was deleted without a message.
 - Setting the end mark after a video has finished uses its real end. It could fall a quarter of a second short.
-- Minimising the app no longer risks pausing a clip that is still saving.
+- The app now asks Windows to keep it running while a clip saves, so minimising it should not pause the save.
 
 ### Good to know
 
