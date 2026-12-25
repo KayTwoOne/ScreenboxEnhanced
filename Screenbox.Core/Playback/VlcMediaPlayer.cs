@@ -98,6 +98,8 @@ public sealed class VlcMediaPlayer : IMediaPlayer
     {
         get
         {
+            // The last report can be a quarter of a second before the end.
+            if (VlcPlayer.State is VLCState.Ended && NaturalDuration > TimeSpan.Zero) return NaturalDuration;
             if (PlaybackState is not MediaPlaybackState.Playing) return _position;
 
             // LibVLC reports the time about four times a second. The cap keeps the time still when playback stalls.

@@ -16,6 +16,7 @@ using Screenbox.Core.MediaSources;
 using Screenbox.Core.Models;
 using Screenbox.Core.Playback;
 using Screenbox.Core.Services;
+using Windows.ApplicationModel.ExtendedExecution;
 using Windows.Media.Core;
 using Windows.Storage;
 using Windows.Storage.Streams;
@@ -329,6 +330,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
                 return;
             }
 
+            using ExtendedExecutionSession? session = await ExtendedExecution.KeepRunningAsync();
             outcome = await Task.Run(async () =>
             {
                 using Stream input = await OpenAsync(source);
@@ -402,6 +404,14 @@ public sealed partial class ClipViewModel : ObservableRecipient
                 input.Position = 0;
             }
 
+            // Said now, not after the picture has been re-encoded.
+            if (!fromMp4 && toMp4 && !convert)
+            {
+                if (!MatroskaClipWriter.CanWriteMp4(input, audio)) return ClipOutcome.CannotConvert;
+                input.Position = 0;
+            }
+
+            DeleteLeftovers();
             if (toGif) return await WriteGifAsync(input, output, fromMp4, start, end, header is null ? null : subtitle(header), saving.Token);
 
             Mp4Track? aac = null;
@@ -447,9 +457,9 @@ public sealed partial class ClipViewModel : ObservableRecipient
         Reset();
     }
 
+    // Leaves a save running: it has all it needs, and the next video starting must not lose the clip.
     private void Reset()
     {
-        _saving?.Cancel();
         WatchAudioTracks(null);
         WatchSubtitleTracks(null);
         _source = null;
@@ -469,8 +479,7 @@ public sealed partial class ClipViewModel : ObservableRecipient
         TimeSpan end, ulong? audioTrack, int? audioPosition, CancellationToken token)
     {
         if (MediaPlayer is not VlcMediaPlayer player) throw new InvalidOperationException("The player can't convert audio.");
-        string folder = ApplicationData.Current.TemporaryFolder.Path, name = Guid.NewGuid().ToString("N");
-        string clipPath = Path.Combine(folder, name + (fromMp4 ? ".mp4" : ".mkv")), aacPath = Path.Combine(folder, name + ".m4a");
+        string clipPath = TemporaryPath(fromMp4 ? ".mp4" : ".mkv"), aacPath = TemporaryPath(".m4a");
         try
         {
             TimeSpan? audioStart;
@@ -566,6 +575,11 @@ public sealed partial class ClipViewModel : ObservableRecipient
                 ? File.OpenRead(videoPath)
                 : null;
         }
+        catch (IOException)
+        {
+            // Most likely no room for the temporary copy. The clip's own drive may have some.
+            return null;
+        }
         finally
         {
             input.Position = 0;
@@ -577,7 +591,23 @@ public sealed partial class ClipViewModel : ObservableRecipient
         (fromMp4 ? Mp4ClipWriter.FindStart(input, start) : MatroskaClipWriter.FindStart(input, start)) ?? start;
 
     private static string TemporaryPath(string extension) =>
-        Path.Combine(ApplicationData.Current.TemporaryFolder.Path, Guid.NewGuid().ToString("N") + extension);
+        Path.Combine(Directory.CreateDirectory(TemporaryFolder).FullName, Guid.NewGuid().ToString("N") + extension);
+
+    private static string TemporaryFolder => Path.Combine(ApplicationData.Current.TemporaryFolder.Path, "clips");
+
+    /// <summary>Deletes what a save left when the app was closed in the middle of it.</summary>
+    private static void DeleteLeftovers()
+    {
+        try
+        {
+            // A day old, as another window of the app may be saving now.
+            foreach (string path in Directory.EnumerateFiles(TemporaryFolder).Where(p => File.GetLastWriteTimeUtc(p) < DateTime.UtcNow.AddDays(-1))) File.Delete(path);
+        }
+        catch (Exception)
+        {
+            // Nothing there, or still in use. Tidying up must never stop a save.
+        }
+    }
 
     private static async Task<bool> CanBecomeMp4Async(StorageFile source, Func<MatroskaHeader, ulong?> audio)
     {

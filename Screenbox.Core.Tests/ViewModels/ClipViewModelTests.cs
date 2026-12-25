@@ -1,8 +1,12 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Enums;
 using Screenbox.Core.Helpers;
 using Screenbox.Core.MediaSources;
+using Screenbox.Core.Messages;
 using Screenbox.Core.Models;
 using Screenbox.Core.Playback;
 using Screenbox.Core.Services;
@@ -69,7 +73,7 @@ public sealed partial class ClipViewModelTests
         }
     }
 
-    private static async Task<(ClipViewModel Clip, FakeItem Item)> StartAsync(TestDirectoryFixture fixture, string? saveOver = null, bool endsWhilePicking = false)
+    private static async Task<(ClipViewModel Clip, FakeItem Item)> StartAsync(TestDirectoryFixture fixture, string? saveOver = null, bool endsWhilePicking = false, PlayQueueContext? queue = null)
     {
         string path = Path.Combine(fixture.DirectoryPath, "Kestrel Road.mkv");
         await File.WriteAllBytesAsync(path, new MatroskaTestFile()
@@ -85,7 +89,7 @@ public sealed partial class ClipViewModelTests
         picking.Picked = Path.Combine(fixture.DirectoryPath, saveOver ?? "none");
         if (endsWhilePicking) picking.WhilePicking = () => player.PlaybackItem = null;
         var clip = new ClipViewModel(new PlayerContext { MediaPlayer = player },
-            new PlayQueueContext(), files, new UpdateContext());
+            queue ?? new PlayQueueContext(), files, new UpdateContext());
 
         // Nothing pumps the dispatcher queue in a test, so an await that came back to it would never finish.
         SynchronizationContext.SetSynchronizationContext(null);
@@ -235,6 +239,48 @@ public sealed partial class ClipViewModelTests
         await clip.SaveCommand.ExecuteAsync(null);
 
         await Assert.That((await File.ReadAllBytesAsync(target)).AsSpan().IndexOf("A_AAC"u8) >= 0).IsTrue();
+    }
+
+    [Test]
+    public async Task Save_CarriesOn_WhenTheNextVideoStarts()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string target = Path.Combine(fixture.DirectoryPath, "Clip.mkv");
+        await File.WriteAllBytesAsync(target, []);
+        PlayQueueContext queue = new();
+        (ClipViewModel clip, _) = await StartAsync(fixture, saveOver: "Clip.mkv", queue: queue);
+        clip.MarkIn = TimeSpan.Zero;
+        clip.MarkOut = TimeSpan.FromSeconds(5);
+        clip.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ClipViewModel.IsSaving) && clip.IsSaving)
+                queue.CurrentItem = (QueueItemViewModel)RuntimeHelpers.GetUninitializedObject(typeof(QueueItemViewModel));
+        };
+        await clip.SaveCommand.ExecuteAsync(null);
+
+        await Assert.That(clip.IsClipping).IsFalse();
+        await Assert.That((await File.ReadAllBytesAsync(target))[..4]).IsEquivalentTo(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 });
+    }
+
+    [Test]
+    public async Task Save_AsMp4_WithSoundItCannotHold_SaysSoBeforeEncodingAnything()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string target = Path.Combine(fixture.DirectoryPath, "Clip.mp4");
+        await File.WriteAllBytesAsync(target, []);
+        (ClipViewModel clip, _) = await StartAsync(fixture, saveOver: "Clip.mp4");
+        clip.MarkIn = TimeSpan.Zero;
+        clip.MarkOut = TimeSpan.FromSeconds(5);
+        object recipient = new();
+        bool said = false;
+        WeakReferenceMessenger.Default.Register<NotificationMessage>(recipient, (_, m) => said |= m.Kind is NotificationKind.ClipCannotConvert);
+        await clip.SaveCommand.ExecuteAsync(null);
+        WeakReferenceMessenger.Default.UnregisterAll(recipient);
+
+        // The test file's AAC has no decoder settings, so no MP4 can hold it.
+        await Assert.That(said).IsTrue();
+        await Assert.That(File.Exists(target)).IsFalse();
+        await Assert.That(clip.CanSave).IsTrue();
     }
 
     [Test]

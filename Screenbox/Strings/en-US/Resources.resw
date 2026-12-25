@@ -2011,7 +2011,7 @@
     <value>Convert audio for sharing</value>
   </data>
   <data name="ClipConvertAudioHint" xml:space="preserve">
-    <value>Re-encodes only the sound, as stereo AAC. The picture is copied as it is. Saves as MP4.</value>
+    <value>Re-encodes the sound as stereo AAC, which more apps and chats can play. Saves as MP4.</value>
   </data>
   <data name="ClipCannotConvertNotificationTitle" xml:space="preserve">
     <value>Couldn't save as MP4</value>
