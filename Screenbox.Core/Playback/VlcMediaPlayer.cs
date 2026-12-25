@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using LibVLCSharp.Shared;
@@ -81,6 +82,7 @@ public sealed class VlcMediaPlayer : IMediaPlayer
 
             TimeSpan oldValue = _position;
             _position = value;
+            _positionReportedAt = Stopwatch.GetTimestamp();
             long ms = (long)value.TotalMilliseconds;
             VlcPlayer.Time = ms;
             // Position changed will not fire if the player is paused
@@ -89,6 +91,20 @@ public sealed class VlcMediaPlayer : IMediaPlayer
             {
                 PositionChanged?.Invoke(this, new ValueChangedEventArgs<TimeSpan>(value, oldValue));
             }
+        }
+    }
+
+    public TimeSpan ExactPosition
+    {
+        get
+        {
+            if (PlaybackState is not MediaPlaybackState.Playing) return _position;
+
+            // LibVLC reports the time about four times a second. The cap keeps the time still when playback stalls.
+            TimeSpan since = Stopwatch.GetElapsedTime(_positionReportedAt);
+            if (since > MaxPositionAge) since = MaxPositionAge;
+            TimeSpan exact = _position + since * PlaybackRate;
+            return exact > NaturalDuration ? NaturalDuration : exact;
         }
     }
 
@@ -269,6 +285,7 @@ public sealed class VlcMediaPlayer : IMediaPlayer
     internal LibVLC LibVlc { get; }
 
     private const long MaxSupportedMilliseconds = long.MaxValue / TimeSpan.TicksPerMillisecond;
+    private static readonly TimeSpan MaxPositionAge = TimeSpan.FromMilliseconds(500);
     private readonly Rect _defaultSourceRect;
     private ChapterCue? _chapter;
     private Rect _normalizedSourceRect;
@@ -280,6 +297,7 @@ public sealed class VlcMediaPlayer : IMediaPlayer
     private bool _updateMediaProperties;
     private TimeSpan _naturalDuration;
     private TimeSpan _position;
+    private long _positionReportedAt;
     private MediaPlaybackState _playbackState;
     private VlcPlaybackItem? _playbackItem;
 
@@ -294,7 +312,7 @@ public sealed class VlcMediaPlayer : IMediaPlayer
         VlcPlayer.Muted += (s, e) => IsMutedChanged?.Invoke(this, EventArgs.Empty);
         VlcPlayer.Unmuted += (s, e) => IsMutedChanged?.Invoke(this, EventArgs.Empty);
         VlcPlayer.VolumeChanged += (s, e) => VolumeChanged?.Invoke(this, EventArgs.Empty);
-        VlcPlayer.Paused += (s, e) => PlaybackState = MediaPlaybackState.Paused;
+        VlcPlayer.Paused += VlcPlayer_Paused;
         VlcPlayer.Stopped += (s, e) => PlaybackState = MediaPlaybackState.None;
         VlcPlayer.EncounteredError += VlcPlayer_EncounteredError;
         VlcPlayer.Playing += VlcPlayer_Playing;
@@ -329,12 +347,25 @@ public sealed class VlcMediaPlayer : IMediaPlayer
         TimeSpan newValue = e.Time > MaxSupportedMilliseconds
             ? TimeSpan.MaxValue
             : TimeSpan.FromMilliseconds(e.Time);
+        ReportPosition(newValue);
+    }
+
+    private void ReportPosition(TimeSpan newValue)
+    {
+        _positionReportedAt = Stopwatch.GetTimestamp();
         if (newValue != _position)
         {
             TimeSpan oldValue = _position;
             _position = newValue;
             PositionChanged?.Invoke(this, new ValueChangedEventArgs<TimeSpan>(newValue, oldValue));
         }
+    }
+
+    private void VlcPlayer_Paused(object? sender, EventArgs e)
+    {
+        // LibVLC does not report the time it paused at.
+        ReportPosition(ExactPosition);
+        PlaybackState = MediaPlaybackState.Paused;
     }
 
     private void VlcPlayer_EncounteredError(object? sender, EventArgs e)
@@ -403,6 +434,7 @@ public sealed class VlcMediaPlayer : IMediaPlayer
 
     private void VlcPlayer_Playing(object? sender, EventArgs e)
     {
+        _positionReportedAt = Stopwatch.GetTimestamp();
         PlaybackState = MediaPlaybackState.Playing;
         if (!_updateMediaProperties) return;
         _updateMediaProperties = false;
@@ -574,19 +606,18 @@ public sealed class VlcMediaPlayer : IMediaPlayer
 
     public void StepBackwardOneFrame()
     {
-        Position -= TimeSpan.FromSeconds(.042);
+        Position = ExactPosition - TimeSpan.FromSeconds(.042);
     }
 
     public void StepForwardOneFrame()
     {
+        TimeSpan position = ExactPosition;
         VlcPlayer.NextFrame();
-        var newValue = TimeSpan.FromTicks(VlcPlayer.Time * TimeSpan.TicksPerMillisecond);
-        if (newValue != _position)
-        {
-            var oldValue = _position;
-            _position = newValue;
-            PositionChanged?.Invoke(this, new ValueChangedEventArgs<TimeSpan>(newValue, oldValue));
-        }
+
+        // LibVLC's own time stays where it paused, however many frames are stepped.
+        float fps = VlcPlayer.Fps;
+        TimeSpan next = position + TimeSpan.FromSeconds(fps > 0 ? 1 / fps : .042);
+        ReportPosition(next > NaturalDuration ? NaturalDuration : next);
     }
 
     public bool NextChapter()

@@ -78,7 +78,7 @@ When an episode has a chapter called Opening, OP or Intro, a Skip opening button
 
 ### Clip a section
 
-Mark the start and end of a section while a video plays, and save it as its own MKV or MP4 file at the original quality. The original file is never changed. You can convert just the audio for sharing, which helps with Dolby and DTS sound that some apps and chats play silent. Clipping works on MKV and MP4 files, and a clip can start slightly before your mark.
+Mark the start and end of a section while a video plays, and save it as its own MP4 or MKV file, or as a looping GIF of up to 15 seconds. The original file is never changed. You can convert just the audio for sharing, which helps with Dolby and DTS sound that some apps and chats play silent. Clipping works on MKV and MP4 files. MP4 clips and GIFs start and end on your marks, and an MP4's picture is usually re-encoded to do that. An MKV clip keeps the original quality, but can start a few seconds before your mark.
 
 ### Audio and subtitles that stay put
 

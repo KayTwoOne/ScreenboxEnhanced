@@ -238,6 +238,23 @@ public sealed partial class ClipViewModelTests
     }
 
     [Test]
+    public async Task Save_AsAGifThatIsTooLong_SaysSo_AndKeepsTheMarks()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string target = Path.Combine(fixture.DirectoryPath, "Clip.gif");
+        await File.WriteAllBytesAsync(target, []);
+        (ClipViewModel clip, _) = await StartAsync(fixture, saveOver: "Clip.gif");
+
+        clip.MarkIn = TimeSpan.Zero;
+        clip.MarkOut = TimeSpan.FromSeconds(15.2);
+        await clip.SaveCommand.ExecuteAsync(null);
+
+        await Assert.That(File.Exists(target)).IsFalse();
+        await Assert.That(clip.CanSave).IsTrue();
+        await Assert.That(clip.MarkIn).IsEqualTo(TimeSpan.Zero);
+    }
+
+    [Test]
     public async Task Start_OnADamagedMp4_SaysItCannotBeCut()
     {
         using var fixture = new TestDirectoryFixture();

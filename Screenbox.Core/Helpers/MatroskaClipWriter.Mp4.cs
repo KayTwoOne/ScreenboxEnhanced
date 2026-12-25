@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using Screenbox.Core.Models;
 using static Screenbox.Core.Helpers.MatroskaIds;
 
 namespace Screenbox.Core.Helpers;
@@ -25,17 +26,33 @@ public static partial class MatroskaClipWriter
     private const uint Mp4Timescale = 1_000_000;
 
     /// <summary>
-    /// Writes the same clip as <see cref="Write"/> into an MP4 instead: the same video and audio frames, unchanged, in a
-    /// new container. A text subtitle goes in as plain timed text, because MP4 cannot hold ASS styling or fonts.
+    /// Whether <see cref="WriteMp4"/> can hold this file's video and the audio track <paramref name="audioTrack"/> picks.
+    /// </summary>
+    public static bool CanWriteMp4(Stream source, Func<MatroskaHeader, ulong?> audioTrack)
+    {
+        ulong? number = MatroskaSubtitleReader.ReadHeader(source) is { } header ? audioTrack(header) : null;
+        Source? file = Source.Open(source, CancellationToken.None, headerOnly: true);
+        if (file?.Video is not { } video || Describe(video, null) is null) return false;
+
+        // AC-3 is described from its first frame, which is not read here.
+        return file.Tracks.FirstOrDefault(t => t.Number == number && t.Type == AudioType) is not { } audio
+            || audio.CodecId == "A_AC3" || Describe(audio, null) is not null;
+    }
+
+    /// <summary>
+    /// Writes the clip into an MP4 instead: the same video and audio frames as <see cref="Write"/>, unchanged, in a new
+    /// container. It shows exactly the frames between the marks, as <see cref="Mp4ClipWriter"/> does. A text subtitle goes in as plain timed text, because MP4 cannot
+    /// hold ASS styling or fonts.
     /// </summary>
     /// <returns><see cref="ClipOutcome.CannotConvert"/> when the video or audio has no MP4 form without re-encoding.</returns>
     public static ClipOutcome WriteMp4(Stream source, Stream destination, TimeSpan markIn, TimeSpan markOut,
         ulong? audioTrack, ulong? subtitleTrack, CancellationToken cancellationToken = default) =>
-        WriteMp4(source, destination, markIn, markOut, audioTrack, subtitleTrack, null, cancellationToken);
+        WriteMp4(source, destination, markIn, markOut, audioTrack, subtitleTrack, null, null, cancellationToken);
 
+    /// <param name="replacementVideo">The clip's video, re-encoded, from <see cref="Mp4ClipWriter.ReadVideo"/>, or null to copy the source's.</param>
     /// <param name="replacementAudio">Audio to use in place of the source's, from <see cref="Mp4ClipWriter.ReadAac"/>, or null.</param>
     internal static ClipOutcome WriteMp4(Stream source, Stream destination, TimeSpan markIn, TimeSpan markOut,
-        ulong? audioTrack, ulong? subtitleTrack, Mp4Track? replacementAudio, CancellationToken cancellationToken)
+        ulong? audioTrack, ulong? subtitleTrack, Mp4Track? replacementVideo, Mp4Track? replacementAudio, CancellationToken cancellationToken)
     {
         Source? file;
         try
@@ -78,12 +95,8 @@ public static partial class MatroskaClipWriter
                 if (block.Track == video.Number)
                 {
                     if (i < start.Cluster || (i == start.Cluster && block.Offset < start.Offset)) continue;
+                    videoDone |= block.IsKeyframe && block.Time >= end;
                     if (videoDone || block.Time < start.Time) continue;
-                    if (block.Time >= end)
-                    {
-                        videoDone = true;
-                        continue;
-                    }
 
                     if (Frames(data, block) is not [var frame]) return ClipOutcome.CannotConvert;
                     videoFrames.Add((Micro(block.Time - start.Time), cluster.DataStart + frame.Start, frame.Length, block.IsKeyframe));
@@ -102,7 +115,7 @@ public static partial class MatroskaClipWriter
                         audioFrames.Add(((long)Math.Round(laceNs / 1000.0), cluster.DataStart + frames[k].Start, frames[k].Length));
                     }
                 }
-                else if (block.Time < start.Time || block.Time >= end)
+                else if (block.Time >= end)
                 {
                     continue;
                 }
@@ -116,7 +129,14 @@ public static partial class MatroskaClipWriter
             }
         }
 
+        // Frames after the last one shown are only needed when it comes later in decode order.
+        long length = Micro(end - start.Time), markedIn = Micro(file.ToUnits(markIn) - start.Time);
+        videoFrames.RemoveRange(videoFrames.FindLastIndex(f => f.Time < length) + 1, videoFrames.Count - videoFrames.FindLastIndex(f => f.Time < length) - 1);
         if (videoFrames.Count == 0) return ClipOutcome.NothingInRange;
+
+        // Everything so far is timed from the keyframe. The clip starts at the frame on screen at mark in.
+        long from = videoFrames.Where(f => f.Time <= markedIn).Select(f => f.Time).DefaultIfEmpty(0).Max();
+        if (from >= length) return ClipOutcome.NothingInRange;
         if (Describe(video, null) is not { } videoOut) return ClipOutcome.CannotConvert;
 
         // Frames are stored in decode order with the time each is shown. Decode times are those times in order, moved
@@ -129,9 +149,13 @@ public static partial class MatroskaClipWriter
             videoOut.Samples.Add(new Mp4Sample(videoFrames[i].Offset, videoFrames[i].Size, decode[i], shown[i] + delay - decode[i], videoFrames[i].IsKey));
         }
 
-        videoOut.MediaTime = delay;
+        videoOut.MediaTime = delay + from;
         videoOut.LastDuration = video.DefaultDurationNs is { } frameNs ? frameNs / 1000 : decode.Length > 1 ? decode[^1] - decode[^2] : 0;
-        List<Mp4Track> tracks = [videoOut];
+        videoOut.MediaEnd = delay + shown.Where(t => t < length).Max() + videoOut.LastDuration;
+        List<Mp4Track> tracks = [replacementVideo ?? videoOut];
+
+        audioFrames.RemoveAll(f => f.Time < from);
+        lines = [.. lines.Where(l => l.End > from).Select(l => (Math.Max(0, l.Start - from), l.End - from, l.Text))];
 
         if (replacementAudio is not null)
         {
@@ -140,8 +164,8 @@ public static partial class MatroskaClipWriter
         else if (audio is not null && audioFrames.Count > 0)
         {
             if (Describe(audio, firstAudioFrame) is not { } audioOut) return ClipOutcome.CannotConvert;
-            long firstTime = audioFrames[0].Time;
-            foreach ((long time, long offset, int size) in audioFrames) audioOut.Samples.Add(new Mp4Sample(offset, size, time - firstTime, 0, true));
+            long firstTime = audioFrames[0].Time - from;
+            foreach ((long time, long offset, int size) in audioFrames) audioOut.Samples.Add(new Mp4Sample(offset, size, time - audioFrames[0].Time, 0, true));
             audioOut.LastDuration = audioFrameNs is { } ns ? ns / 1000 : audioFrames.Count > 1 ? audioFrames[^1].Time - audioFrames[^2].Time : 0;
             audioOut.LeadIn = (long)Math.Round(firstTime / 1000.0);
             tracks.Add(audioOut);

@@ -77,6 +77,8 @@ public sealed partial class PlayerControls : UserControl
     public PlayerControls()
     {
         Clip = Ioc.Default.GetRequiredService<ClipViewModel>();
+        Clip.GifTypeName = Strings.Resources.ClipGifType(ClipViewModel.MaxGifSeconds);
+        Clip.MatroskaTypeName = Strings.Resources.ClipMatroskaType;
         this.InitializeComponent();
         _playRadius = new ValueTween(radius =>
         {

@@ -77,11 +77,28 @@ public static partial class MatroskaClipWriter
     {
         // The Cues lead straight to the keyframe. Walking every cluster instead took 20 seconds on a film read cold.
         Source? file = Source.Open(source, cancellationToken, headerOnly: true);
-        if (file?.Video is not null && file.FindKeyframeFromCues(file.ToUnits(markIn)) is { } cued) return file.ToTime(cued);
+        if (file?.Video is not null && file.FindKeyframeFromCues(file.ToUnits(markIn), out _) is { } cued) return file.ToTime(cued);
 
         file = Source.Open(source, cancellationToken);
         if (file?.Video is null) return null;
         return file.FindKeyframe(file.ToUnits(markIn)) is { } start ? file.ToTime(start.Time) : null;
+    }
+
+    /// <summary>
+    /// When the frame on screen at <paramref name="time"/> appeared, or when the first keyframe does if that is later.
+    /// Null when the file cannot be cut.
+    /// </summary>
+    public static TimeSpan? FindFrame(Stream source, TimeSpan time, CancellationToken cancellationToken = default)
+    {
+        Source? file = Source.Open(source, cancellationToken, headerOnly: true);
+        if (file?.Video is not null && file.FindKeyframeFromCues(file.ToUnits(time), out long cluster) is { } cued)
+        {
+            return file.ToTime(file.FindShown(file.ToUnits(time), cued, file.ClustersFrom(cluster)));
+        }
+
+        file = Source.Open(source, cancellationToken);
+        if (file?.Video is null || file.FindKeyframe(file.ToUnits(time)) is not { } key) return null;
+        return file.ToTime(file.FindShown(file.ToUnits(time), key.Time, file.Clusters.Skip(key.Cluster)));
     }
 
     /// <summary>
@@ -534,8 +551,10 @@ public static partial class MatroskaClipWriter
         /// The time of the last video keyframe at or before <paramref name="time"/>, found through the Cues. Null when the
         /// file has no Cues for the video, or none that early.
         /// </summary>
-        public long? FindKeyframeFromCues(long time)
+        /// <param name="clusterPosition">Where in the file the keyframe's cluster starts.</param>
+        public long? FindKeyframeFromCues(long time, out long clusterPosition)
         {
+            clusterPosition = 0;
             if (_cuesPosition is not { } at || Video is not { } video) return null;
             if (!TryReadHeaderAt(at, out uint id, out long size, out long dataStart) || id != CuesId || size < 0) return null;
             byte[] cues = ReadRange(dataStart, dataStart + size);
@@ -548,20 +567,22 @@ public static partial class MatroskaClipWriter
                     if (childId == CueTimeId) pointTime = (long)ReadUint(cues.AsSpan(childStart, childSize));
                     if (childId != CueTrackPositionsId) continue;
                     ulong track = 0;
-                    long? clusterPosition = null;
+                    long? cuedCluster = null;
                     foreach ((uint fieldId, int fieldStart, int fieldSize, int _) in Children(cues, childStart, childStart + childSize))
                     {
                         if (fieldId == CueTrackId) track = ReadUint(cues.AsSpan(fieldStart, fieldSize));
-                        if (fieldId == CueClusterPositionId) clusterPosition = (long)ReadUint(cues.AsSpan(fieldStart, fieldSize));
+                        if (fieldId == CueClusterPositionId) cuedCluster = (long)ReadUint(cues.AsSpan(fieldStart, fieldSize));
                     }
 
-                    if (track == video.Number) position = clusterPosition;
+                    if (track == video.Number) position = cuedCluster;
                 }
 
                 if (pointTime <= time && position is not null && !(pointTime < cueTime)) (cueTime, cluster) = (pointTime, position);
             }
 
             if (cueTime is not { } found || cluster is not { } offset) return null;
+
+            clusterPosition = _segmentStart + offset;
 
             // A keyframe later in the same cluster may still come before the mark.
             if (!TryReadHeaderAt(_segmentStart + offset, out id, out size, out dataStart) || id != ClusterId || size < 0) return found;
@@ -572,6 +593,31 @@ public static partial class MatroskaClipWriter
             }
 
             return found;
+        }
+
+        /// <summary>The clusters from the one at <paramref name="position"/> on, read as they are asked for.</summary>
+        public IEnumerable<Cluster> ClustersFrom(long position)
+        {
+            while (TryReadHeaderAt(position, out uint id, out long size, out long dataStart) && size >= 0 && dataStart + size <= _stream.Length)
+            {
+                position = dataStart + size;
+                if (id == ClusterId) yield return new Cluster(dataStart, position, ReadClusterTimestamp(dataStart, position));
+            }
+        }
+
+        /// <summary>The time of the video frame on screen at <paramref name="time"/>, looking from <paramref name="keyframe"/> on.</summary>
+        public long FindShown(long time, long keyframe, IEnumerable<Cluster> clusters)
+        {
+            long shown = keyframe;
+            foreach (Cluster cluster in clusters.TakeWhile(c => c.Timestamp <= time))
+            {
+                foreach (Block block in ParseBlocks(ReadRange(cluster.DataStart, cluster.End), cluster.Timestamp))
+                {
+                    if (block.Track == Video!.Number && block.Time <= time && block.Time > shown) shown = block.Time;
+                }
+            }
+
+            return shown;
         }
 
         /// <summary>The AttachedFile elements that are fonts, as offsets in the source.</summary>
